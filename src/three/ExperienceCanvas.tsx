@@ -30,6 +30,7 @@ interface ExperienceCanvasProps {
   onSelectApp: (app: ApplicationSpec) => void;
   onLoadProgress: (progress: number, ready: boolean) => void;
   onContextLost: () => void;
+  paused?: boolean;
 }
 
 function AssetProgressBridge({
@@ -54,6 +55,7 @@ export function ExperienceCanvas({
   onSelectApp,
   onLoadProgress,
   onContextLost,
+  paused = false,
 }: ExperienceCanvasProps) {
   const [inspectedOffset] = useState({ yaw: 0, pitch: 0, active: false });
 
@@ -70,8 +72,14 @@ export function ExperienceCanvas({
   }, [materials]);
 
   return (
-    <div className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#15191E]">
+    <div
+      aria-hidden={paused}
+      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#15191E] ${
+        paused ? 'pointer-events-none invisible' : ''
+      }`}
+    >
       <Canvas
+        frameloop={paused ? 'never' : 'always'}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
         camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}

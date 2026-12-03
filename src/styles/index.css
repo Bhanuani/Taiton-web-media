@@ -103,6 +103,31 @@ body {
   transform: translateY(-1px);
 }
 
+/* Tactile 3D bevel button physics for the TAITON Homepage interface */
+.taiton-btn-3d {
+  background-color: #f4f1eb;
+  color: #030303;
+  box-shadow: inset 0 1px 0 #ffffff;
+  transition: background-color 220ms ease, color 220ms ease, transform 120ms ease, box-shadow 180ms ease;
+}
+
+.taiton-btn-3d-gold {
+  border-bottom: 3px solid #c6a46a;
+}
+
+.taiton-btn-3d-blue {
+  border-bottom: 3px solid #347eae;
+}
+
+.taiton-btn-3d:hover {
+  background-color: #26292e;
+  color: #ffffff;
+}
+
+.taiton-btn-3d:active {
+  transform: translateY(2px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

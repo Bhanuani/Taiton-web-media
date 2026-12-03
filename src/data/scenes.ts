@@ -107,9 +107,11 @@ export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
   { progress: 0.76, position: [0, 4.6, -27.2], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
   { progress: 0.83, position: [0.6, 3.6, -27.6], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
   { progress: 0.87, position: [-0.5, 3.2, -28.0], target: [0, 1.2, -39.2], fov: 47, roll: 0 },
-  // Scene 07: Full-screen 3D architectural 5-door gallery & particle convergence at z = -54
-  { progress: 0.91, position: [0, 1.65, -45.8], target: [0, 1.38, -54.1], fov: 40, roll: 0 },
-  { progress: 1.0, position: [0, 1.5, -46.8], target: [0, 1.38, -54.1], fov: 38, roll: 0 },
+  // Scene 07: Full-screen 3D architectural 5-door gallery -> center door hinge open -> smooth entry into doorway
+  { progress: 0.905, position: [0, 1.62, -46.2], target: [0, 1.38, -53.94], fov: 40, roll: 0 },
+  { progress: 0.94, position: [0, 1.48, -49.6], target: [0, 1.38, -54.8], fov: 42, roll: 0 },
+  { progress: 0.975, position: [0, 1.4, -52.9], target: [0, 1.38, -56.2], fov: 48, roll: 0 },
+  { progress: 1.0, position: [0, 1.38, -54.35], target: [0, 1.38, -57.8], fov: 56, roll: 0 },
 ];
 
 export const APPLICATIONS: ApplicationSpec[] = [

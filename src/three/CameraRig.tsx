@@ -68,7 +68,8 @@ export function CameraRig({ scrollProgressRef, deviceTier, inspectedOffset }: Ca
     const orbitalDriftX = Math.sin(t * 0.22) * 1.15 * heroWeight;
     const orbitalDriftZ = (Math.cos(t * 0.22) - 1) * 0.65 * heroWeight;
 
-    const parallaxScale = deviceTier.isMobile ? 0 : 0.45;
+    const doorwayCenterLock = 1 - THREE.MathUtils.smoothstep(smoothedProgress.current, 0.9, 0.955);
+    const parallaxScale = (deviceTier.isMobile ? 0 : 0.45) * doorwayCenterLock;
     const mouseX = pointer.x * parallaxScale;
     const mouseY = pointer.y * (parallaxScale * 0.55);
 

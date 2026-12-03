@@ -6,6 +6,8 @@ import { HudOverlay } from './components/HudOverlay';
 import { Preloader } from './components/Preloader';
 import { SpecDrawer } from './components/SpecDrawer';
 import { WebGLFallback } from './components/WebGLFallback';
+import { CinematicFlashOverlay } from './components/CinematicFlashOverlay';
+import { TaitonHomepage } from './components/TaitonHomepage';
 import { SCENES } from './data/scenes';
 import { soundEngine } from './audio/soundEngine';
 import type { ApplicationSpec, DeviceTier, DrawerSection } from './types/scene';
@@ -49,9 +51,14 @@ export function App() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [drawerSection, setDrawerSection] = useState<DrawerSection>(null);
   const [selectedApp, setSelectedApp] = useState<ApplicationSpec | null>(null);
+  const [viewMode, setViewMode] = useState<'showroom' | 'homepage'>('showroom');
 
   const scrollProgressRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const flashOverlayRef = useRef<HTMLDivElement>(null);
+  const isTransitioningRef = useRef(false);
+  const viewModeRef = useRef<'showroom' | 'homepage'>('showroom');
+  viewModeRef.current = viewMode;
 
   useEffect(() => {
     const onResize = () => setDeviceTier(getDeviceTier());
@@ -65,6 +72,109 @@ export function App() {
     };
   }, []);
 
+  const triggerDoorwayFlashTransition = useCallback(() => {
+    if (isTransitioningRef.current || viewModeRef.current === 'homepage') return;
+    const flashEl = flashOverlayRef.current;
+    isTransitioningRef.current = true;
+    setDrawerSection(null);
+    setSelectedApp(null);
+
+    if (!flashEl) {
+      setViewMode('homepage');
+      window.scrollTo(0, 0);
+      isTransitioningRef.current = false;
+      return;
+    }
+
+    gsap.killTweensOf(flashEl);
+    const camState = { progress: scrollProgressRef.current };
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        isTransitioningRef.current = false;
+      },
+    });
+
+    // 1. Push camera smoothly through doorway & expand cinematic light flash across full screen
+    tl.to(camState, {
+      progress: 1.0,
+      duration: 0.42,
+      ease: 'power2.in',
+      onUpdate: () => {
+        scrollProgressRef.current = camState.progress;
+      },
+    })
+      .to(
+        flashEl,
+        {
+          opacity: 1,
+          scale: 1.12,
+          duration: 0.42,
+          ease: 'power2.in',
+        },
+        0
+      )
+      // 2. At peak pure-white flash, swap environment to TAITON Homepage & reset scroll underneath
+      .add(() => {
+        setViewMode('homepage');
+        window.scrollTo(0, 0);
+      })
+      // 3. Dissolve flash cleanly to reveal the new TAITON Homepage interface
+      .to(flashEl, {
+        opacity: 0,
+        scale: 1,
+        duration: 0.78,
+        ease: 'power3.out',
+      });
+  }, []);
+
+  const handleReturnToShowroom = useCallback((targetProgress = 0) => {
+    if (isTransitioningRef.current) return;
+    const flashEl = flashOverlayRef.current;
+    isTransitioningRef.current = true;
+
+    const finishReturn = () => {
+      scrollProgressRef.current = targetProgress;
+      setScrollProgress(targetProgress);
+      setViewMode('showroom');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          window.scrollTo({
+            top: Math.max(0, maxScroll * targetProgress),
+            behavior: 'auto',
+          });
+        });
+      });
+    };
+
+    if (!flashEl) {
+      finishReturn();
+      isTransitioningRef.current = false;
+      return;
+    }
+
+    gsap.killTweensOf(flashEl);
+    gsap
+      .timeline({
+        onComplete: () => {
+          isTransitioningRef.current = false;
+        },
+      })
+      .to(flashEl, {
+        opacity: 1,
+        duration: 0.3,
+        ease: 'power2.in',
+      })
+      .add(finishReturn)
+      .to(flashEl, {
+        opacity: 0,
+        duration: 0.55,
+        delay: 0.08,
+        ease: 'power2.out',
+      });
+  }, []);
+
   const activeScene = useMemo(() => {
     return (
       SCENES.find((s) => scrollProgress >= s.range[0] && scrollProgress <= s.range[1]) ??
@@ -72,11 +182,11 @@ export function App() {
     );
   }, [scrollProgress]);
 
-  // Synchronize scroll timeline with GSAP ScrollTrigger
+  // Synchronize scroll timeline with GSAP ScrollTrigger while in 3D showroom mode
   useEffect(() => {
-    if (!webglSupported || !scrollContainerRef.current) return;
+    if (!webglSupported || viewMode !== 'showroom' || !scrollContainerRef.current) return;
 
-    const tweenState = { progress: 0 };
+    const tweenState = { progress: scrollProgressRef.current };
     const ctx = gsap.context(() => {
       gsap.to(tweenState, {
         progress: 1,
@@ -87,15 +197,19 @@ export function App() {
           end: 'bottom bottom',
           scrub: 0.65,
           onUpdate: (self) => {
+            if (isTransitioningRef.current) return;
             scrollProgressRef.current = self.progress;
             setScrollProgress(self.progress);
+            if (self.progress >= 0.978) {
+              triggerDoorwayFlashTransition();
+            }
           },
         },
       });
     });
 
     return () => ctx.revert();
-  }, [webglSupported]);
+  }, [webglSupported, viewMode, triggerDoorwayFlashTransition]);
 
   // Update spatial soundscape subtly as scene transitions occur
   useEffect(() => {
@@ -138,8 +252,13 @@ export function App() {
     return <WebGLFallback />;
   }
 
+  const preFlashIntensity =
+    viewMode === 'showroom'
+      ? Math.max(0, Math.min(0.62, ((scrollProgress - 0.942) / (0.978 - 0.942)) * 0.62))
+      : 0;
+
   return (
-    <div className="relative bg-[#15191E] text-[#F4F1EB]">
+    <div className={viewMode === 'homepage' ? 'relative bg-[#030303] text-[#F4F1EB]' : 'relative bg-[#15191E] text-[#F4F1EB]'}>
       <Preloader progress={loadProgress} visible={preloaderVisible} />
 
       <ExperienceCanvas
@@ -152,42 +271,53 @@ export function App() {
         }}
         onLoadProgress={handleLoadProgress}
         onContextLost={() => setWebglSupported(false)}
+        paused={viewMode === 'homepage'}
       />
 
-      <HudOverlay
-        activeScene={activeScene}
-        scrollProgress={scrollProgress}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
-        onOpenDrawer={(section) => {
-          setSelectedApp(null);
-          setDrawerSection(section);
-        }}
-        onJumpToScene={handleJumpToScene}
-        isMobile={deviceTier.isMobile}
-      />
+      {viewMode === 'showroom' && (
+        <>
+          <HudOverlay
+            activeScene={activeScene}
+            scrollProgress={scrollProgress}
+            soundEnabled={soundEnabled}
+            onToggleSound={handleToggleSound}
+            onOpenDrawer={(section) => {
+              setSelectedApp(null);
+              setDrawerSection(section);
+            }}
+            onJumpToScene={handleJumpToScene}
+            isMobile={deviceTier.isMobile}
+          />
 
-      <SpecDrawer
-        drawerSection={drawerSection}
-        selectedApp={selectedApp}
-        onClose={() => {
-          setDrawerSection(null);
-          setSelectedApp(null);
-        }}
-        onSelectApp={(app) => {
-          setDrawerSection(null);
-          setSelectedApp(app);
-        }}
-        onJumpToScene={handleJumpToScene}
-      />
+          <SpecDrawer
+            drawerSection={drawerSection}
+            selectedApp={selectedApp}
+            onClose={() => {
+              setDrawerSection(null);
+              setSelectedApp(null);
+            }}
+            onSelectApp={(app) => {
+              setDrawerSection(null);
+              setSelectedApp(app);
+            }}
+            onJumpToScene={handleJumpToScene}
+          />
 
-      {/* Continuous ScrollTrack driving GSAP ScrollTrigger */}
-      <div
-        ref={scrollContainerRef}
-        aria-hidden="true"
-        className="relative z-10 pointer-events-none"
-        style={{ height: deviceTier.isMobile ? '620vh' : '780vh' }}
-      />
+          {/* Continuous ScrollTrack driving GSAP ScrollTrigger */}
+          <div
+            ref={scrollContainerRef}
+            aria-hidden="true"
+            className="relative z-10 pointer-events-none"
+            style={{ height: deviceTier.isMobile ? '620vh' : '780vh' }}
+          />
+        </>
+      )}
+
+      {viewMode === 'homepage' && (
+        <TaitonHomepage onReturnToShowroom={handleReturnToShowroom} />
+      )}
+
+      <CinematicFlashOverlay ref={flashOverlayRef} preFlashIntensity={preFlashIntensity} />
     </div>
   );
 }
