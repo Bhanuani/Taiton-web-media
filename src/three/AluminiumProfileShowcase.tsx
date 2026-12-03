@@ -10,7 +10,7 @@ interface AluminiumProfileShowcaseProps {
   isMobile?: boolean;
 }
 
-const EXTRUSION_LENGTH = 4.4;
+const EXTRUSION_LENGTH = 3.2;
 
 /**
  * Builds the custom architectural gold anodized C-channel extrusion cross-section
@@ -167,27 +167,29 @@ export function AluminiumProfileShowcase({
   // [1] = longitudinal champagne/anodized gold brushed extrusion body & bevels
   const profileMaterials = useMemo(() => {
     const cutEndSilver = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#DCE1E6'),
-      metalness: 0.94,
-      roughness: 0.24,
+      color: new THREE.Color('#E6EBF0'),
+      metalness: 0.74,
+      roughness: 0.32,
       roughnessMap: textures.brushedRoughness,
       bumpMap: textures.brushedBump,
       bumpScale: 0.0018,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: 1.95,
+      clearcoat: 0.2,
+      clearcoatRoughness: 0.18,
+      emissive: new THREE.Color('#2B3036'),
+      emissiveIntensity: 0.16,
+      envMapIntensity: 2.0,
     });
 
     const goldAnodizedBody = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#D4AE66'),
-      metalness: 0.89,
-      roughness: 0.25,
+      color: new THREE.Color('#D8B36A'),
+      metalness: 0.88,
+      roughness: 0.26,
       roughnessMap: textures.goldExtrusionRoughness,
       bumpMap: textures.goldExtrusionBump,
       bumpScale: 0.0026,
       clearcoat: 0.44,
       clearcoatRoughness: 0.16,
-      envMapIntensity: 2.15,
+      envMapIntensity: 2.25,
     });
 
     return [cutEndSilver, goldAnodizedBody];
@@ -223,36 +225,36 @@ export function AluminiumProfileShowcase({
       );
 
       groupRef.current.rotation.y =
-        -0.32 +
-        Math.sin(state.clock.elapsedTime * 0.4) * 0.06 +
-        (p - 0.35) * 0.75 +
+        0.26 +
+        Math.sin(state.clock.elapsedTime * 0.4) * 0.04 +
+        (p - 0.36) * 0.65 +
         pointerDrag.current.currentY;
-      groupRef.current.rotation.x = 0.07 + pointerDrag.current.currentX;
-      groupRef.current.position.y = 1.24 + Math.sin(state.clock.elapsedTime * 0.8) * 0.03;
+      groupRef.current.rotation.x = 0.06 + pointerDrag.current.currentX;
+      groupRef.current.position.y = 1.46 + Math.sin(state.clock.elapsedTime * 0.8) * 0.025;
     }
   });
 
-  const baseScale = isMobile ? 0.76 : 0.96;
+  const baseScale = isMobile ? 0.72 : 0.92;
 
   return (
     <group ref={sceneRootRef} position={[0, 0, -12]}>
-      {/* Dedicated warm studio lighting sculpting the gold extrusion & cut-end cross-section */}
-      <pointLight position={[1.8, 3.2, 2.5]} intensity={26} distance={11} decay={2} color="#FFF1D6" />
-      <pointLight position={[-2.2, 1.8, 2.8]} intensity={14} distance={10} decay={2} color="#FFE5BE" />
-      <pointLight position={[-1.4, 2.8, -3.4]} intensity={11} distance={11} decay={2} color="#DCE6F0" />
+      {/* Dedicated warm studio lighting sculpting the gold extrusion & bright silver cut-end cross-section */}
+      <pointLight position={[1.4, 2.2, 2.6]} intensity={24} distance={11} decay={2} color="#FFF6E5" />
+      <pointLight position={[2.4, 3.2, 1.2]} intensity={22} distance={11} decay={2} color="#FFEFD1" />
+      <pointLight position={[-1.8, 2.6, -2.8]} intensity={12} distance={11} decay={2} color="#DCE6F0" />
 
       {/* Matte architectural dark stone showroom plinth */}
       <mesh position={[0, 0.04, 0]} receiveShadow material={materials.architecturalStone}>
         <cylinderGeometry args={[2.55, 2.75, 0.08, 48]} />
       </mesh>
-      <mesh position={[0, 0.085, 0]} material={materials.titaniumAccent}>
-        <torusGeometry args={[2.35, 0.01, 8, 64]} />
+      <mesh position={[0, 0.085, 0]} rotation={[Math.PI / 2, 0, 0]} material={materials.titaniumAccent}>
+        <torusGeometry args={[2.35, 0.012, 8, 64]} />
       </mesh>
 
       {/* Interactive Gold Anodized Aluminium Extrusion */}
       <group
         ref={groupRef}
-        position={[0.2, 1.24, -0.55]}
+        position={[0.15, 1.46, -0.6]}
         scale={baseScale}
         onPointerDown={(e) => {
           e.stopPropagation();
