@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { loadTaitonGLTF } from './gltfLoaderConfig';
@@ -390,8 +390,10 @@ function createCutoutDoorSlab(
 interface InteractiveDoorStationProps {
   spec: DoorSpec;
   index: number;
-  rotationRef: React.MutableRefObject<{ yaw: number }>;
-  onStartDrag: (index: number, clientX: number, pointerId: number) => void;
+  targetQuatRef: React.MutableRefObject<THREE.Quaternion>;
+  baseQuat: THREE.Quaternion;
+  isDraggingAnyRef: React.MutableRefObject<boolean>;
+  onStartDrag: (index: number, clientX: number, clientY: number, pointerId: number) => void;
   onDoubleClickDoor: (index: number) => void;
   onResetSingleDoor: (index: number) => void;
   isDirty: boolean;
@@ -403,7 +405,9 @@ interface InteractiveDoorStationProps {
 function InteractiveDoorStation({
   spec,
   index,
-  rotationRef,
+  targetQuatRef,
+  baseQuat,
+  isDraggingAnyRef,
   onStartDrag,
   onDoubleClickDoor,
   onResetSingleDoor,
@@ -413,28 +417,15 @@ function InteractiveDoorStation({
   shadowTex,
 }: InteractiveDoorStationProps) {
   const pivotRef = useRef<THREE.Group>(null);
-  const currentYaw = useRef(spec.baseYaw);
-  const [hovered, setHovered] = useState(false);
-
-  useEffect(() => {
-    if (!hovered) return;
-    document.body.style.cursor = 'grab';
-    return () => {
-      document.body.style.cursor = 'auto';
-    };
-  }, [hovered]);
+  const currentQuat = useRef(baseQuat.clone());
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    currentYaw.current = THREE.MathUtils.damp(
-      currentYaw.current,
-      rotationRef.current.yaw,
-      16,
-      dt
-    );
+    const alpha = 1 - Math.exp(-20 * dt);
+    currentQuat.current.slerp(targetQuatRef.current, alpha);
 
     if (pivotRef.current) {
-      pivotRef.current.rotation.y = currentYaw.current;
+      pivotRef.current.quaternion.copy(currentQuat.current);
     }
   });
 
@@ -453,15 +444,19 @@ function InteractiveDoorStation({
         position={[0, pivotY, 0]}
         onPointerOver={(e) => {
           e.stopPropagation();
-          setHovered(true);
+          if (!isDraggingAnyRef.current) {
+            document.body.style.cursor = 'grab';
+          }
         }}
         onPointerOut={(e) => {
           e.stopPropagation();
-          setHovered(false);
+          if (!isDraggingAnyRef.current) {
+            document.body.style.cursor = 'auto';
+          }
         }}
         onPointerDown={(e) => {
           e.stopPropagation();
-          onStartDrag(index, e.clientX, e.pointerId);
+          onStartDrag(index, e.clientX, e.clientY, e.pointerId);
         }}
         onDoubleClick={(e) => {
           e.stopPropagation();
@@ -501,7 +496,7 @@ const DOOR_OPEN_FULL_DIST = 1.2;
 
 /**
  * Scene 07 Architectural 5-Door Gallery:
- * - All 5 doors support independent horizontal click-and-drag rotation & double-click reset.
+ * - All 5 doors support independent unrestricted 360-degree quaternion rotation via mouse/touch drag & double-click reset.
  * - All 5 doors remain closed initially as camera approaches.
  * - Only when camera enters close range (<= 3.4m) does the center door swing open on its right hinge.
  * - Behind the center door is a dark architectural corridor (no flash in front of the door).
@@ -514,6 +509,7 @@ export function TaitonFinale({
   // Prewarm lightweight GLB progress signal so AssetProgressBridge completes cleanly
   loadTaitonGLTF('/models/taiton-emblem.glb');
 
+  const { camera } = useThree();
   const finaleRootRef = useRef<THREE.Group>(null);
   const collectionRef = useRef<THREE.Group>(null);
   const centerHingeRef = useRef<THREE.Group>(null);
@@ -524,44 +520,58 @@ export function TaitonFinale({
   const [sceneUiActive, setSceneUiActive] = useState(false);
   const [dirtyMask, setDirtyMask] = useState<boolean[]>([false, false, false, false, false]);
 
-  const rotationRefs = [
-    useRef({ yaw: DOORS[0].baseYaw }),
-    useRef({ yaw: DOORS[1].baseYaw }),
-    useRef({ yaw: DOORS[2].baseYaw }),
-    useRef({ yaw: DOORS[3].baseYaw }),
-    useRef({ yaw: DOORS[4].baseYaw }),
+  const baseQuats = useMemo(
+    () =>
+      DOORS.map((d) =>
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), d.baseYaw)
+      ),
+    []
+  );
+
+  const targetQuatRefs = [
+    useRef(baseQuats[0].clone()),
+    useRef(baseQuats[1].clone()),
+    useRef(baseQuats[2].clone()),
+    useRef(baseQuats[3].clone()),
+    useRef(baseQuats[4].clone()),
   ];
 
   const activeDragRef = useRef<{
     doorIdx: number;
     lastX: number;
+    lastY: number;
     pointerId: number;
   } | null>(null);
 
+  const camRight = useMemo(() => new THREE.Vector3(), []);
+  const camUp = useMemo(() => new THREE.Vector3(), []);
+  const dragAxis = useMemo(() => new THREE.Vector3(), []);
+  const deltaQuat = useMemo(() => new THREE.Quaternion(), []);
+
   const syncDirtyMask = useCallback(() => {
     setDirtyMask(
-      DOORS.map((d, i) => Math.abs(rotationRefs[i].current.yaw - d.baseYaw) > 0.03)
+      DOORS.map((_, i) => Math.abs(targetQuatRefs[i].current.dot(baseQuats[i])) < 0.9995)
     );
-  }, []);
+  }, [baseQuats]);
 
   const resetDoor = useCallback(
     (index: number) => {
-      rotationRefs[index].current.yaw = DOORS[index].baseYaw;
+      targetQuatRefs[index].current.copy(baseQuats[index]);
       syncDirtyMask();
     },
-    [syncDirtyMask]
+    [baseQuats, syncDirtyMask]
   );
 
   const resetAllDoors = useCallback(() => {
-    DOORS.forEach((d, i) => {
-      rotationRefs[i].current.yaw = d.baseYaw;
+    DOORS.forEach((_, i) => {
+      targetQuatRefs[i].current.copy(baseQuats[i]);
     });
     setDirtyMask([false, false, false, false, false]);
-  }, []);
+  }, [baseQuats]);
 
   const startDrag = useCallback(
-    (doorIdx: number, clientX: number, pointerId: number) => {
-      activeDragRef.current = { doorIdx, lastX: clientX, pointerId };
+    (doorIdx: number, clientX: number, clientY: number, pointerId: number) => {
+      activeDragRef.current = { doorIdx, lastX: clientX, lastY: clientY, pointerId };
       isDraggingDoorRef.current = true;
       document.body.style.cursor = 'grabbing';
       document.body.style.userSelect = 'none';
@@ -573,9 +583,28 @@ export function TaitonFinale({
     const handlePointerMove = (e: PointerEvent) => {
       const drag = activeDragRef.current;
       if (!drag || e.pointerId !== drag.pointerId) return;
+
       const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
       drag.lastX = e.clientX;
-      rotationRefs[drag.doorIdx].current.yaw += dx * 0.013;
+      drag.lastY = e.clientY;
+
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.01) return;
+
+      // Camera-aligned trackball rotation: continuous unrestricted 360° on horizontal, vertical & diagonal drags
+      camera.updateMatrixWorld();
+      camRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+      camUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+
+      dragAxis
+        .set(0, 0, 0)
+        .addScaledVector(camUp, dx)
+        .addScaledVector(camRight, dy)
+        .normalize();
+
+      deltaQuat.setFromAxisAngle(dragAxis, dist * 0.011);
+      targetQuatRefs[drag.doorIdx].current.premultiply(deltaQuat).normalize();
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -588,18 +617,26 @@ export function TaitonFinale({
       syncDirtyMask();
     };
 
+    const preventTouchScrollWhileDragging = (e: TouchEvent) => {
+      if (activeDragRef.current) {
+        e.preventDefault();
+      }
+    };
+
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('touchmove', preventTouchScrollWhileDragging, { passive: false });
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('touchmove', preventTouchScrollWhileDragging);
       isDraggingDoorRef.current = false;
       document.body.style.cursor = 'auto';
       document.body.style.userSelect = '';
     };
-  }, [isDraggingDoorRef, syncDirtyMask]);
+  }, [camera, camRight, camUp, dragAxis, deltaQuat, isDraggingDoorRef, syncDirtyMask]);
 
   const portalUniforms = useMemo(
     () => ({
@@ -860,13 +897,8 @@ export function TaitonFinale({
     const targetOpenAngle = -1.68 * doorOpenT;
 
     // If user previously rotated Door 2, gently square its frame to face entry once approaching close range
-    if (doorOpenT > 0.01 && Math.abs(rotationRefs[2].current.yaw - DOORS[2].baseYaw) > 0.001) {
-      rotationRefs[2].current.yaw = THREE.MathUtils.damp(
-        rotationRefs[2].current.yaw,
-        DOORS[2].baseYaw,
-        6.5,
-        dt
-      );
+    if (doorOpenT > 0.01 && Math.abs(targetQuatRefs[2].current.dot(baseQuats[2])) < 0.9999) {
+      targetQuatRefs[2].current.slerp(baseQuats[2], 1 - Math.exp(-6.5 * dt));
     }
 
     currentOpenAngle.current = THREE.MathUtils.damp(
@@ -939,7 +971,9 @@ export function TaitonFinale({
         <InteractiveDoorStation
           spec={DOORS[0]}
           index={0}
-          rotationRef={rotationRefs[0]}
+          targetQuatRef={targetQuatRefs[0]}
+          baseQuat={baseQuats[0]}
+          isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
           onDoubleClickDoor={resetDoor}
           onResetSingleDoor={resetDoor}
@@ -1014,7 +1048,9 @@ export function TaitonFinale({
         <InteractiveDoorStation
           spec={DOORS[1]}
           index={1}
-          rotationRef={rotationRefs[1]}
+          targetQuatRef={targetQuatRefs[1]}
+          baseQuat={baseQuats[1]}
+          isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
           onDoubleClickDoor={resetDoor}
           onResetSingleDoor={resetDoor}
@@ -1101,7 +1137,9 @@ export function TaitonFinale({
           <InteractiveDoorStation
             spec={DOORS[2]}
             index={2}
-            rotationRef={rotationRefs[2]}
+            targetQuatRef={targetQuatRefs[2]}
+            baseQuat={baseQuats[2]}
+            isDraggingAnyRef={isDraggingDoorRef}
             onStartDrag={startDrag}
             onDoubleClickDoor={resetDoor}
             onResetSingleDoor={resetDoor}
@@ -1162,7 +1200,9 @@ export function TaitonFinale({
         <InteractiveDoorStation
           spec={DOORS[3]}
           index={3}
-          rotationRef={rotationRefs[3]}
+          targetQuatRef={targetQuatRefs[3]}
+          baseQuat={baseQuats[3]}
+          isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
           onDoubleClickDoor={resetDoor}
           onResetSingleDoor={resetDoor}
@@ -1217,7 +1257,9 @@ export function TaitonFinale({
         <InteractiveDoorStation
           spec={DOORS[4]}
           index={4}
-          rotationRef={rotationRefs[4]}
+          targetQuatRef={targetQuatRefs[4]}
+          baseQuat={baseQuats[4]}
+          isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
           onDoubleClickDoor={resetDoor}
           onResetSingleDoor={resetDoor}
