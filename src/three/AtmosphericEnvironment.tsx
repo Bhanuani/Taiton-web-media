@@ -145,10 +145,7 @@ export function AtmosphericEnvironment({
         .lerp(atmosphereStops.bgGallery, galleryW)
         .lerp(atmosphereStops.bgFinale, finaleW);
 
-      fogRef.current.color
-        .copy(atmosphereStops.fogDaylight)
-        .lerp(atmosphereStops.fogWarm, Math.max(warmW, galleryW))
-        .lerp(atmosphereStops.fogFinale, finaleW);
+      fogRef.current.color.copy(bgColorRef.current);
 
       floorMatRef.current.color
         .copy(atmosphereStops.floorDaylight)

@@ -110,16 +110,21 @@ export function TaitonFinale({
   useEffect(() => {
     return () => {
       emblemClone.clear();
+    };
+  }, [emblemClone]);
+
+  useEffect(() => {
+    return () => {
       geometry.dispose();
       shaderMat.dispose();
     };
-  }, [emblemClone, geometry, shaderMat]);
+  }, [geometry, shaderMat]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
-    const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.98);
-    const finaleReveal = THREE.MathUtils.smoothstep(p, 0.85, 0.92);
+    const converge = THREE.MathUtils.smoothstep(p, 0.85, 0.95);
+    const finaleReveal = THREE.MathUtils.smoothstep(p, 0.83, 0.89);
 
     if (finaleRootRef.current) {
       finaleRootRef.current.visible = finaleReveal > 0.01;
@@ -130,19 +135,19 @@ export function TaitonFinale({
 
     if (emblemRef.current) {
       emblemRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.22;
-      const scale = Math.max(0.001, (0.82 + converge * 0.28) * finaleReveal);
+      const scale = Math.max(0.001, (0.9 + converge * 0.2) * finaleReveal);
       emblemRef.current.scale.setScalar(scale);
     }
 
     if (lightSweepRef.current) {
       lightSweepRef.current.position.x = Math.sin(state.clock.elapsedTime * 0.7) * 3.2;
-      lightSweepRef.current.intensity = (10 + converge * 28) * finaleReveal;
+      lightSweepRef.current.intensity = (18 + converge * 26) * finaleReveal;
     }
   });
 
   return (
-    <group ref={finaleRootRef} position={[0, 2.2, -54]}>
-      <pointLight ref={lightSweepRef} position={[2, 1.5, 2.8]} color="#D6C1A0" distance={14} decay={2} />
+    <group ref={finaleRootRef} position={[0, 2.75, -54]}>
+      <pointLight ref={lightSweepRef} position={[2, 1.5, 3.2]} color="#FFF3DF" distance={16} decay={2} />
       <group ref={emblemRef}>
         <primitive object={emblemClone} />
       </group>
