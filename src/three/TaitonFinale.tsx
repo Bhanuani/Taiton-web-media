@@ -216,8 +216,8 @@ function FinaleDoorCollection() {
     };
   }, [dm]);
 
-  // All 5 doors align on a crisp shared architectural baseline yBase inside the octagon opening
-  const yBase = -0.78;
+  // All 5 doors align on a crisp shared architectural baseline cleanly inside the octagon opening
+  const yBase = -0.74;
 
   const doorSpecs = [
     { key: 'wood', w: 0.44, h: 1.54, depth: 0.065, frame: 0.028 },
@@ -251,16 +251,16 @@ function FinaleDoorCollection() {
   );
 
   return (
-    <group position={[0, 0, 0.04]}>
-      {/* Slim architectural base plinth keeping all 5 fanned doors cleanly grounded */}
+    <group position={[0, 0.02, 0.04]} scale={0.86}>
+      {/* Slim architectural base plinth tucked completely inside the octagonal opening */}
       <mesh position={[0, yBase - 0.015, 0.08]} material={dm.plinthDark} receiveShadow>
-        <boxGeometry args={[1.66, 0.028, 0.56]} />
+        <boxGeometry args={[1.48, 0.028, 0.52]} />
       </mesh>
 
       {/* =====================================================================
           DOOR 1 (FAR LEFT): Warm Ash-Taupe with Square Glass + White Louvers
          ===================================================================== */}
-      <group position={[-0.68, yBase, -0.05]} rotation={[0, 0.24, 0]}>
+      <group position={[-0.6, yBase, -0.04]} rotation={[0, 0.24, 0]}>
         {renderDoorPerimeterFrame(
           doorSpecs[3].w,
           doorSpecs[3].h,
@@ -286,7 +286,11 @@ function FinaleDoorCollection() {
           <mesh position={[0.072, 0, 0]} material={dm.whiteDoor}>
             <boxGeometry args={[0.016, 0.16, 0.012]} />
           </mesh>
-          <mesh position={[0, 0, -0.002]} material={dm.visionGlass}>
+          {/* Deep smoked reflective window recess + glazing */}
+          <mesh position={[0, 0, -0.004]} material={dm.hardwareBlack}>
+            <boxGeometry args={[0.132, 0.132, 0.004]} />
+          </mesh>
+          <mesh position={[0, 0, 0.001]} material={dm.visionGlass}>
             <boxGeometry args={[0.132, 0.132, 0.006]} />
           </mesh>
         </group>
@@ -308,7 +312,7 @@ function FinaleDoorCollection() {
       {/* =====================================================================
           DOOR 2 (INNER LEFT): Satin Pure White with Double Vertical Black Inlays
          ===================================================================== */}
-      <group position={[-0.37, yBase, 0.1]} rotation={[0, 0.15, 0]}>
+      <group position={[-0.33, yBase, 0.1]} rotation={[0, 0.15, 0]}>
         {renderDoorPerimeterFrame(
           doorSpecs[1].w,
           doorSpecs[1].h,
@@ -334,7 +338,7 @@ function FinaleDoorCollection() {
       {/* =====================================================================
           DOOR 4 (INNER RIGHT): Warm Beige with Asymmetric Black Cross Grooves
          ===================================================================== */}
-      <group position={[0.37, yBase, 0.1]} rotation={[0, -0.15, 0]}>
+      <group position={[0.33, yBase, 0.1]} rotation={[0, -0.15, 0]}>
         {renderDoorPerimeterFrame(
           doorSpecs[2].w,
           doorSpecs[2].h,
@@ -359,7 +363,7 @@ function FinaleDoorCollection() {
       {/* =====================================================================
           DOOR 5 (FAR RIGHT): Matte Charcoal-Black with Narrow Vertical Glass Slot
          ===================================================================== */}
-      <group position={[0.68, yBase, -0.05]} rotation={[0, -0.24, 0]}>
+      <group position={[0.6, yBase, -0.04]} rotation={[0, -0.24, 0]}>
         {renderDoorPerimeterFrame(
           doorSpecs[4].w,
           doorSpecs[4].h,
