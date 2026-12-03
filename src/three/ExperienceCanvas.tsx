@@ -97,12 +97,13 @@ export function ExperienceCanvas({
           inspectedOffset={inspectedOffset}
         />
 
-        {/* Stage 2 Hero Monolith (immediately available) */}
-        <HeroMonolith
-          materials={materials}
-          scrollProgressRef={scrollProgressRef}
-          isMobile={deviceTier.isMobile}
-        />
+        {/* Stage 2 Hero Visual */}
+        <Suspense fallback={null}>
+          <HeroMonolith
+            scrollProgressRef={scrollProgressRef}
+            isMobile={deviceTier.isMobile}
+          />
+        </Suspense>
 
         {/* Lazy-loaded GLB-backed Architectural Scenes */}
         <Suspense fallback={null}>
