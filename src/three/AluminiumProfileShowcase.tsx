@@ -150,29 +150,28 @@ export function AluminiumProfileShowcase({
   // [1] = longitudinal champagne/anodized gold brushed extrusion body & bevels
   const profileMaterials = useMemo(() => {
     const cutEndSilver = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#E6EBF0'),
-      metalness: 0.74,
-      roughness: 0.32,
+      color: new THREE.Color('#D8DFE6'),
+      metalness: 0.8,
+      roughness: 0.36,
       roughnessMap: textures.brushedRoughness,
       bumpMap: textures.brushedBump,
       bumpScale: 0.0018,
-      clearcoat: 0.2,
-      clearcoatRoughness: 0.18,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.22,
       emissive: new THREE.Color('#2B3036'),
-      emissiveIntensity: 0.16,
-      envMapIntensity: 2.0,
+      emissiveIntensity: 0.1,
+      envMapIntensity: 1.55,
     });
 
     const goldAnodizedBody = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#D8B36A'),
-      metalness: 0.88,
-      roughness: 0.26,
+      color: new THREE.Color('#C89236'),
+      metalness: 0.9,
+      roughness: 0.52,
       roughnessMap: textures.goldExtrusionRoughness,
       bumpMap: textures.goldExtrusionBump,
       bumpScale: 0.0026,
-      clearcoat: 0.44,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: 2.25,
+      clearcoat: 0.0,
+      envMapIntensity: 1.55,
     });
 
     return [cutEndSilver, goldAnodizedBody];
