@@ -170,7 +170,7 @@ export const APPLICATIONS: ApplicationSpec[] = [
   {
     id: 'wardrobe-systems',
     code: 'SYS-04',
-    name: 'Wardrobe Systems',
+    name: 'PT-DOOR',
     category: 'Bespoke Dressing Architecture',
     alloy: 'High-Density Extruded Aluminium',
     finish: 'Smoked Titanium & Black Anodized',
@@ -188,7 +188,7 @@ export const APPLICATIONS: ApplicationSpec[] = [
   {
     id: 'aluminium-profiles',
     code: 'SYS-05',
-    name: 'Aluminium Profiles',
+    name: 'Wardrobe Profile',
     category: 'Custom Architectural Extrusions',
     alloy: 'Billet 6063-T5 / 6060-T66',
     finish: 'Deep Matte Black / Champagne Brushed',
