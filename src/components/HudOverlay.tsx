@@ -217,46 +217,6 @@ export function HudOverlay({
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Scene 07 Finale Brand Overlay */}
-        <AnimatePresence>
-          {isFinale && (
-            <motion.div
-              key="finale-overlay"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.7 }}
-              className="sky-card pointer-events-auto absolute bottom-4 z-20 flex flex-col items-center rounded-sm px-5 py-4 text-center backdrop-blur-md sm:bottom-10 sm:px-8 sm:py-5"
-            >
-              <span className="font-mono text-[10px] font-medium tracking-[0.34em] text-[#C6A46A]">
-                TAITON ARCHITECTURAL HARDWARE
-              </span>
-              <h2 className="mt-2 font-display text-2xl font-semibold tracking-[0.28em] text-[#F4F1EB] sm:text-4xl">
-                ENGINEERED FOR FORM
-              </h2>
-              <p className="mt-2 max-w-md text-xs text-[#AEB6BF] sm:text-sm">
-                Custom anodized aluminium extrusions, frameless wet-zone hardware, and kinetic glazing systems.
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onOpenDrawer('contact')}
-                  className="sky-btn-primary rounded-sm px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.22em]"
-                >
-                  REQUEST SPECIFICATION
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onJumpToScene(0)}
-                  className="sky-btn-secondary rounded-sm px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.22em]"
-                >
-                  RETURN TO ATRIUM
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </main>
 
       {/* Bottom Telemetry Bar: Section Indicator, Scroll Progress, Sound ON/OFF */}
