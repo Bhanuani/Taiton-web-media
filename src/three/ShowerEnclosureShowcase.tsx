@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { bindTaitonPbrMaterials, loadTaitonGLTF } from './gltfLoaderConfig';
 import type { TaitonMaterialSet } from './materials';
 
 interface ShowerEnclosureShowcaseProps {
@@ -9,44 +8,90 @@ interface ShowerEnclosureShowcaseProps {
   scrollProgressRef: React.MutableRefObject<number>;
 }
 
+const PANEL_HEIGHT = 2.68;
+const PANEL_WIDTH = 1.04;
+const GLASS_THICKNESS = 0.022;
+const FLOOR_CLEARANCE = 0.012;
+
 /**
  * Scene 04–05 Product Showcase:
- * Lazy-loads compressed frameless glass shower enclosure GLB with 10mm refractive glass,
- * animated pivot door articulation, 316SS hinges, and interactive orbital rotation.
+ * Twin-panel architectural tempered glass door system with slim blue-grey
+ * transmissive panels, polished sea-green tempered glass edges, horizontal
+ * stainless steel top transom bar, corner patch brackets, floor pivot plates,
+ * vertical stainless steel handles, and interactive orbital inspection.
  */
 export function ShowerEnclosureShowcase({
   materials,
   scrollProgressRef,
 }: ShowerEnclosureShowcaseProps) {
-  const gltf = loadTaitonGLTF('/models/shower-enclosure.glb');
   const rootRef = useRef<THREE.Group>(null);
+  const pivotDoorRef = useRef<THREE.Group>(null);
   const dragState = useRef({ dragging: false, lastX: 0, targetYaw: 0, currentYaw: 0 });
 
-  const sceneClone = useMemo(() => {
-    const clone = gltf.scene.clone(true);
-    bindTaitonPbrMaterials(clone, materials, true);
-    return clone;
-  }, [gltf.scene, materials]);
+  const glassMaterials = useMemo(() => {
+    const enableTransmission = materials.clearGlass.transmission > 0;
 
-  const pivotDoor = useMemo(
-    () => sceneClone.getObjectByName('PivotDoorGroup'),
-    [sceneClone]
-  );
+    // Cool steel blue-grey translucent architectural tempered glass face
+    const face = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#AFC5CC'),
+      metalness: 0.04,
+      roughness: 0.08,
+      transmission: enableTransmission ? 0.78 : 0.0,
+      transparent: true,
+      opacity: enableTransmission ? 1.0 : 0.48,
+      ior: 1.52,
+      thickness: 0.14,
+      attenuationColor: new THREE.Color('#617D87'),
+      attenuationDistance: 1.9,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      reflectivity: 0.96,
+      envMapIntensity: 2.2,
+      side: THREE.DoubleSide,
+    });
+
+    // Signature sea-green / teal polished edge of architectural tempered glass
+    const edge = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#78D6C6'),
+      emissive: new THREE.Color('#133C36'),
+      emissiveIntensity: 0.3,
+      metalness: 0.08,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.88,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 2.3,
+    });
+
+    // BoxGeometry face order: +x, -x, +y, -y, +z, -z
+    return {
+      face,
+      edge,
+      boxArray: [edge, edge, edge, edge, face, face] as THREE.Material[],
+    };
+  }, [materials.clearGlass.transmission]);
 
   useEffect(() => {
     return () => {
-      sceneClone.clear();
+      glassMaterials.face.dispose();
+      glassMaterials.edge.dispose();
     };
-  }, [sceneClone]);
+  }, [glassMaterials]);
 
   useFrame((_, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
-    // Smoothly articulate the frameless glass pivot door open between Scene 04 and Scene 05
-    const doorSwing = THREE.MathUtils.smoothstep(p, 0.47, 0.63) * 0.62;
-    if (pivotDoor) {
-      pivotDoor.rotation.y = THREE.MathUtils.damp(pivotDoor.rotation.y, -doorSwing, 4.5, dt);
+    // Smoothly articulate the pivoting glass door while preserving Reference 2's open architectural pose
+    const doorSwing = 1.3 + THREE.MathUtils.smoothstep(p, 0.47, 0.63) * 0.22;
+    if (pivotDoorRef.current) {
+      pivotDoorRef.current.rotation.y = THREE.MathUtils.damp(
+        pivotDoorRef.current.rotation.y,
+        -doorSwing,
+        4.5,
+        dt
+      );
     }
 
     if (rootRef.current) {
@@ -60,6 +105,9 @@ export function ShowerEnclosureShowcase({
       rootRef.current.rotation.y = dragState.current.currentYaw;
     }
   });
+
+  const panelCenterY = FLOOR_CLEARANCE + PANEL_HEIGHT / 2;
+  const topEdgeY = FLOOR_CLEARANCE + PANEL_HEIGHT;
 
   return (
     <group
@@ -83,15 +131,191 @@ export function ShowerEnclosureShowcase({
         dragState.current.dragging = false;
       }}
     >
-      <primitive object={sceneClone} />
-      {/* Subtle overhead linear architectural fixture */}
-      <mesh position={[0, 3.25, -0.15]} material={materials.blackChrome}>
-        <boxGeometry args={[2.4, 0.05, 0.08]} />
+      {/* Top Horizontal Stainless Steel Transom Support Rail */}
+      <mesh
+        position={[0.02, topEdgeY - 0.028, 0]}
+        material={materials.brushedSteel}
+        castShadow
+      >
+        <boxGeometry args={[2.14, 0.022, 0.022]} />
       </mesh>
-      <mesh position={[0, 3.215, -0.15]}>
-        <boxGeometry args={[2.28, 0.012, 0.04]} />
-        <meshBasicMaterial color="#FFEAD0" />
+
+      {/* Top-Left Jamb Pivot Bracket connecting Transom Rail to Door Pivot Axis */}
+      <mesh
+        position={[-0.99, topEdgeY - 0.036, 0]}
+        material={materials.brushedSteel}
+        castShadow
+      >
+        <boxGeometry args={[0.14, 0.052, 0.04]} />
       </mesh>
+
+      {/* Flush Floor Pivot Plate underneath Left Door Hinge Axis */}
+      <mesh position={[-0.96, 0.004, 0.05]} material={materials.brushedSteel} receiveShadow>
+        <boxGeometry args={[0.24, 0.008, 0.095]} />
+      </mesh>
+
+      {/* =====================================================================
+          LEFT PIVOTING / SLIDING DOOR LEAF (hinged at x = -1.04, z = 0)
+         ===================================================================== */}
+      <group ref={pivotDoorRef} name="PivotDoorGroup" position={[-1.04, 0, 0]} rotation={[0, -1.32, 0]}>
+        {/* Left Frameless Tempered Glass Panel (1.04m wide x 2.68m tall x 10-12mm equiv) */}
+        <mesh
+          position={[PANEL_WIDTH / 2, panelCenterY, 0]}
+          material={glassMaterials.boxArray}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[PANEL_WIDTH, PANEL_HEIGHT, GLASS_THICKNESS]} />
+        </mesh>
+
+        {/* Top-Rear Stainless Pivot Patch Bracket */}
+        <mesh
+          position={[0.055, topEdgeY - 0.024, 0]}
+          material={materials.brushedSteel}
+          castShadow
+        >
+          <boxGeometry args={[0.11, 0.048, GLASS_THICKNESS + 0.014]} />
+        </mesh>
+
+        {/* Top-Front Corner Stainless Patch Fitting */}
+        <mesh
+          position={[PANEL_WIDTH - 0.034, topEdgeY - 0.022, 0]}
+          material={materials.brushedSteel}
+          castShadow
+        >
+          <boxGeometry args={[0.068, 0.044, GLASS_THICKNESS + 0.014]} />
+        </mesh>
+
+        {/* Bottom-Rear Stainless Pivot Patch Fitting */}
+        <mesh
+          position={[0.055, FLOOR_CLEARANCE + 0.024, 0]}
+          material={materials.brushedSteel}
+          castShadow
+        >
+          <boxGeometry args={[0.11, 0.048, GLASS_THICKNESS + 0.014]} />
+        </mesh>
+
+        {/* Bottom-Front Corner Stainless Patch Fitting */}
+        <mesh
+          position={[PANEL_WIDTH - 0.034, FLOOR_CLEARANCE + 0.022, 0]}
+          material={materials.brushedSteel}
+          castShadow
+        >
+          <boxGeometry args={[0.068, 0.044, GLASS_THICKNESS + 0.014]} />
+        </mesh>
+
+        {/* Long Vertical Back-to-Back Tubular Stainless Pull Handle near Front Edge */}
+        <group position={[PANEL_WIDTH - 0.11, 1.06, 0]}>
+          {/* Inner grip bar (-Z side in local door frame, facing doorway) */}
+          <mesh position={[0, 0, -(GLASS_THICKNESS / 2 + 0.044)]} material={materials.chrome} castShadow>
+            <cylinderGeometry args={[0.013, 0.013, 0.76, 18]} />
+          </mesh>
+          {/* Outer grip bar (+Z side in local door frame) */}
+          <mesh position={[0, 0, GLASS_THICKNESS / 2 + 0.044]} material={materials.chrome} castShadow>
+            <cylinderGeometry args={[0.013, 0.013, 0.76, 18]} />
+          </mesh>
+          {/* Upper & lower cylindrical standoff posts through the glass */}
+          {[0.24, -0.24].map((offsetY) => (
+            <mesh
+              key={offsetY}
+              position={[0, offsetY, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              material={materials.brushedSteel}
+              castShadow
+            >
+              <cylinderGeometry args={[0.01, 0.01, GLASS_THICKNESS + 0.088, 14]} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+
+      {/* =====================================================================
+          RIGHT FIXED / SLIDING TEMPERED GLASS PANEL
+         ===================================================================== */}
+      <group position={[0.02, 0, 0]}>
+        {/* Right Frameless Tempered Glass Panel */}
+        <mesh
+          position={[PANEL_WIDTH / 2, panelCenterY, 0]}
+          material={glassMaterials.boxArray}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[PANEL_WIDTH, PANEL_HEIGHT, GLASS_THICKNESS]} />
+        </mesh>
+
+        {/* Top-Left Stepped Stainless Steel Patch Bracket */}
+        <group position={[0.065, topEdgeY - 0.024, 0]}>
+          {/* Lower glass-clamping patch body */}
+          <mesh position={[0, -0.008, 0]} material={materials.brushedSteel} castShadow>
+            <boxGeometry args={[0.13, 0.044, GLASS_THICKNESS + 0.016]} />
+          </mesh>
+          {/* Upper stepped header-connecting arm extending slightly left toward doorway bar */}
+          <mesh position={[-0.025, 0.024, 0]} material={materials.brushedSteel} castShadow>
+            <boxGeometry args={[0.19, 0.036, GLASS_THICKNESS + 0.018]} />
+          </mesh>
+        </group>
+
+        {/* Top-Right Stainless Steel Patch Bracket */}
+        <group position={[PANEL_WIDTH - 0.055, topEdgeY - 0.024, 0]}>
+          <mesh position={[0, -0.006, 0]} material={materials.brushedSteel} castShadow>
+            <boxGeometry args={[0.12, 0.048, GLASS_THICKNESS + 0.016]} />
+          </mesh>
+          <mesh position={[0.015, 0.024, 0]} material={materials.brushedSteel} castShadow>
+            <boxGeometry args={[0.15, 0.036, GLASS_THICKNESS + 0.018]} />
+          </mesh>
+        </group>
+
+        {/* Bottom-Left Stainless Steel Patch Bracket */}
+        <mesh
+          position={[0.058, FLOOR_CLEARANCE + 0.023, 0]}
+          material={materials.brushedSteel}
+          castShadow
+        >
+          <boxGeometry args={[0.116, 0.046, GLASS_THICKNESS + 0.016]} />
+        </mesh>
+
+        {/* Bottom-Right Stainless Steel Patch Bracket */}
+        <mesh
+          position={[PANEL_WIDTH - 0.058, FLOOR_CLEARANCE + 0.023, 0]}
+          material={materials.brushedSteel}
+          castShadow
+        >
+          <boxGeometry args={[0.116, 0.046, GLASS_THICKNESS + 0.016]} />
+        </mesh>
+
+        {/* Flush Floor Base Guide Plate underneath Bottom-Right Bracket */}
+        <mesh
+          position={[PANEL_WIDTH - 0.06, 0.004, 0.01]}
+          material={materials.brushedSteel}
+          receiveShadow
+        >
+          <boxGeometry args={[0.18, 0.008, 0.075]} />
+        </mesh>
+
+        {/* Vertical Stainless Steel Handle mounted near Lower-Left Edge of Right Panel */}
+        <group position={[0.115, 1.06, 0]}>
+          {/* Front (+Z) vertical bar */}
+          <mesh position={[0, 0, GLASS_THICKNESS / 2 + 0.032]} material={materials.chrome} castShadow>
+            <cylinderGeometry args={[0.0115, 0.0115, 0.74, 18]} />
+          </mesh>
+          {/* Rear (-Z) matching bar */}
+          <mesh position={[0, 0, -(GLASS_THICKNESS / 2 + 0.032)]} material={materials.chrome} castShadow>
+            <cylinderGeometry args={[0.0115, 0.0115, 0.74, 18]} />
+          </mesh>
+          {/* Concealed cylindrical standoffs */}
+          {[0.25, -0.25].map((offsetY) => (
+            <mesh
+              key={offsetY}
+              position={[0, offsetY, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              material={materials.brushedSteel}
+              castShadow
+            >
+              <cylinderGeometry args={[0.009, 0.009, GLASS_THICKNESS + 0.064, 14]} />
+            </mesh>
+          ))}
+        </group>
+      </group>
     </group>
   );
 }
