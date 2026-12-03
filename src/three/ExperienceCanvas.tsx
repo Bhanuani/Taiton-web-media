@@ -109,6 +109,7 @@ export function ExperienceCanvas({
           <LazyAluminiumProfileShowcase
             materials={materials}
             scrollProgressRef={scrollProgressRef}
+            isMobile={deviceTier.isMobile}
           />
           <LazyShowerEnclosureShowcase
             materials={materials}

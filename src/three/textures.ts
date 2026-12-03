@@ -3,6 +3,8 @@ import * as THREE from 'three';
 interface ProceduralTextureBundle {
   brushedRoughness: THREE.CanvasTexture;
   brushedBump: THREE.CanvasTexture;
+  goldExtrusionRoughness: THREE.CanvasTexture;
+  goldExtrusionBump: THREE.CanvasTexture;
   anodizedRoughness: THREE.CanvasTexture;
   floorRoughness: THREE.CanvasTexture;
   floorAo: THREE.CanvasTexture;
@@ -252,10 +254,73 @@ function createHonedStoneMap(size = 256): THREE.CanvasTexture {
   return tex;
 }
 
+function createLongitudinalGoldMaps(size = 512): {
+  roughness: THREE.CanvasTexture;
+  bump: THREE.CanvasTexture;
+} {
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d')!;
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d')!;
+
+  rCtx.fillStyle = '#4c4c4c';
+  rCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+
+  let seed = 8821;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Fine longitudinal extrusion machining lines along V (extruded length axis)
+  for (let i = 0; i < 4200; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const len = 40 + rand() * 240;
+    const val = Math.floor(46 + rand() * 76);
+    const alpha = 0.07 + rand() * 0.18;
+
+    rCtx.strokeStyle = `rgba(${val},${val},${val},${alpha})`;
+    rCtx.lineWidth = 0.4 + rand() * 0.9;
+    rCtx.beginPath();
+    rCtx.moveTo(x, y);
+    rCtx.lineTo(x + (rand() - 0.5) * 0.8, y + len);
+    rCtx.stroke();
+
+    const bVal = Math.floor(108 + rand() * 44);
+    bCtx.strokeStyle = `rgba(${bVal},${bVal},${bVal},${alpha * 0.8})`;
+    bCtx.lineWidth = 0.55;
+    bCtx.beginPath();
+    bCtx.moveTo(x, y);
+    bCtx.lineTo(x, y + len);
+    bCtx.stroke();
+  }
+
+  const roughness = new THREE.CanvasTexture(rCanvas);
+  roughness.wrapS = THREE.RepeatWrapping;
+  roughness.wrapT = THREE.RepeatWrapping;
+  roughness.repeat.set(2, 3);
+
+  const bump = new THREE.CanvasTexture(bCanvas);
+  bump.wrapS = THREE.RepeatWrapping;
+  bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(2, 3);
+
+  return { roughness, bump };
+}
+
 export function getProceduralTextures(): ProceduralTextureBundle {
   if (cachedBundle) return cachedBundle;
 
   const { roughness: brushedRoughness, bump: brushedBump } = createBrushedMetalMaps();
+  const { roughness: goldExtrusionRoughness, bump: goldExtrusionBump } = createLongitudinalGoldMaps();
   const anodizedRoughness = createAnodizedRoughness();
   const { roughness: floorRoughness, ao: floorAo } = createArchitecturalFloorMaps();
   const { color: woodColor, bump: woodBump } = createArchitecturalWoodMaps();
@@ -264,6 +329,8 @@ export function getProceduralTextures(): ProceduralTextureBundle {
   cachedBundle = {
     brushedRoughness,
     brushedBump,
+    goldExtrusionRoughness,
+    goldExtrusionBump,
     anodizedRoughness,
     floorRoughness,
     floorAo,
@@ -273,6 +340,8 @@ export function getProceduralTextures(): ProceduralTextureBundle {
     dispose: () => {
       brushedRoughness.dispose();
       brushedBump.dispose();
+      goldExtrusionRoughness.dispose();
+      goldExtrusionBump.dispose();
       anodizedRoughness.dispose();
       floorRoughness.dispose();
       floorAo.dispose();
