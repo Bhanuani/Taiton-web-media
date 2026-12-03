@@ -1,60 +1,128 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
+import type { TaitonMaterialSet } from './materials';
 
 interface HeroMonolithProps {
+  materials: TaitonMaterialSet;
   scrollProgressRef: React.MutableRefObject<number>;
   isMobile: boolean;
 }
 
-const HERO_PLANE_SIZE = 5.8;
-
 /**
- * Scene 01–02 Hero Visual:
- * Displays the TAITON architectural glass partition image on a proportional
- * 3D image plane that reuses the hero entrance, idle sway, drag-to-inspect tilt,
- * and scroll-driven camera approach/transition.
+ * Scene 01–02 Architectural Glass Partition:
+ * Multi-part 3D sliding glass partition assembly built from extruded black aluminium
+ * vertical profiles, twin-track top header and recessed bottom floor rail, outer fixed
+ * transparent glass bays, parallel bi-parting sliding door panels, roller carriages,
+ * and machined stainless D-pull handles on both faces.
  */
-export function HeroMonolith({ scrollProgressRef, isMobile }: HeroMonolithProps) {
+export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMonolithProps) {
   const rootRef = useRef<THREE.Group>(null);
-  const planeRef = useRef<THREE.Mesh>(null);
-  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const leftDoorRef = useRef<THREE.Group>(null);
+  const rightDoorRef = useRef<THREE.Group>(null);
   const dragRotation = useRef({ targetY: 0, currentY: 0, dragging: false, lastX: 0 });
   const entranceElapsed = useRef(0);
 
-  const texture = useTexture(`${import.meta.env.BASE_URL}images/hero-partition.jpg`);
+  // Extruded chamfered outer vertical jamb profile (real depth & beveled edges)
+  const outerJambGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    const w = 0.065;
+    const d = 0.16;
+    const c = 0.015;
+    shape.moveTo(-w + c, -d);
+    shape.lineTo(w - c, -d);
+    shape.lineTo(w, -d + c);
+    shape.lineTo(w, d - c);
+    shape.lineTo(w - c, d);
+    shape.lineTo(-w + c, d);
+    shape.lineTo(-w, d - c);
+    shape.lineTo(-w, -d + c);
+    shape.closePath();
 
-  useEffect(() => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = isMobile ? 4 : 8;
-    texture.needsUpdate = true;
-  }, [texture, isMobile]);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 4.68,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.006,
+      bevelSegments: 2,
+    });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, []);
 
-  const planeGeo = useMemo(() => new THREE.PlaneGeometry(HERO_PLANE_SIZE, HERO_PLANE_SIZE), []);
+  // Shared 3D geometries for architectural rails, profiles, glass slabs, and hardware
+  const geometries = useMemo(() => {
+    return {
+      // Base threshold plinth
+      plinthOuter: new THREE.BoxGeometry(6.4, 0.08, 1.55),
+      plinthInner: new THREE.BoxGeometry(5.85, 0.05, 0.85),
+      // Top twin-track header & bottom threshold rail
+      topHeader: new THREE.BoxGeometry(5.46, 0.16, 0.34),
+      trackSlot: new THREE.BoxGeometry(5.2, 0.045, 0.055),
+      topGuideBar: new THREE.BoxGeometry(5.16, 0.018, 0.022),
+      bottomRail: new THREE.BoxGeometry(5.46, 0.04, 0.28),
+      bottomGuideBar: new THREE.BoxGeometry(5.2, 0.012, 0.022),
+      // Intermediate vertical mullions & jamb inlays
+      mullion: new THREE.BoxGeometry(0.08, 4.64, 0.18),
+      inlayStrip: new THREE.BoxGeometry(0.016, 4.56, 0.022),
+      // Outer fixed glass panels (framed with top/bottom rails + 16mm glass slab)
+      fixedRail: new THREE.BoxGeometry(1.1, 0.065, 0.052),
+      fixedSideStile: new THREE.BoxGeometry(0.045, 4.46, 0.052),
+      fixedGlass: new THREE.BoxGeometry(1.02, 4.44, 0.016),
+      // Bi-parting sliding door frames (1.44m wide x 4.54m tall x 58mm deep)
+      doorStile: new THREE.BoxGeometry(0.065, 4.54, 0.058),
+      doorRail: new THREE.BoxGeometry(1.44, 0.065, 0.058),
+      doorGlass: new THREE.BoxGeometry(1.31, 4.41, 0.016),
+      doorGasket: new THREE.BoxGeometry(1.32, 4.42, 0.024),
+      // Top roller carriage & wheels + floor guide shoe
+      carriageBlock: new THREE.BoxGeometry(0.18, 0.075, 0.078),
+      rollerWheel: new THREE.CylinderGeometry(0.026, 0.026, 0.018, 16),
+      hangerPin: new THREE.CylinderGeometry(0.013, 0.013, 0.07, 12),
+      floorShoe: new THREE.BoxGeometry(0.14, 0.032, 0.068),
+      // Machined 3D D-pull handle + standoffs + backplate
+      handleBackplate: new THREE.BoxGeometry(0.032, 0.42, 0.01),
+      handleStandoff: new THREE.CylinderGeometry(0.011, 0.011, 0.044, 14),
+      handleGrip: new THREE.BoxGeometry(0.022, 0.36, 0.022),
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
-      planeGeo.dispose();
+      outerJambGeo.dispose();
+      Object.values(geometries).forEach((geo) => geo.dispose());
     };
-  }, [planeGeo]);
+  }, [outerJambGeo, geometries]);
 
   useFrame((state, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
-    // Match the 0.65s cubic-out entrance timing of the hero overlay
+    // Subtle 0.65s entrance rise matching hero overlay typography
     entranceElapsed.current = Math.min(0.65, entranceElapsed.current + dt);
-    const rawEntrance = entranceElapsed.current / 0.65;
-    const entranceEase = 1 - Math.pow(1 - rawEntrance, 3);
+    const entranceEase = 1 - Math.pow(1 - entranceElapsed.current / 0.65, 3);
 
-    // Kinetic scroll-driven approach & fade across Scene 01–02 transition
-    const approachAmount = THREE.MathUtils.smoothstep(p, 0.1, 0.27);
-    const exitFade = 1 - THREE.MathUtils.smoothstep(p, 0.23, 0.34);
+    // Bi-parting sliding glass doors open smoothly along parallel tracks during Scene 02
+    const openAmount = THREE.MathUtils.smoothstep(p, 0.1, 0.27);
+    const targetDoorX = 0.92 + openAmount * 0.94;
+
+    if (leftDoorRef.current && rightDoorRef.current) {
+      leftDoorRef.current.position.x = THREE.MathUtils.damp(
+        leftDoorRef.current.position.x,
+        -targetDoorX,
+        5,
+        dt
+      );
+      rightDoorRef.current.position.x = THREE.MathUtils.damp(
+        rightDoorRef.current.position.x,
+        targetDoorX,
+        5,
+        dt
+      );
+    }
 
     if (rootRef.current) {
       rootRef.current.visible = p < 0.36;
-      const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.04;
+      const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.05;
       dragRotation.current.currentY = THREE.MathUtils.damp(
         dragRotation.current.currentY,
         dragRotation.current.targetY,
@@ -62,18 +130,7 @@ export function HeroMonolith({ scrollProgressRef, isMobile }: HeroMonolithProps)
         dt
       );
       rootRef.current.rotation.y = idleSway + dragRotation.current.currentY;
-    }
-
-    if (planeRef.current) {
-      const baseScale = THREE.MathUtils.lerp(0.94, 1.0, entranceEase) * (1 + approachAmount * 0.06);
-      planeRef.current.scale.setScalar(baseScale);
-      planeRef.current.position.y =
-        THREE.MathUtils.lerp(2.6, 2.88, entranceEase) + approachAmount * 0.08;
-      planeRef.current.position.z = -approachAmount * 0.45;
-    }
-
-    if (matRef.current) {
-      matRef.current.opacity = entranceEase * exitFade;
+      rootRef.current.position.y = THREE.MathUtils.lerp(-0.18, 0, entranceEase);
     }
   });
 
@@ -99,6 +156,79 @@ export function HeroMonolith({ scrollProgressRef, isMobile }: HeroMonolithProps)
     dragRotation.current.dragging = false;
   };
 
+  const renderSlidingDoor = (side: 'left' | 'right') => {
+    const isLeft = side === 'left';
+    const ref = isLeft ? leftDoorRef : rightDoorRef;
+    const initialX = isLeft ? -0.92 : 0.92;
+    const handleX = isLeft ? 0.655 : -0.655;
+
+    return (
+      <group ref={ref} position={[initialX, 2.46, 0.065]}>
+        {/* Perimeter Black Aluminium Door Frame (Left/Right Stiles + Top/Bottom Rails) */}
+        <mesh geometry={geometries.doorStile} material={materials.blackChrome} position={[-0.688, 0, 0]} castShadow receiveShadow />
+        <mesh geometry={geometries.doorStile} material={materials.blackChrome} position={[0.688, 0, 0]} castShadow receiveShadow />
+        <mesh geometry={geometries.doorRail} material={materials.blackChrome} position={[0, 2.238, 0]} castShadow receiveShadow />
+        <mesh geometry={geometries.doorRail} material={materials.blackChrome} position={[0, -2.238, 0]} castShadow receiveShadow />
+
+        {/* Acoustic Perimeter Gasket Frame */}
+        <mesh geometry={geometries.doorGasket} material={materials.acousticGasket} position={[0, 0, 0]} />
+
+        {/* Transparent Tempered 16mm Architectural Glass Panel */}
+        <mesh geometry={geometries.doorGlass} material={materials.smokedGlass} position={[0, 0, 0]} />
+
+        {/* Top Dual Roller Carriages riding inside the front upper track */}
+        {[-0.48, 0.48].map((rx) => (
+          <group key={rx} position={[rx, 2.31, 0]}>
+            <mesh geometry={geometries.hangerPin} material={materials.brushedSteel} position={[0, -0.02, 0]} />
+            <mesh geometry={geometries.carriageBlock} material={materials.anodizedAluminium} position={[0, 0.03, 0]} castShadow />
+            <mesh
+              geometry={geometries.rollerWheel}
+              material={materials.brushedSteel}
+              position={[-0.05, 0.04, 0.032]}
+              rotation={[Math.PI / 2, 0, 0]}
+            />
+            <mesh
+              geometry={geometries.rollerWheel}
+              material={materials.brushedSteel}
+              position={[0.05, 0.04, 0.032]}
+              rotation={[Math.PI / 2, 0, 0]}
+            />
+          </group>
+        ))}
+
+        {/* Bottom Anti-Jump Guide Shoe */}
+        <mesh geometry={geometries.floorShoe} material={materials.brushedSteel} position={[isLeft ? -0.45 : 0.45, -2.275, 0]} />
+
+        {/* Machined 3D D-Pull Handles on Front (+z) and Rear (-z) Faces */}
+        {[1, -1].map((zDir) => (
+          <group key={zDir} position={[handleX, -0.45, zDir * 0.034]}>
+            <mesh geometry={geometries.handleBackplate} material={materials.blackChrome} position={[0, 0, 0]} />
+            <mesh
+              geometry={geometries.handleStandoff}
+              material={materials.brushedSteel}
+              position={[0, 0.14, zDir * 0.022]}
+              rotation={[Math.PI / 2, 0, 0]}
+              castShadow
+            />
+            <mesh
+              geometry={geometries.handleStandoff}
+              material={materials.brushedSteel}
+              position={[0, -0.14, zDir * 0.022]}
+              rotation={[Math.PI / 2, 0, 0]}
+              castShadow
+            />
+            <mesh
+              geometry={geometries.handleGrip}
+              material={materials.brushedSteel}
+              position={[0, 0, zDir * 0.046]}
+              castShadow
+            />
+          </group>
+        ))}
+      </group>
+    );
+  };
+
   return (
     <group
       ref={rootRef}
@@ -108,16 +238,64 @@ export function HeroMonolith({ scrollProgressRef, isMobile }: HeroMonolithProps)
       onPointerUp={handlePointerUp}
       onPointerOut={handlePointerUp}
     >
-      <mesh ref={planeRef} geometry={planeGeo} position={[0, 2.88, 0]}>
-        <meshBasicMaterial
-          ref={matRef}
-          map={texture}
-          transparent
-          opacity={0}
-          toneMapped={false}
-          side={THREE.DoubleSide}
+      {/* Stepped Architectural Threshold Plinth */}
+      <mesh geometry={geometries.plinthOuter} material={materials.anodizedAluminium} position={[0, 0.04, 0]} receiveShadow castShadow />
+      <mesh geometry={geometries.plinthInner} material={materials.blackChrome} position={[0, 0.105, 0]} receiveShadow castShadow />
+
+      {/* Outer Vertical Jamb Profiles & Sky-Blue Titanium Reveals */}
+      {[-2.66, 2.66].map((x) => (
+        <group key={x} position={[x, 0.13, 0]}>
+          <mesh geometry={outerJambGeo} material={materials.blackChrome} castShadow receiveShadow />
+          <mesh
+            geometry={geometries.inlayStrip}
+            material={materials.titaniumAccent}
+            position={[x < 0 ? 0.068 : -0.068, 2.34, 0.12]}
+          />
+        </group>
+      ))}
+
+      {/* Intermediate Vertical Architectural Mullions framing fixed side bays */}
+      {[-1.48, 1.48].map((x) => (
+        <mesh
+          key={x}
+          geometry={geometries.mullion}
+          material={materials.anodizedAluminium}
+          position={[x, 2.47, -0.06]}
+          castShadow
+          receiveShadow
         />
-      </mesh>
+      ))}
+
+      {/* Top Twin-Track Header Rail Assembly */}
+      <group position={[0, 4.89, 0]}>
+        <mesh geometry={geometries.topHeader} material={materials.blackChrome} castShadow receiveShadow />
+        <mesh geometry={geometries.trackSlot} material={materials.anodizedAluminium} position={[0, -0.06, 0.065]} />
+        <mesh geometry={geometries.trackSlot} material={materials.anodizedAluminium} position={[0, -0.06, -0.06]} />
+        <mesh geometry={geometries.topGuideBar} material={materials.brushedSteel} position={[0, -0.08, 0.065]} />
+        <mesh geometry={geometries.topGuideBar} material={materials.brushedSteel} position={[0, -0.08, -0.06]} />
+      </group>
+
+      {/* Bottom Recessed Floor Threshold Rail */}
+      <group position={[0, 0.15, 0]}>
+        <mesh geometry={geometries.bottomRail} material={materials.anodizedAluminium} receiveShadow />
+        <mesh geometry={geometries.bottomGuideBar} material={materials.brushedSteel} position={[0, 0.022, 0.065]} />
+        <mesh geometry={geometries.bottomGuideBar} material={materials.brushedSteel} position={[0, 0.022, -0.06]} />
+      </group>
+
+      {/* Outer Fixed Transparent Glass Sidelight Panels (Rear Track Plane z = -0.06) */}
+      {[-2.06, 2.06].map((x) => (
+        <group key={x} position={[x, 2.46, -0.06]}>
+          <mesh geometry={geometries.fixedRail} material={materials.blackChrome} position={[0, 2.238, 0]} castShadow receiveShadow />
+          <mesh geometry={geometries.fixedRail} material={materials.blackChrome} position={[0, -2.238, 0]} castShadow receiveShadow />
+          <mesh geometry={geometries.fixedSideStile} material={materials.blackChrome} position={[-0.528, 0, 0]} castShadow receiveShadow />
+          <mesh geometry={geometries.fixedSideStile} material={materials.blackChrome} position={[0.528, 0, 0]} castShadow receiveShadow />
+          <mesh geometry={geometries.fixedGlass} material={materials.clearGlass} position={[0, 0, 0]} />
+        </group>
+      ))}
+
+      {/* Inner Bi-Parting Sliding Glass Door Panels (Front Track Plane z = +0.065) */}
+      {renderSlidingDoor('left')}
+      {renderSlidingDoor('right')}
     </group>
   );
 }

@@ -42,8 +42,8 @@ function sampleKeyframes(progress: number) {
 export function CameraRig({ scrollProgressRef, deviceTier, inspectedOffset }: CameraRigProps) {
   const { camera, pointer } = useThree();
   const smoothedProgress = useRef(0);
-  const currentPos = useRef(new THREE.Vector3(0, 2.8, 14.5));
-  const currentTarget = useRef(new THREE.Vector3(0, 1.8, 0));
+  const currentPos = useRef(new THREE.Vector3(0, 2.75, 14.2));
+  const currentTarget = useRef(new THREE.Vector3(0, 2.2, 0));
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);

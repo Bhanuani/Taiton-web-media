@@ -17,15 +17,15 @@ export function createTaitonMaterials(enableTransmission: boolean): TaitonMateri
   const textures = getProceduralTextures();
 
   const blackChrome = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#14171d'),
-    metalness: 0.96,
-    roughness: 0.14,
+    color: new THREE.Color('#141820'),
+    metalness: 0.9,
+    roughness: 0.2,
     roughnessMap: textures.brushedRoughness,
     bumpMap: textures.brushedBump,
     bumpScale: 0.002,
-    clearcoat: 0.75,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 1.9,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 1.95,
   });
 
   const anodizedAluminium = new THREE.MeshStandardMaterial({
@@ -57,37 +57,37 @@ export function createTaitonMaterials(enableTransmission: boolean): TaitonMateri
   });
 
   const clearGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#EAF6FF'),
+    color: new THREE.Color('#D8EEFC'),
     metalness: 0.04,
     roughness: 0.04,
-    transmission: enableTransmission ? 0.92 : 0.0,
+    transmission: enableTransmission ? 0.9 : 0.0,
     transparent: true,
-    opacity: enableTransmission ? 1.0 : 0.35,
+    opacity: enableTransmission ? 1.0 : 0.36,
     ior: 1.52,
     thickness: 0.18,
     attenuationColor: new THREE.Color('#55A9E8'),
-    attenuationDistance: 2.2,
+    attenuationDistance: 1.5,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
     reflectivity: 0.95,
-    envMapIntensity: 1.9,
+    envMapIntensity: 2.1,
     side: THREE.DoubleSide,
   });
 
   const smokedGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#18324B'),
-    metalness: 0.08,
-    roughness: 0.06,
-    transmission: enableTransmission ? 0.72 : 0.0,
+    color: new THREE.Color('#4E6E8E'),
+    metalness: 0.06,
+    roughness: 0.05,
+    transmission: enableTransmission ? 0.78 : 0.0,
     transparent: true,
     opacity: enableTransmission ? 0.96 : 0.48,
     ior: 1.52,
-    thickness: 0.14,
+    thickness: 0.16,
     attenuationColor: new THREE.Color('#1769AA'),
-    attenuationDistance: 1.1,
+    attenuationDistance: 1.4,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.8,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 2.0,
     side: THREE.DoubleSide,
   });
 

@@ -74,7 +74,7 @@ export function ExperienceCanvas({
       <Canvas
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
-        camera={{ position: [0, 2.8, 14.5], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
+        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
         gl={{
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',
@@ -97,13 +97,12 @@ export function ExperienceCanvas({
           inspectedOffset={inspectedOffset}
         />
 
-        {/* Stage 2 Hero Visual */}
-        <Suspense fallback={null}>
-          <HeroMonolith
-            scrollProgressRef={scrollProgressRef}
-            isMobile={deviceTier.isMobile}
-          />
-        </Suspense>
+        {/* Stage 2 Hero 3D Architectural Glass Partition */}
+        <HeroMonolith
+          materials={materials}
+          scrollProgressRef={scrollProgressRef}
+          isMobile={deviceTier.isMobile}
+        />
 
         {/* Lazy-loaded GLB-backed Architectural Scenes */}
         <Suspense fallback={null}>

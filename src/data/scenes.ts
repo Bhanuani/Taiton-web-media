@@ -86,12 +86,12 @@ export const SCENES: SceneMetadata[] = [
  * orbital, elevated top-angle, and zenith shots without abrupt cuts.
  */
 export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
-  // Scene 01: Wide establishing atrium shot
-  { progress: 0.0, position: [0, 2.8, 14.5], target: [0, 1.8, 0], fov: 44, roll: 0 },
-  { progress: 0.08, position: [3.2, 2.3, 12.2], target: [0, 1.9, 0], fov: 42, roll: -0.015 },
-  // Scene 02: Low-angle approach toward central monolith
-  { progress: 0.16, position: [1.6, 1.15, 7.6], target: [0, 2.0, 0], fov: 40, roll: 0.01 },
-  { progress: 0.25, position: [-0.8, 1.75, 4.4], target: [0, 2.0, -1.2], fov: 37, roll: 0 },
+  // Scene 01: Wide establishing atrium shot revealing front & subtle depth of 3D partition
+  { progress: 0.0, position: [0, 2.75, 14.2], target: [0, 2.2, 0], fov: 44, roll: 0 },
+  { progress: 0.08, position: [3.8, 2.35, 11.6], target: [0, 2.2, 0], fov: 42, roll: -0.015 },
+  // Scene 02: Low-angle approach toward bi-parting 3D sliding doors & track hardware
+  { progress: 0.16, position: [1.7, 1.15, 7.6], target: [0, 2.3, 0], fov: 40, roll: 0.01 },
+  { progress: 0.25, position: [-2.15, 1.9, 4.9], target: [0, 2.1, -0.4], fov: 38, roll: 0 },
   // Scene 03: Macro close-up of black aluminium profile cluster at z = -12
   { progress: 0.31, position: [2.75, 1.8, -8.65], target: [0, 1.4, -12], fov: 36, roll: -0.02 },
   { progress: 0.38, position: [1.9, 1.62, -9.55], target: [0, 1.4, -12], fov: 35, roll: 0.015 },
