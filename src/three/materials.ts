@@ -20,129 +20,129 @@ export interface TaitonMaterialSet {
 export function createTaitonMaterials(enableTransmission: boolean): TaitonMaterialSet {
   const textures = getProceduralTextures();
 
-  // Black anodized architectural aluminium
+  // Black anodized architectural aluminium with crisp metallic reflections
   const blackChrome = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#22262C'),
-    metalness: 0.88,
-    roughness: 0.24,
+    color: new THREE.Color('#252A31'),
+    metalness: 0.9,
+    roughness: 0.18,
     roughnessMap: textures.brushedRoughness,
     bumpMap: textures.brushedBump,
     bumpScale: 0.002,
-    clearcoat: 0.52,
-    clearcoatRoughness: 0.16,
-    envMapIntensity: 1.65,
+    clearcoat: 0.78,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 2.25,
   });
 
-  // Deep charcoal architectural extrusion
+  // Graphite architectural extrusion & pedestals
   const anodizedAluminium = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#292D32'),
-    metalness: 0.84,
-    roughness: 0.34,
+    color: new THREE.Color('#2C343D'),
+    metalness: 0.86,
+    roughness: 0.3,
     roughnessMap: textures.anodizedRoughness,
     bumpMap: textures.brushedBump,
     bumpScale: 0.0025,
-    envMapIntensity: 1.45,
+    envMapIntensity: 1.75,
   });
 
-  // Brushed silver architectural aluminium
+  // Brushed steel-silver architectural aluminium
   const silverAluminium = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#B8BEC4'),
-    metalness: 0.92,
-    roughness: 0.28,
+    color: new THREE.Color('#AEB8C2'),
+    metalness: 0.93,
+    roughness: 0.25,
     roughnessMap: textures.brushedRoughness,
     bumpMap: textures.brushedBump,
     bumpScale: 0.003,
-    envMapIntensity: 1.6,
+    envMapIntensity: 1.85,
   });
 
   // Brushed 316L stainless steel
   const brushedSteel = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#C2C8CE'),
+    color: new THREE.Color('#C4CCD4'),
     metalness: 0.94,
-    roughness: 0.22,
+    roughness: 0.21,
     roughnessMap: textures.brushedRoughness,
     bumpMap: textures.brushedBump,
     bumpScale: 0.0035,
-    envMapIntensity: 1.75,
+    envMapIntensity: 1.95,
   });
 
   // Mirror-polished architectural chrome
   const chrome = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#E3E7EB'),
+    color: new THREE.Color('#E6EAEE'),
     metalness: 0.98,
-    roughness: 0.08,
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.06,
-    envMapIntensity: 2.0,
+    roughness: 0.07,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 2.25,
   });
 
   // Realistic brushed champagne gold hardware
   const titaniumAccent = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#D6C1A0'),
-    metalness: 0.9,
-    roughness: 0.22,
+    color: new THREE.Color('#C6A46A'),
+    metalness: 0.92,
+    roughness: 0.2,
     roughnessMap: textures.brushedRoughness,
     bumpMap: textures.brushedBump,
     bumpScale: 0.002,
-    envMapIntensity: 1.65,
+    envMapIntensity: 1.9,
   });
 
   // Crystal-clear natural low-iron tempered glass
   const clearGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#F2F6F8'),
-    metalness: 0.02,
+    color: new THREE.Color('#E8EEF2'),
+    metalness: 0.03,
     roughness: 0.04,
     transmission: enableTransmission ? 0.92 : 0.0,
     transparent: true,
     opacity: enableTransmission ? 1.0 : 0.3,
     ior: 1.52,
     thickness: 0.16,
-    attenuationColor: new THREE.Color('#D8E2E7'),
+    attenuationColor: new THREE.Color('#D4E0E7'),
     attenuationDistance: 2.4,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
-    reflectivity: 0.92,
-    envMapIntensity: 1.85,
+    reflectivity: 0.96,
+    envMapIntensity: 2.2,
     side: THREE.DoubleSide,
   });
 
-  // Subtle warm beige-tinted architectural interior glass
+  // Subtle warm bronze-beige architectural interior glass
   const smokedGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#EAE0D2'),
-    metalness: 0.03,
+    color: new THREE.Color('#DDD0BE'),
+    metalness: 0.04,
     roughness: 0.05,
-    transmission: enableTransmission ? 0.84 : 0.0,
+    transmission: enableTransmission ? 0.8 : 0.0,
     transparent: true,
-    opacity: enableTransmission ? 1.0 : 0.42,
+    opacity: enableTransmission ? 1.0 : 0.44,
     ior: 1.52,
     thickness: 0.16,
-    attenuationColor: new THREE.Color('#D8C6AD'),
-    attenuationDistance: 1.85,
+    attenuationColor: new THREE.Color('#C9B396'),
+    attenuationDistance: 1.6,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
-    reflectivity: 0.9,
-    envMapIntensity: 1.8,
+    reflectivity: 0.92,
+    envMapIntensity: 2.1,
     side: THREE.DoubleSide,
   });
 
   // Natural architectural walnut/oak wood veneer
   const naturalWood = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#C8B49A'),
+    color: new THREE.Color('#C4AF95'),
     map: textures.woodColor,
     bumpMap: textures.woodBump,
     bumpScale: 0.008,
     metalness: 0.04,
-    roughness: 0.56,
-    envMapIntensity: 0.85,
+    roughness: 0.54,
+    envMapIntensity: 0.95,
   });
 
-  // Honed warm architectural limestone/travertine plinths
+  // Honed dark architectural concrete / basalt plinths
   const architecturalStone = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#E3DCD1'),
+    color: new THREE.Color('#424952'),
     map: textures.stoneColor,
-    metalness: 0.04,
-    roughness: 0.72,
-    envMapIntensity: 0.7,
+    metalness: 0.06,
+    roughness: 0.68,
+    envMapIntensity: 0.55,
   });
 
   const acousticGasket = new THREE.MeshStandardMaterial({

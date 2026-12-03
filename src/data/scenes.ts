@@ -10,7 +10,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Precision-engineered structural systems in black chrome, brushed 316 steel, and low-iron glass.',
     range: [0.0, 0.14],
     cameraAngleLabel: 'WIDE ESTABLISHING',
-    accentHex: '#174C78',
+    accentHex: '#C6A46A',
   },
   {
     index: 2,
@@ -21,7 +21,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Synchronized multi-track glazing parting along concealed anodized architectural channels.',
     range: [0.14, 0.28],
     cameraAngleLabel: 'LOW-ANGLE CRANE',
-    accentHex: '#55A9E8',
+    accentHex: '#AEB8C2',
   },
   {
     index: 3,
@@ -32,7 +32,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Multi-chamber thermal-break black aluminium extrusions milled to ±0.05 mm tolerance.',
     range: [0.28, 0.44],
     cameraAngleLabel: 'MACRO EXTRUSION',
-    accentHex: '#B8BEC4',
+    accentHex: '#C6A46A',
   },
   {
     index: 4,
@@ -43,7 +43,7 @@ export const SCENES: SceneMetadata[] = [
     caption: '10 mm ultra-clear tempered glass suspended by flush-milled 316 marine stainless pivot hardware.',
     range: [0.44, 0.58],
     cameraAngleLabel: 'LATERAL REVEAL',
-    accentHex: '#174C78',
+    accentHex: '#347EAE',
   },
   {
     index: 5,
@@ -54,7 +54,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Concealed hydraulic soft-close hinges, knurled tubular pulls, and magnetic acoustic seals.',
     range: [0.58, 0.72],
     cameraAngleLabel: 'ORBITAL INSPECTION',
-    accentHex: '#D6C1A0',
+    accentHex: '#AEB8C2',
   },
   {
     index: 6,
@@ -65,7 +65,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Select any structural assembly in space to inspect engineering tolerances and material grades.',
     range: [0.72, 0.88],
     cameraAngleLabel: 'ELEVATED GALLERY',
-    accentHex: '#D6C1A0',
+    accentHex: '#C6A46A',
   },
   {
     index: 7,
@@ -76,7 +76,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Architectural hardware engineered for residences, towers, and bespoke interiors worldwide.',
     range: [0.88, 1.0],
     cameraAngleLabel: 'ZENITH FINALE',
-    accentHex: '#55A9E8',
+    accentHex: '#C6A46A',
   },
 ];
 

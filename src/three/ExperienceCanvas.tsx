@@ -70,7 +70,7 @@ export function ExperienceCanvas({
   }, [materials]);
 
   return (
-    <div className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#F5F7F8]">
+    <div className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#15191E]">
       <Canvas
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
@@ -79,7 +79,7 @@ export function ExperienceCanvas({
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.0,
+          toneMappingExposure: 1.08,
         }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', (e) => {

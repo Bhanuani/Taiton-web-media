@@ -56,11 +56,11 @@ export function HudOverlay({
       {/* Subtle top/bottom atmospheric scrims */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-20 bg-gradient-to-b from-[#102F4A]/10 to-transparent"
+        className="pointer-events-none fixed inset-x-0 top-0 h-20 bg-gradient-to-b from-[#15191E]/65 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#102F4A]/12 to-transparent"
+        className="pointer-events-none fixed inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#15191E]/75 to-transparent"
       />
 
       {/* Top Architectural Navigation Bar */}
@@ -71,7 +71,7 @@ export function HudOverlay({
             setMobileMenuOpen(false);
             onJumpToScene(0);
           }}
-          className="group flex shrink-0 items-center gap-3 rounded-sm border border-[#B8BEC4]/55 bg-[#FFFFFF]/95 px-3 py-1.5 text-left shadow-[0_4px_16px_-6px_rgba(16,47,74,0.14)] backdrop-blur-md transition-all duration-[250ms] hover:border-[#55A9E8]/70 focus:outline-none"
+          className="group flex shrink-0 items-center gap-3 rounded-sm border border-[#AEB8C2]/20 bg-[#222A32]/90 px-3 py-1.5 text-left shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md transition-all duration-[250ms] hover:border-[#347EAE] focus:outline-none"
           aria-label="TAITON Home"
         >
           <svg
@@ -83,17 +83,17 @@ export function HudOverlay({
           >
             <polygon
               points="15,4 33,4 44,15 44,33 33,44 15,44 4,33 4,15"
-              stroke="#D6C1A0"
-              strokeOpacity="0.95"
+              stroke="#C6A46A"
+              strokeOpacity="0.9"
               strokeWidth="1.7"
             />
-            <path d="M14 17H34M24 17V34" stroke="#174C78" strokeWidth="2.0" />
+            <path d="M14 17H34M24 17V34" stroke="#F4F1EB" strokeWidth="2.0" />
           </svg>
           <div>
-            <span className="block font-display text-xs font-semibold tracking-[0.34em] text-[#102F4A] sm:text-sm">
+            <span className="block font-display text-xs font-semibold tracking-[0.34em] text-[#F4F1EB] sm:text-sm">
               TAITON
             </span>
-            <span className="hidden font-mono text-[9px] tracking-[0.24em] text-[#5E6770] sm:block">
+            <span className="hidden font-mono text-[9px] tracking-[0.24em] text-[#AEB6BF] sm:block">
               ARCHITECTURAL HARDWARE
             </span>
           </div>
@@ -101,7 +101,7 @@ export function HudOverlay({
 
         {/* Desktop navigation */}
         <nav
-          className="hidden items-center gap-2 rounded-sm border border-[#B8BEC4]/55 bg-[#FFFFFF]/95 px-3 py-1 shadow-[0_4px_16px_-6px_rgba(16,47,74,0.14)] backdrop-blur-md sm:flex"
+          className="hidden items-center gap-2 rounded-sm border border-[#AEB8C2]/20 bg-[#222A32]/90 px-3 py-1 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md sm:flex"
           aria-label="Primary navigation"
         >
           {NAV_ITEMS.map(([label, key]) => (
@@ -109,7 +109,7 @@ export function HudOverlay({
               key={key}
               type="button"
               onClick={() => onOpenDrawer(key)}
-              className="rounded-sm px-2.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#174C78] transition-all duration-[250ms] hover:-translate-y-0.5 hover:bg-[#F5F7F8] hover:text-[#55A9E8]"
+              className="rounded-sm px-2.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4F1EB] transition-all duration-[250ms] hover:-translate-y-0.5 hover:bg-[#15191E]/60 hover:text-[#C6A46A]"
             >
               {label}
             </button>
@@ -125,7 +125,7 @@ export function HudOverlay({
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           className="sky-btn-secondary flex items-center gap-1.5 rounded-sm px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.2em] sm:hidden"
         >
-          {mobileMenuOpen ? <X className="h-3.5 w-3.5 text-[#174C78]" /> : <Menu className="h-3.5 w-3.5 text-[#55A9E8]" />}
+          {mobileMenuOpen ? <X className="h-3.5 w-3.5 text-[#C6A46A]" /> : <Menu className="h-3.5 w-3.5 text-[#AEB8C2]" />}
           <span>Menu</span>
         </button>
 
@@ -149,10 +149,10 @@ export function HudOverlay({
                     setMobileMenuOpen(false);
                     onOpenDrawer(key);
                   }}
-                  className="flex items-center justify-between rounded-sm px-3 py-2.5 text-left font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#292D32] transition-all duration-[250ms] hover:bg-[#F5F7F8] hover:text-[#174C78]"
+                  className="flex items-center justify-between rounded-sm px-3 py-2.5 text-left font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4F1EB] transition-all duration-[250ms] hover:bg-[#15191E]/70 hover:text-[#C6A46A]"
                 >
                   <span>{label}</span>
-                  <span className="text-[9px] text-[#55A9E8]">↗</span>
+                  <span className="text-[9px] text-[#C6A46A]">↗</span>
                 </button>
               ))}
             </motion.nav>
@@ -171,15 +171,15 @@ export function HudOverlay({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="hud-text-shadow flex flex-col items-center rounded-sm bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.92)_0%,rgba(245,247,248,0.68)_56%,transparent_84%)] px-6 py-5 text-center sm:px-12 sm:py-7"
+              className="hud-text-shadow flex flex-col items-center rounded-sm bg-[radial-gradient(ellipse_at_center,rgba(21,25,30,0.72)_0%,rgba(21,25,30,0.34)_56%,transparent_84%)] px-6 py-5 text-center sm:px-12 sm:py-7"
             >
-              <span className="mb-3 font-mono text-[10px] font-medium tracking-[0.38em] text-[#174C78] sm:text-xs">
+              <span className="mb-3 font-mono text-[10px] font-medium tracking-[0.38em] text-[#C6A46A] sm:text-xs">
                 PRECISION ARCHITECTURAL SYSTEMS
               </span>
-              <h1 className="font-display text-4xl font-semibold tracking-[0.32em] text-[#102F4A] sm:text-6xl md:text-7xl">
+              <h1 className="font-display text-4xl font-semibold tracking-[0.32em] text-[#F4F1EB] sm:text-6xl md:text-7xl">
                 TAITON
               </h1>
-              <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.38em] text-[#292D32] sm:text-xs">
+              <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.38em] text-[#AEB6BF] sm:text-xs">
                 ARCHITECTURAL HARDWARE
               </p>
             </motion.div>
@@ -195,22 +195,22 @@ export function HudOverlay({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="sky-card z-10 absolute bottom-3 left-0 max-w-xs rounded-sm px-3.5 py-2.5 backdrop-blur-md sm:bottom-8 sm:max-w-sm sm:px-4 sm:py-3"
+              className="sky-card absolute bottom-3 left-0 z-10 max-w-xs rounded-sm px-3.5 py-2.5 backdrop-blur-md sm:bottom-8 sm:max-w-sm sm:px-4 sm:py-3"
             >
-              <div className="mb-1.5 flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.26em] text-[#174C78]">
+              <div className="mb-1.5 flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.26em] text-[#C6A46A]">
                 <span>SCENE {activeScene.code}</span>
-                <span className="text-[#D6C1A0]">//</span>
-                <span className="text-[#5E6770]">{activeScene.cameraAngleLabel}</span>
+                <span className="text-[#AEB8C2]/40">//</span>
+                <span className="text-[#AEB6BF]">{activeScene.cameraAngleLabel}</span>
               </div>
-              <h2 className="font-display text-lg font-semibold tracking-[0.14em] text-[#174C78] sm:text-2xl">
+              <h2 className="font-display text-lg font-semibold tracking-[0.14em] text-[#F4F1EB] sm:text-2xl">
                 {activeScene.title}
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#292D32] sm:text-[13px]">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#AEB6BF] sm:text-[13px]">
                 {activeScene.caption}
               </p>
               {!isMobile && (activeScene.index === 1 || activeScene.index === 3 || activeScene.index === 4 || activeScene.index === 5) && (
-                <div className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] text-[#5E6770]">
-                  <Compass className="h-3 w-3 text-[#55A9E8]" />
+                <div className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] text-[#AEB8C2]">
+                  <Compass className="h-3 w-3 text-[#C6A46A]" />
                   <span>DRAG OBJECT TO INSPECT</span>
                 </div>
               )}
@@ -227,15 +227,15 @@ export function HudOverlay({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.7 }}
-              className="sky-card pointer-events-auto absolute bottom-4 flex flex-col items-center rounded-sm px-5 py-4 text-center backdrop-blur-md sm:bottom-10 sm:px-8 sm:py-5"
+              className="sky-card pointer-events-auto absolute bottom-4 z-20 flex flex-col items-center rounded-sm px-5 py-4 text-center backdrop-blur-md sm:bottom-10 sm:px-8 sm:py-5"
             >
-              <span className="font-mono text-[10px] font-medium tracking-[0.34em] text-[#55A9E8]">
+              <span className="font-mono text-[10px] font-medium tracking-[0.34em] text-[#C6A46A]">
                 TAITON ARCHITECTURAL HARDWARE
               </span>
-              <h2 className="mt-2 font-display text-2xl font-semibold tracking-[0.28em] text-[#174C78] sm:text-4xl">
+              <h2 className="mt-2 font-display text-2xl font-semibold tracking-[0.28em] text-[#F4F1EB] sm:text-4xl">
                 ENGINEERED FOR FORM
               </h2>
-              <p className="mt-2 max-w-md text-xs text-[#292D32] sm:text-sm">
+              <p className="mt-2 max-w-md text-xs text-[#AEB6BF] sm:text-sm">
                 Custom anodized aluminium extrusions, frameless wet-zone hardware, and kinetic glazing systems.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -262,19 +262,19 @@ export function HudOverlay({
       {/* Bottom Telemetry Bar: Section Indicator, Scroll Progress, Sound ON/OFF */}
       <footer className="pointer-events-auto relative z-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         {/* Left: Active Scene Indicator */}
-        <div className="flex w-fit items-center gap-3 rounded-sm border border-[#B8BEC4]/55 bg-[#FFFFFF]/95 px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.24em] shadow-[0_4px_14px_-6px_rgba(16,47,74,0.14)] backdrop-blur-md">
-          <span className="text-[#174C78]">{activeScene.code}</span>
-          <span className="text-[#B8BEC4]">/</span>
-          <span className="text-[#5E6770]">07</span>
-          <span className="hidden text-[#B8BEC4] sm:inline">|</span>
-          <span className="hidden text-[#292D32] sm:inline">{activeScene.subtitle}</span>
+        <div className="flex w-fit items-center gap-3 rounded-sm border border-[#AEB8C2]/20 bg-[#222A32]/90 px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.24em] shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md">
+          <span className="text-[#C6A46A]">{activeScene.code}</span>
+          <span className="text-[#AEB8C2]/40">/</span>
+          <span className="text-[#AEB6BF]">07</span>
+          <span className="hidden text-[#AEB8C2]/30 sm:inline">|</span>
+          <span className="hidden text-[#F4F1EB] sm:inline">{activeScene.subtitle}</span>
         </div>
 
         {/* Center: Hero Scroll Cue OR Interactive 7-Node Progress Rail */}
-        <div className="flex flex-col items-center gap-2 rounded-sm border border-[#B8BEC4]/50 bg-[#FFFFFF]/95 px-4 py-1.5 shadow-[0_4px_14px_-6px_rgba(16,47,74,0.12)] backdrop-blur-md">
+        <div className="flex flex-col items-center gap-2 rounded-sm border border-[#AEB8C2]/20 bg-[#222A32]/90 px-4 py-1.5 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md">
           {isHero && (
-            <div className="flex animate-pulse items-center gap-2 font-mono text-[10px] font-medium tracking-[0.3em] text-[#174C78]">
-              <ArrowDown className="h-3 w-3 text-[#55A9E8]" />
+            <div className="flex animate-pulse items-center gap-2 font-mono text-[10px] font-medium tracking-[0.3em] text-[#C6A46A]">
+              <ArrowDown className="h-3 w-3 text-[#C6A46A]" />
               <span>{isMobile ? 'SWIPE TO EXPLORE' : 'SCROLL TO EXPLORE'}</span>
             </div>
           )}
@@ -294,8 +294,8 @@ export function HudOverlay({
                   <span
                     className={`block h-[2.5px] rounded-full transition-all duration-300 ${
                       active
-                        ? 'w-7 bg-[#55A9E8]'
-                        : 'w-3.5 bg-[#B8BEC4] group-hover:w-5 group-hover:bg-[#174C78]'
+                        ? 'w-7 bg-[#C6A46A]'
+                        : 'w-3.5 bg-[#AEB8C2]/30 group-hover:w-5 group-hover:bg-[#347EAE]'
                     }`}
                   />
                 </button>
@@ -303,9 +303,9 @@ export function HudOverlay({
             })}
           </div>
 
-          <div className="h-[2px] w-48 overflow-hidden rounded-full bg-[#B8BEC4]/45 sm:w-64">
+          <div className="h-[2px] w-48 overflow-hidden rounded-full bg-[#15191E] sm:w-64">
             <div
-              className="h-full bg-gradient-to-r from-[#174C78] to-[#55A9E8]"
+              className="h-full bg-gradient-to-r from-[#347EAE] to-[#C6A46A]"
               style={{ width: `${Math.round(scrollProgress * 100)}%` }}
             />
           </div>
@@ -321,12 +321,12 @@ export function HudOverlay({
           >
             {soundEnabled ? (
               <>
-                <Volume2 className="h-3.5 w-3.5 text-[#55A9E8]" />
+                <Volume2 className="h-3.5 w-3.5 text-[#C6A46A]" />
                 <span>SOUND ON</span>
               </>
             ) : (
               <>
-                <VolumeX className="h-3.5 w-3.5 text-[#5E6770]" />
+                <VolumeX className="h-3.5 w-3.5 text-[#AEB6BF]" />
                 <span>SOUND OFF</span>
               </>
             )}
