@@ -240,17 +240,16 @@ export function AtmosphericEnvironment({
       />
 
       {/* Architectural Limestone / Showroom Floor Corridor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -22]} receiveShadow>
-        <planeGeometry args={[52, 92]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -28]} receiveShadow>
+        <planeGeometry args={[90, 130]} />
         <meshStandardMaterial
           ref={floorMatRef}
           color="#ECEFF2"
-          metalness={0.04}
-          roughness={0.86}
-          roughnessMap={textures.floorRoughness}
+          metalness={0.02}
+          roughness={0.92}
           aoMap={textures.floorAo}
-          aoMapIntensity={0.42}
-          envMapIntensity={0.22}
+          aoMapIntensity={0.48}
+          envMapIntensity={0.04}
         />
       </mesh>
 

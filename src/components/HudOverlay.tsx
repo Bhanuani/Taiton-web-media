@@ -187,15 +187,15 @@ export function HudOverlay({
         </AnimatePresence>
 
         {/* Subtle Side Telemetry during Scenes 02–06 */}
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           {!isHero && !isFinale && (
             <motion.div
               key={activeScene.id}
-              initial={{ opacity: 0, x: -16 }}
+              initial={{ opacity: 0, x: -14 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-              className="sky-card absolute bottom-3 left-0 max-w-xs rounded-sm px-3.5 py-2.5 backdrop-blur-md sm:bottom-8 sm:max-w-sm sm:px-4 sm:py-3"
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="sky-card z-10 absolute bottom-3 left-0 max-w-xs rounded-sm px-3.5 py-2.5 backdrop-blur-md sm:bottom-8 sm:max-w-sm sm:px-4 sm:py-3"
             >
               <div className="mb-1.5 flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.26em] text-[#174C78]">
                 <span>SCENE {activeScene.code}</span>
