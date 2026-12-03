@@ -10,7 +10,7 @@ interface AluminiumProfileShowcaseProps {
   isMobile?: boolean;
 }
 
-const EXTRUSION_LENGTH = 3.2;
+const EXTRUSION_LENGTH = 2.4;
 
 /**
  * Builds the custom architectural gold anodized C-channel extrusion cross-section
@@ -208,16 +208,16 @@ export function AluminiumProfileShowcase({
       );
 
       groupRef.current.rotation.y =
-        0.26 +
-        Math.sin(state.clock.elapsedTime * 0.4) * 0.04 +
-        (p - 0.36) * 0.65 +
+        0.24 +
+        Math.sin(state.clock.elapsedTime * 0.4) * 0.09 +
+        (p - 0.35) * 0.8 +
         pointerDrag.current.currentY;
-      groupRef.current.rotation.x = 0.06 + pointerDrag.current.currentX;
-      groupRef.current.position.y = 1.46 + Math.sin(state.clock.elapsedTime * 0.8) * 0.025;
+      groupRef.current.rotation.x = 0.05 + pointerDrag.current.currentX;
+      groupRef.current.position.y = 1.4 + Math.sin(state.clock.elapsedTime * 0.8) * 0.04;
     }
   });
 
-  const baseScale = isMobile ? 0.72 : 0.92;
+  const baseScale = isMobile ? 0.58 : 0.68;
 
   return (
     <group ref={sceneRootRef} position={[0, 0, -12]}>
@@ -237,7 +237,7 @@ export function AluminiumProfileShowcase({
       {/* Interactive Gold Anodized Aluminium Extrusion */}
       <group
         ref={groupRef}
-        position={[0.15, 1.46, -0.6]}
+        position={[0, 1.4, 0]}
         scale={baseScale}
         onPointerDown={(e) => {
           e.stopPropagation();

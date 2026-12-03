@@ -92,10 +92,10 @@ export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
   // Scene 02: Low-angle approach toward bi-parting 3D sliding doors & track hardware
   { progress: 0.16, position: [1.7, 1.15, 7.6], target: [0, 2.3, 0], fov: 40, roll: 0.01 },
   { progress: 0.25, position: [-2.15, 1.9, 4.9], target: [0, 2.1, -0.4], fov: 38, roll: 0 },
-  // Scene 03: Macro close-up of black aluminium profile cluster at z = -12
-  { progress: 0.31, position: [2.75, 1.8, -8.65], target: [0, 1.4, -12], fov: 36, roll: -0.02 },
-  { progress: 0.38, position: [1.9, 1.62, -9.55], target: [0, 1.4, -12], fov: 35, roll: 0.015 },
-  { progress: 0.43, position: [-2.15, 2.0, -9.45], target: [0, 1.4, -12], fov: 36, roll: 0 },
+  // Scene 03: Extreme close-up of gold anodized aluminium profile at z = -12
+  { progress: 0.31, position: [2.4, 1.5, -9.2], target: [0, 1.4, -12], fov: 34, roll: -0.02 },
+  { progress: 0.38, position: [1.35, 1.42, -10.55], target: [0, 1.4, -12], fov: 30, roll: 0.015 },
+  { progress: 0.43, position: [-1.8, 1.85, -10.4], target: [0, 1.4, -12], fov: 34, roll: 0 },
   // Scene 04: Glide into glass shower enclosure at [0, 0, -24]
   { progress: 0.48, position: [-4.2, 1.95, -20.5], target: [0, 1.65, -24], fov: 39, roll: 0.01 },
   { progress: 0.55, position: [2.9, 1.7, -20.2], target: [0, 1.65, -24], fov: 38, roll: -0.01 },
