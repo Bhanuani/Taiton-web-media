@@ -12,7 +12,7 @@ const PANEL_HEIGHT = 2.68;
 const PANEL_WIDTH = 1.04;
 const GLASS_THICKNESS = 0.022;
 const FLOOR_CLEARANCE = 0.012;
-const MODEL_DISPLAY_SCALE = 0.82;
+const MODEL_DISPLAY_SCALE = 0.78;
 
 /**
  * Scene 04–05 Product Showcase:
@@ -34,20 +34,20 @@ export function ShowerEnclosureShowcase({
 
     // Cool steel blue-grey translucent architectural tempered glass face
     const face = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#BED7DF'),
-      metalness: 0.02,
-      roughness: 0.05,
-      transmission: enableTransmission ? 0.88 : 0.0,
+      color: new THREE.Color('#CBE1E8'),
+      metalness: 0.03,
+      roughness: 0.12,
+      transmission: enableTransmission ? 0.84 : 0.0,
       transparent: true,
-      opacity: enableTransmission ? 1.0 : 0.42,
+      opacity: enableTransmission ? 1.0 : 0.44,
       ior: 1.52,
       thickness: 0.08,
-      attenuationColor: new THREE.Color('#7FA3AF'),
-      attenuationDistance: 2.8,
+      attenuationColor: new THREE.Color('#97B5C0'),
+      attenuationDistance: 3.0,
       clearcoat: 0.9,
-      clearcoatRoughness: 0.03,
+      clearcoatRoughness: 0.04,
       reflectivity: 0.92,
-      envMapIntensity: 1.8,
+      envMapIntensity: 2.0,
       side: THREE.DoubleSide,
     });
 
@@ -67,20 +67,24 @@ export function ShowerEnclosureShowcase({
 
     // Bright satin 316L stainless steel for brackets, transom bar, and floor plates
     const satinStainless = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#E8EEF4'),
-      metalness: 0.78,
-      roughness: 0.2,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.14,
+      color: new THREE.Color('#EEF3F8'),
+      emissive: new THREE.Color('#3B4552'),
+      emissiveIntensity: 0.25,
+      metalness: 0.62,
+      roughness: 0.22,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.12,
       envMapIntensity: 2.5,
     });
 
     // Bright polished stainless steel for vertical door pull handles
     const handleSteel = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#F3F7FB'),
-      metalness: 0.86,
-      roughness: 0.11,
-      clearcoat: 0.7,
+      color: new THREE.Color('#F5F8FC'),
+      emissive: new THREE.Color('#424C59'),
+      emissiveIntensity: 0.22,
+      metalness: 0.72,
+      roughness: 0.12,
+      clearcoat: 0.75,
       clearcoatRoughness: 0.08,
       envMapIntensity: 2.6,
     });
