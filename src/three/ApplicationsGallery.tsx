@@ -104,7 +104,7 @@ function ApplicationStation({
       </mesh>
       <mesh ref={ringRef} position={[0, -1.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.85, 0.89, 48]} />
-        <meshBasicMaterial color="#c8a97e" transparent opacity={0.25} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#55A9E8" transparent opacity={0.35} side={THREE.DoubleSide} />
       </mesh>
 
       <group
@@ -151,12 +151,12 @@ function ApplicationStation({
               opacity: 0,
               visibility: 'hidden',
               pointerEvents: 'none',
-              transition: 'opacity 250ms ease, border-color 200ms ease',
+              transition: 'opacity 250ms ease, border-color 250ms ease, background-color 250ms ease, transform 250ms ease',
             }}
-            className="cursor-pointer whitespace-nowrap rounded-sm border border-white/20 bg-[#050608]/90 px-2.5 py-1 text-center backdrop-blur-md hover:border-[#c8a97e]"
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#D8EAF8] bg-[#FFFFFF]/95 px-3 py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(23,105,170,0.2)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#55A9E8] hover:bg-[#EAF6FF]"
           >
-            <div className="font-mono text-[9px] tracking-[0.22em] text-[#c8a97e]">{app.code}</div>
-            <div className="font-sans text-[11px] font-medium tracking-[0.08em] text-white">
+            <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#1769AA]">{app.code}</div>
+            <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#123B63]">
               {app.name}
             </div>
           </button>

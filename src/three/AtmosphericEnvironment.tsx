@@ -38,8 +38,8 @@ const PARTICLE_FRAG = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     float circle = smoothstep(0.5, 0.05, d);
-    vec3 col = mix(vec3(0.62, 0.69, 0.78), vec3(0.84, 0.71, 0.52), 0.35);
-    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.75));
+    vec3 col = mix(vec3(0.333, 0.663, 0.910), vec3(0.090, 0.412, 0.667), 0.35);
+    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.55));
   }
 `;
 
@@ -95,7 +95,7 @@ export function AtmosphericEnvironment({
         fragmentShader: PARTICLE_FRAG,
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
       }),
     [particleUniforms]
   );
@@ -132,8 +132,8 @@ export function AtmosphericEnvironment({
 
   return (
     <>
-      <color attach="background" args={['#050608']} />
-      <fogExp2 attach="fog" args={['#06080c', deviceTier.isMobile ? 0.036 : 0.032]} />
+      <color attach="background" args={['#FFFFFF']} />
+      <fogExp2 attach="fog" args={['#EAF6FF', deviceTier.isMobile ? 0.022 : 0.018]} />
 
       {/* Architectural Studio Procedural HDRI Environment */}
       <Environment resolution={deviceTier.envResolution} frames={1}>
@@ -141,14 +141,14 @@ export function AtmosphericEnvironment({
           <Lightformer
             form="rect"
             intensity={3.6}
-            color="#e9eff7"
+            color="#FFFFFF"
             position={[0, 8, -4]}
             scale={[18, 2.2, 1]}
           />
           <Lightformer
             form="rect"
             intensity={2.4}
-            color="#c8a97e"
+            color="#55A9E8"
             position={[-9, 3, 2]}
             rotation={[0, Math.PI / 2, 0]}
             scale={[12, 1.1, 1]}
@@ -156,7 +156,7 @@ export function AtmosphericEnvironment({
           <Lightformer
             form="rect"
             intensity={2.9}
-            color="#9ab6d4"
+            color="#EAF6FF"
             position={[9, 4, -2]}
             rotation={[0, -Math.PI / 2, 0]}
             scale={[14, 1.8, 1]}
@@ -164,7 +164,7 @@ export function AtmosphericEnvironment({
           <Lightformer
             form="ring"
             intensity={1.5}
-            color="#ffffff"
+            color="#FFFFFF"
             position={[0, -5, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
             scale={14}
@@ -173,12 +173,12 @@ export function AtmosphericEnvironment({
       </Environment>
 
       {/* Main Sculpting Lighting Rig */}
-      <ambientLight intensity={0.22} color="#8fa0b5" />
+      <ambientLight intensity={0.62} color="#EAF6FF" />
       <directionalLight
         ref={rimLightRef}
         position={[-7, 8, -12]}
         intensity={2.1}
-        color="#bcd0e8"
+        color="#FFFFFF"
       />
       <spotLight
         ref={keyLightRef}
@@ -188,7 +188,7 @@ export function AtmosphericEnvironment({
         intensity={165}
         distance={38}
         decay={1.8}
-        color="#fff6e8"
+        color="#FFFFFF"
         castShadow={!deviceTier.isMobile}
         shadow-mapSize-width={deviceTier.shadowMapSize}
         shadow-mapSize-height={deviceTier.shadowMapSize}
@@ -201,13 +201,13 @@ export function AtmosphericEnvironment({
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -22]} receiveShadow>
         <planeGeometry args={[52, 92]} />
         <meshStandardMaterial
-          color="#080a0f"
-          metalness={0.58}
-          roughness={0.46}
+          color="#EAF6FF"
+          metalness={0.18}
+          roughness={0.58}
           roughnessMap={textures.floorRoughness}
           aoMap={textures.floorAo}
-          aoMapIntensity={0.65}
-          envMapIntensity={0.75}
+          aoMapIntensity={0.45}
+          envMapIntensity={0.65}
         />
       </mesh>
 
@@ -215,19 +215,19 @@ export function AtmosphericEnvironment({
       {[-3.4, 3.4].map((x) => (
         <mesh key={x} position={[x, -0.012, -22]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.025, 80]} />
-          <meshBasicMaterial color="#c8a97e" transparent opacity={0.18} />
+          <meshBasicMaterial color="#55A9E8" transparent opacity={0.32} />
         </mesh>
       ))}
 
       {!deviceTier.isMobile && (
         <ContactShadows
           position={[0, 0.002, 0]}
-          opacity={0.55}
+          opacity={0.28}
           scale={24}
           blur={2.4}
           far={5}
           resolution={256}
-          color="#000000"
+          color="#123B63"
         />
       )}
 

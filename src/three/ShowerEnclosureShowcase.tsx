@@ -90,7 +90,7 @@ export function ShowerEnclosureShowcase({
       </mesh>
       <mesh position={[0, 3.215, -0.15]}>
         <boxGeometry args={[2.28, 0.012, 0.04]} />
-        <meshBasicMaterial color="#e8eef7" />
+        <meshBasicMaterial color="#55A9E8" />
       </mesh>
     </group>
   );

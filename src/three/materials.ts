@@ -49,45 +49,45 @@ export function createTaitonMaterials(enableTransmission: boolean): TaitonMateri
   });
 
   const titaniumAccent = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#c8a97e'),
-    metalness: 0.92,
-    roughness: 0.22,
+    color: new THREE.Color('#55A9E8'),
+    metalness: 0.72,
+    roughness: 0.24,
     roughnessMap: textures.brushedRoughness,
-    envMapIntensity: 1.65,
+    envMapIntensity: 1.5,
   });
 
   const clearGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#d7e6f0'),
+    color: new THREE.Color('#EAF6FF'),
     metalness: 0.04,
     roughness: 0.04,
-    transmission: enableTransmission ? 0.94 : 0.0,
+    transmission: enableTransmission ? 0.92 : 0.0,
     transparent: true,
-    opacity: enableTransmission ? 1.0 : 0.28,
+    opacity: enableTransmission ? 1.0 : 0.35,
     ior: 1.52,
     thickness: 0.18,
-    attenuationColor: new THREE.Color('#9ec4d6'),
+    attenuationColor: new THREE.Color('#55A9E8'),
     attenuationDistance: 2.2,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
     reflectivity: 0.95,
-    envMapIntensity: 2.1,
+    envMapIntensity: 1.9,
     side: THREE.DoubleSide,
   });
 
   const smokedGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#1c242e'),
+    color: new THREE.Color('#18324B'),
     metalness: 0.08,
     roughness: 0.06,
-    transmission: enableTransmission ? 0.76 : 0.0,
+    transmission: enableTransmission ? 0.72 : 0.0,
     transparent: true,
     opacity: enableTransmission ? 0.96 : 0.48,
     ior: 1.52,
     thickness: 0.14,
-    attenuationColor: new THREE.Color('#2d3846'),
+    attenuationColor: new THREE.Color('#1769AA'),
     attenuationDistance: 1.1,
     clearcoat: 1.0,
     clearcoatRoughness: 0.05,
-    envMapIntensity: 1.9,
+    envMapIntensity: 1.8,
     side: THREE.DoubleSide,
   });
 
