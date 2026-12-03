@@ -127,6 +127,7 @@ export function ExperienceCanvas({
             materials={materials}
             scrollProgressRef={scrollProgressRef}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
           <LazyShowerEnclosureShowcase
             materials={materials}

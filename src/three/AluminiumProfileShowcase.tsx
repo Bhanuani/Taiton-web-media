@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getProceduralTextures } from './textures';
 import type { TaitonMaterialSet } from './materials';
@@ -8,6 +8,7 @@ interface AluminiumProfileShowcaseProps {
   materials: TaitonMaterialSet;
   scrollProgressRef: React.MutableRefObject<number>;
   isMobile?: boolean;
+  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 const EXTRUSION_LENGTH = 2.4;
@@ -131,18 +132,97 @@ export function AluminiumProfileShowcase({
   materials,
   scrollProgressRef,
   isMobile = false,
+  isDraggingObjectRef,
 }: AluminiumProfileShowcaseProps) {
+  const { camera } = useThree();
   const sceneRootRef = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
-  const pointerDrag = useRef({
-    targetY: 0,
-    currentY: 0,
-    targetX: 0,
-    currentX: 0,
+
+  const dragState = useRef({
     dragging: false,
+    pointerId: null as number | null,
     lastX: 0,
     lastY: 0,
+    hasUserRotated: false,
+    hovered: false,
   });
+
+  // Unrestricted quaternion trackball orientation in camera space
+  const targetUserQuat = useRef(new THREE.Quaternion());
+  const currentUserQuat = useRef(new THREE.Quaternion());
+  const baseEuler = useMemo(() => new THREE.Euler(0.05, 0.24, 0, 'XYZ'), []);
+  const baseQuat = useMemo(() => new THREE.Quaternion(), []);
+  const finalQuat = useMemo(() => new THREE.Quaternion(), []);
+  const camRight = useMemo(() => new THREE.Vector3(), []);
+  const camUp = useMemo(() => new THREE.Vector3(), []);
+  const dragAxis = useMemo(() => new THREE.Vector3(), []);
+  const deltaQuat = useMemo(() => new THREE.Quaternion(), []);
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+
+      const dx = e.clientX - ds.lastX;
+      const dy = e.clientY - ds.lastY;
+      ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
+
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.01) return;
+
+      // Project drag onto camera right & up vectors for true 360-degree combined axis rotation
+      camera.updateMatrixWorld();
+      camRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+      camUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+
+      dragAxis
+        .set(0, 0, 0)
+        .addScaledVector(camUp, dx)
+        .addScaledVector(camRight, dy)
+        .normalize();
+
+      const angle = dist * 0.0085;
+      deltaQuat.setFromAxisAngle(dragAxis, angle);
+      targetUserQuat.current.premultiply(deltaQuat).normalize();
+    };
+
+    const stopDragging = (e?: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging) return;
+      if (e && ds.pointerId !== null && e.pointerId !== ds.pointerId) return;
+      ds.dragging = false;
+      ds.pointerId = null;
+      if (isDraggingObjectRef) {
+        isDraggingObjectRef.current = false;
+      }
+      document.body.style.cursor = ds.hovered ? 'grab' : 'auto';
+      document.body.style.userSelect = '';
+    };
+
+    const preventTouchScrollWhileDragging = (e: TouchEvent) => {
+      if (dragState.current.dragging) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', stopDragging);
+    window.addEventListener('pointercancel', stopDragging);
+    window.addEventListener('touchmove', preventTouchScrollWhileDragging, { passive: false });
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDragging);
+      window.removeEventListener('pointercancel', stopDragging);
+      window.removeEventListener('touchmove', preventTouchScrollWhileDragging);
+      if (isDraggingObjectRef) {
+        isDraggingObjectRef.current = false;
+      }
+      document.body.style.cursor = 'auto';
+      document.body.style.userSelect = '';
+    };
+  }, [camera, camRight, camUp, dragAxis, deltaQuat, isDraggingObjectRef]);
 
   const textures = useMemo(() => getProceduralTextures(), []);
   const profileGeometry = useMemo(() => createGoldProfileGeometry(), []);
@@ -196,25 +276,16 @@ export function AluminiumProfileShowcase({
     }
 
     if (groupRef.current) {
-      pointerDrag.current.currentY = THREE.MathUtils.damp(
-        pointerDrag.current.currentY,
-        pointerDrag.current.targetY,
-        6,
-        dt
-      );
-      pointerDrag.current.currentX = THREE.MathUtils.damp(
-        pointerDrag.current.currentX,
-        pointerDrag.current.targetX,
-        6,
-        dt
-      );
+      const ds = dragState.current;
+      const swayOffset = ds.hasUserRotated ? 0 : Math.sin(state.clock.elapsedTime * 0.4) * 0.09;
+      baseEuler.set(0.05, 0.24 + swayOffset + (p - 0.35) * 0.8, 0);
+      baseQuat.setFromEuler(baseEuler);
 
-      groupRef.current.rotation.y =
-        0.24 +
-        Math.sin(state.clock.elapsedTime * 0.4) * 0.09 +
-        (p - 0.35) * 0.8 +
-        pointerDrag.current.currentY;
-      groupRef.current.rotation.x = 0.05 + pointerDrag.current.currentX;
+      const slerpAlpha = 1 - Math.exp(-18 * dt);
+      currentUserQuat.current.slerp(targetUserQuat.current, slerpAlpha);
+
+      finalQuat.copy(currentUserQuat.current).multiply(baseQuat);
+      groupRef.current.quaternion.copy(finalQuat);
       groupRef.current.position.y = 1.4 + Math.sin(state.clock.elapsedTime * 0.8) * 0.04;
     }
   });
@@ -241,32 +312,44 @@ export function AluminiumProfileShowcase({
         ref={groupRef}
         position={[0, 1.4, 0]}
         scale={baseScale}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          dragState.current.hovered = true;
+          if (!dragState.current.dragging) {
+            document.body.style.cursor = 'grab';
+          }
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          dragState.current.hovered = false;
+          if (!dragState.current.dragging) {
+            document.body.style.cursor = 'auto';
+          }
+        }}
         onPointerDown={(e) => {
           e.stopPropagation();
-          pointerDrag.current.dragging = true;
-          pointerDrag.current.lastX = e.clientX;
-          pointerDrag.current.lastY = e.clientY;
+          dragState.current.dragging = true;
+          dragState.current.hasUserRotated = true;
+          dragState.current.pointerId = e.pointerId;
+          dragState.current.lastX = e.clientX;
+          dragState.current.lastY = e.clientY;
+          if (isDraggingObjectRef) {
+            isDraggingObjectRef.current = true;
+          }
+          document.body.style.cursor = 'grabbing';
+          document.body.style.userSelect = 'none';
         }}
-        onPointerMove={(e) => {
-          if (!pointerDrag.current.dragging) return;
-          const dx = e.clientX - pointerDrag.current.lastX;
-          const dy = e.clientY - pointerDrag.current.lastY;
-          pointerDrag.current.lastX = e.clientX;
-          pointerDrag.current.lastY = e.clientY;
-          pointerDrag.current.targetY += dx * 0.008;
-          pointerDrag.current.targetX = THREE.MathUtils.clamp(
-            pointerDrag.current.targetX + dy * 0.005,
-            -0.45,
-            0.45
-          );
-        }}
-        onPointerUp={() => {
-          pointerDrag.current.dragging = false;
-        }}
-        onPointerOut={() => {
-          pointerDrag.current.dragging = false;
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          targetUserQuat.current.identity();
+          dragState.current.hasUserRotated = false;
         }}
       >
+        {/* Invisible zero-draw bounding volume so hollow C-channel cavity clicks/drags reliably */}
+        <mesh>
+          <boxGeometry args={[1.32, 0.72, EXTRUSION_LENGTH + 0.04]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
         <mesh
           geometry={profileGeometry}
           material={profileMaterials}
