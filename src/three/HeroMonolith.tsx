@@ -73,7 +73,8 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
       doorStile: new THREE.BoxGeometry(0.065, 4.54, 0.058),
       doorRail: new THREE.BoxGeometry(1.44, 0.065, 0.058),
       doorGlass: new THREE.BoxGeometry(1.31, 4.41, 0.016),
-      doorGasket: new THREE.BoxGeometry(1.32, 4.42, 0.024),
+      doorGasketVert: new THREE.BoxGeometry(0.012, 4.41, 0.026),
+      doorGasketHoriz: new THREE.BoxGeometry(1.31, 0.012, 0.026),
       // Top roller carriage & wheels + floor guide shoe
       carriageBlock: new THREE.BoxGeometry(0.18, 0.075, 0.078),
       rollerWheel: new THREE.CylinderGeometry(0.026, 0.026, 0.018, 16),
@@ -170,8 +171,11 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
         <mesh geometry={geometries.doorRail} material={materials.blackChrome} position={[0, 2.238, 0]} castShadow receiveShadow />
         <mesh geometry={geometries.doorRail} material={materials.blackChrome} position={[0, -2.238, 0]} castShadow receiveShadow />
 
-        {/* Acoustic Perimeter Gasket Frame */}
-        <mesh geometry={geometries.doorGasket} material={materials.acousticGasket} position={[0, 0, 0]} />
+        {/* Acoustic Perimeter Gasket Strips (4 thin edge seals around the glass) */}
+        <mesh geometry={geometries.doorGasketVert} material={materials.acousticGasket} position={[-0.65, 0, 0]} />
+        <mesh geometry={geometries.doorGasketVert} material={materials.acousticGasket} position={[0.65, 0, 0]} />
+        <mesh geometry={geometries.doorGasketHoriz} material={materials.acousticGasket} position={[0, 2.2, 0]} />
+        <mesh geometry={geometries.doorGasketHoriz} material={materials.acousticGasket} position={[0, -2.2, 0]} />
 
         {/* Transparent Tempered 16mm Architectural Glass Panel */}
         <mesh geometry={geometries.doorGlass} material={materials.smokedGlass} position={[0, 0, 0]} />

@@ -75,18 +75,19 @@ export function createTaitonMaterials(enableTransmission: boolean): TaitonMateri
   });
 
   const smokedGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#4E6E8E'),
-    metalness: 0.06,
-    roughness: 0.05,
-    transmission: enableTransmission ? 0.78 : 0.0,
+    color: new THREE.Color('#9AC8EA'),
+    metalness: 0.05,
+    roughness: 0.04,
+    transmission: enableTransmission ? 0.86 : 0.0,
     transparent: true,
-    opacity: enableTransmission ? 0.96 : 0.48,
+    opacity: enableTransmission ? 1.0 : 0.4,
     ior: 1.52,
     thickness: 0.16,
-    attenuationColor: new THREE.Color('#1769AA'),
-    attenuationDistance: 1.4,
+    attenuationColor: new THREE.Color('#55A9E8'),
+    attenuationDistance: 2.0,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
+    reflectivity: 0.95,
     envMapIntensity: 2.0,
     side: THREE.DoubleSide,
   });
