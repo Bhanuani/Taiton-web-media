@@ -34,8 +34,8 @@ const FINALE_FRAG = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     float alpha = smoothstep(0.5, 0.05, d) * vLum;
-    vec3 col = mix(vec3(0.333, 0.663, 0.910), vec3(0.090, 0.412, 0.667), 0.45);
-    gl_FragColor = vec4(col, alpha * 0.72);
+    vec3 col = mix(vec3(0.839, 0.757, 0.627), vec3(0.333, 0.663, 0.910), 0.38);
+    gl_FragColor = vec4(col, alpha * 0.78);
   }
 `;
 
@@ -101,7 +101,7 @@ export function TaitonFinale({
       fragmentShader: FINALE_FRAG,
       transparent: true,
       depthWrite: false,
-      blending: THREE.NormalBlending,
+      blending: THREE.AdditiveBlending,
     });
 
     return { geometry: geo, shaderMat: mat };
@@ -142,7 +142,7 @@ export function TaitonFinale({
 
   return (
     <group ref={finaleRootRef} position={[0, 1.65, -54]}>
-      <pointLight ref={lightSweepRef} position={[2, 1.5, 2.8]} color="#55A9E8" distance={14} decay={2} />
+      <pointLight ref={lightSweepRef} position={[2, 1.5, 2.8]} color="#D6C1A0" distance={14} decay={2} />
       <group ref={emblemRef}>
         <primitive object={emblemClone} />
       </group>

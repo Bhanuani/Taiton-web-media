@@ -25,11 +25,11 @@ const PARTICLE_VERT = /* glsl */ `
     pos.z += sin(uScroll * 6.2831 + pos.y) * 0.6;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aScale * (210.0 / -mvPosition.z);
+    gl_PointSize = aScale * (96.0 / -mvPosition.z);
     gl_Position = projectionMatrix * mvPosition;
 
-    float distFade = smoothstep(42.0, 4.0, -mvPosition.z);
-    vAlpha = distFade * (0.28 + 0.35 * sin(uTime * 1.1 + aScale * 12.0));
+    float distFade = smoothstep(42.0, 6.0, -mvPosition.z);
+    vAlpha = distFade * (0.18 + 0.22 * sin(uTime * 1.1 + aScale * 12.0));
   }
 `;
 
@@ -37,9 +37,9 @@ const PARTICLE_FRAG = /* glsl */ `
   varying float vAlpha;
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
-    float circle = smoothstep(0.5, 0.05, d);
-    vec3 col = mix(vec3(0.333, 0.663, 0.910), vec3(0.090, 0.412, 0.667), 0.35);
-    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.55));
+    float circle = smoothstep(0.5, 0.08, d);
+    vec3 col = mix(vec3(0.659, 0.686, 0.710), vec3(0.839, 0.757, 0.627), 0.55);
+    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.34));
   }
 `;
 
@@ -51,6 +51,26 @@ export function AtmosphericEnvironment({
   const keyLightRef = useRef<THREE.SpotLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
   const ambientDustRef = useRef<THREE.Points>(null);
+  const bgColorRef = useRef<THREE.Color>(null);
+  const fogRef = useRef<THREE.FogExp2>(null);
+  const floorMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const atmosphereStops = useMemo(
+    () => ({
+      bgDaylight: new THREE.Color('#FFFFFF'),
+      bgTechnical: new THREE.Color('#F5F7F8'),
+      bgWarmShowroom: new THREE.Color('#F8F5F0'),
+      bgGallery: new THREE.Color('#F5F0E8'),
+      bgFinale: new THREE.Color('#102F4A'),
+      fogDaylight: new THREE.Color('#F5F7F8'),
+      fogWarm: new THREE.Color('#EFEBE4'),
+      fogFinale: new THREE.Color('#174C78'),
+      floorDaylight: new THREE.Color('#ECEFF2'),
+      floorWarm: new THREE.Color('#EAE4DA'),
+      floorFinale: new THREE.Color('#133757'),
+    }),
+    []
+  );
 
   const particleUniforms = useMemo(
     () => ({
@@ -112,8 +132,32 @@ export function AtmosphericEnvironment({
     particleUniforms.uTime.value = state.clock.elapsedTime;
     particleUniforms.uScroll.value = p;
 
+    if (bgColorRef.current && fogRef.current && floorMatRef.current) {
+      const techW = THREE.MathUtils.smoothstep(p, 0.24, 0.36) * (1 - THREE.MathUtils.smoothstep(p, 0.42, 0.5));
+      const warmW = THREE.MathUtils.smoothstep(p, 0.44, 0.56) * (1 - THREE.MathUtils.smoothstep(p, 0.72, 0.8));
+      const galleryW = THREE.MathUtils.smoothstep(p, 0.7, 0.8) * (1 - THREE.MathUtils.smoothstep(p, 0.86, 0.94));
+      const finaleW = THREE.MathUtils.smoothstep(p, 0.85, 0.95);
+
+      bgColorRef.current
+        .copy(atmosphereStops.bgDaylight)
+        .lerp(atmosphereStops.bgTechnical, techW)
+        .lerp(atmosphereStops.bgWarmShowroom, warmW)
+        .lerp(atmosphereStops.bgGallery, galleryW)
+        .lerp(atmosphereStops.bgFinale, finaleW);
+
+      fogRef.current.color
+        .copy(atmosphereStops.fogDaylight)
+        .lerp(atmosphereStops.fogWarm, Math.max(warmW, galleryW))
+        .lerp(atmosphereStops.fogFinale, finaleW);
+
+      floorMatRef.current.color
+        .copy(atmosphereStops.floorDaylight)
+        .lerp(atmosphereStops.floorWarm, Math.max(warmW, galleryW))
+        .lerp(atmosphereStops.floorFinale, finaleW);
+    }
+
     if (keyLightRef.current) {
-      // Follow camera focal corridor along Z so hero, profile, enclosure, gallery, and finale all receive sculpted key lighting
+      // Follow camera focal corridor along Z so hero, profile, enclosure, gallery, and finale all receive sculpted showroom lighting
       const zFocus = THREE.MathUtils.lerp(2, -52, p);
       keyLightRef.current.position.set(
         5 + Math.sin(p * Math.PI * 2) * 3.5,
@@ -122,48 +166,48 @@ export function AtmosphericEnvironment({
       );
       keyLightRef.current.target.position.set(0, 1.4, zFocus);
       keyLightRef.current.target.updateMatrixWorld();
-      keyLightRef.current.intensity = 155 + Math.sin(p * Math.PI * 3) * 35;
+      keyLightRef.current.intensity = 148 + Math.sin(p * Math.PI * 3) * 28;
     }
 
     if (rimLightRef.current) {
-      rimLightRef.current.intensity = 1.85 + Math.cos(p * Math.PI * 4) * 0.45;
+      rimLightRef.current.intensity = 1.9 + Math.cos(p * Math.PI * 4) * 0.35;
     }
   });
 
   return (
     <>
-      <color attach="background" args={['#FFFFFF']} />
-      <fogExp2 attach="fog" args={['#EAF6FF', deviceTier.isMobile ? 0.022 : 0.018]} />
+      <color ref={bgColorRef} attach="background" args={['#FFFFFF']} />
+      <fogExp2 ref={fogRef} attach="fog" args={['#F5F7F8', deviceTier.isMobile ? 0.02 : 0.017]} />
 
-      {/* Architectural Studio Procedural HDRI Environment */}
+      {/* Architectural Showroom Studio HDRI Environment */}
       <Environment resolution={deviceTier.envResolution} frames={1}>
         <group rotation={[-Math.PI / 3, 0, 0.2]}>
           <Lightformer
             form="rect"
-            intensity={3.6}
-            color="#FFFFFF"
+            intensity={3.2}
+            color="#FFFDF8"
             position={[0, 8, -4]}
-            scale={[18, 2.2, 1]}
+            scale={[18, 2.4, 1]}
           />
           <Lightformer
             form="rect"
             intensity={2.4}
-            color="#55A9E8"
+            color="#D6C1A0"
             position={[-9, 3, 2]}
             rotation={[0, Math.PI / 2, 0]}
-            scale={[12, 1.1, 1]}
+            scale={[12, 1.2, 1]}
           />
           <Lightformer
             form="rect"
-            intensity={2.9}
-            color="#EAF6FF"
+            intensity={2.6}
+            color="#F5F7F8"
             position={[9, 4, -2]}
             rotation={[0, -Math.PI / 2, 0]}
             scale={[14, 1.8, 1]}
           />
           <Lightformer
             form="ring"
-            intensity={1.5}
+            intensity={1.3}
             color="#FFFFFF"
             position={[0, -5, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
@@ -172,23 +216,23 @@ export function AtmosphericEnvironment({
         </group>
       </Environment>
 
-      {/* Main Sculpting Lighting Rig */}
-      <ambientLight intensity={0.62} color="#EAF6FF" />
+      {/* Natural Daylight + Warm Architectural Showroom Lighting Rig */}
+      <ambientLight intensity={0.58} color="#F7F5F0" />
       <directionalLight
         ref={rimLightRef}
         position={[-7, 8, -12]}
-        intensity={2.1}
-        color="#FFFFFF"
+        intensity={1.9}
+        color="#F8FAFC"
       />
       <spotLight
         ref={keyLightRef}
         position={[5, 9.5, 6]}
         angle={0.48}
         penumbra={0.85}
-        intensity={165}
+        intensity={148}
         distance={38}
         decay={1.8}
-        color="#FFFFFF"
+        color="#FFF9F0"
         castShadow={!deviceTier.isMobile}
         shadow-mapSize-width={deviceTier.shadowMapSize}
         shadow-mapSize-height={deviceTier.shadowMapSize}
@@ -197,37 +241,38 @@ export function AtmosphericEnvironment({
         shadow-radius={3}
       />
 
-      {/* Volumetric atmospheric architectural floor corridor */}
+      {/* Architectural Limestone / Showroom Floor Corridor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -22]} receiveShadow>
         <planeGeometry args={[52, 92]} />
         <meshStandardMaterial
-          color="#EAF6FF"
-          metalness={0.18}
-          roughness={0.58}
+          ref={floorMatRef}
+          color="#ECEFF2"
+          metalness={0.14}
+          roughness={0.62}
           roughnessMap={textures.floorRoughness}
           aoMap={textures.floorAo}
-          aoMapIntensity={0.45}
-          envMapIntensity={0.65}
+          aoMapIntensity={0.42}
+          envMapIntensity={0.58}
         />
       </mesh>
 
-      {/* Subtle architectural floor light-guide strips */}
+      {/* Subtle Champagne Architectural Floor Light-Guide Strips */}
       {[-3.4, 3.4].map((x) => (
         <mesh key={x} position={[x, -0.012, -22]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.025, 80]} />
-          <meshBasicMaterial color="#55A9E8" transparent opacity={0.32} />
+          <meshBasicMaterial color="#D6C1A0" transparent opacity={0.45} />
         </mesh>
       ))}
 
       {!deviceTier.isMobile && (
         <ContactShadows
           position={[0, 0.002, 0]}
-          opacity={0.28}
+          opacity={0.26}
           scale={24}
           blur={2.4}
           far={5}
           resolution={256}
-          color="#123B63"
+          color="#102F4A"
         />
       )}
 

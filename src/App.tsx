@@ -139,7 +139,7 @@ export function App() {
   }
 
   return (
-    <div className="relative bg-[#FFFFFF] text-[#18324B]">
+    <div className="relative bg-[#F5F7F8] text-[#292D32]">
       <Preloader progress={loadProgress} visible={preloaderVisible} />
 
       <ExperienceCanvas

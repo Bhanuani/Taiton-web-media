@@ -85,12 +85,12 @@ export function ShowerEnclosureShowcase({
     >
       <primitive object={sceneClone} />
       {/* Subtle overhead linear architectural fixture */}
-      <mesh position={[0, 3.25, -0.15]} material={materials.blackChrome}>
+      <mesh position={[0, 3.25, -0.15]} material={materials.silverAluminium}>
         <boxGeometry args={[2.4, 0.05, 0.08]} />
       </mesh>
       <mesh position={[0, 3.215, -0.15]}>
         <boxGeometry args={[2.28, 0.012, 0.04]} />
-        <meshBasicMaterial color="#55A9E8" />
+        <meshBasicMaterial color="#FFF4DE" />
       </mesh>
     </group>
   );

@@ -92,19 +92,20 @@ function ApplicationStation({
 
     if (ringRef.current) {
       const mat = ringRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = THREE.MathUtils.damp(mat.opacity, hovered || isSelected ? 0.92 : 0.25, 8, dt);
+      mat.color.set(hovered || isSelected ? '#55A9E8' : '#D6C1A0');
+      mat.opacity = THREE.MathUtils.damp(mat.opacity, hovered || isSelected ? 0.95 : 0.45, 8, dt);
     }
   });
 
   return (
     <group position={app.position}>
-      {/* Pedestal slab */}
-      <mesh position={[0, -1.08, 0]} receiveShadow material={materials.anodizedAluminium}>
+      {/* Brushed Aluminium & Architectural Stone Pedestal slab */}
+      <mesh position={[0, -1.08, 0]} receiveShadow material={materials.silverAluminium}>
         <cylinderGeometry args={[0.92, 1.02, 0.12, 32]} />
       </mesh>
       <mesh ref={ringRef} position={[0, -1.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.85, 0.89, 48]} />
-        <meshBasicMaterial color="#55A9E8" transparent opacity={0.35} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#D6C1A0" transparent opacity={0.45} side={THREE.DoubleSide} />
       </mesh>
 
       <group
@@ -153,10 +154,10 @@ function ApplicationStation({
               pointerEvents: 'none',
               transition: 'opacity 250ms ease, border-color 250ms ease, background-color 250ms ease, transform 250ms ease',
             }}
-            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#D8EAF8] bg-[#FFFFFF]/95 px-3 py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(23,105,170,0.2)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#55A9E8] hover:bg-[#EAF6FF]"
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#B8BEC4]/65 bg-[#FFFFFF]/95 px-3 py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(16,47,74,0.16)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#55A9E8] hover:bg-[#F5F7F8]"
           >
-            <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#1769AA]">{app.code}</div>
-            <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#123B63]">
+            <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#174C78]">{app.code}</div>
+            <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#102F4A]">
               {app.name}
             </div>
           </button>

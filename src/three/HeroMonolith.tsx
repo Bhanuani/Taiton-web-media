@@ -183,17 +183,17 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
         {/* Top Dual Roller Carriages riding inside the front upper track */}
         {[-0.48, 0.48].map((rx) => (
           <group key={rx} position={[rx, 2.31, 0]}>
-            <mesh geometry={geometries.hangerPin} material={materials.brushedSteel} position={[0, -0.02, 0]} />
-            <mesh geometry={geometries.carriageBlock} material={materials.anodizedAluminium} position={[0, 0.03, 0]} castShadow />
+            <mesh geometry={geometries.hangerPin} material={materials.chrome} position={[0, -0.02, 0]} />
+            <mesh geometry={geometries.carriageBlock} material={materials.silverAluminium} position={[0, 0.03, 0]} castShadow />
             <mesh
               geometry={geometries.rollerWheel}
-              material={materials.brushedSteel}
+              material={materials.chrome}
               position={[-0.05, 0.04, 0.032]}
               rotation={[Math.PI / 2, 0, 0]}
             />
             <mesh
               geometry={geometries.rollerWheel}
-              material={materials.brushedSteel}
+              material={materials.chrome}
               position={[0.05, 0.04, 0.032]}
               rotation={[Math.PI / 2, 0, 0]}
             />
@@ -201,7 +201,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
         ))}
 
         {/* Bottom Anti-Jump Guide Shoe */}
-        <mesh geometry={geometries.floorShoe} material={materials.brushedSteel} position={[isLeft ? -0.45 : 0.45, -2.275, 0]} />
+        <mesh geometry={geometries.floorShoe} material={materials.silverAluminium} position={[isLeft ? -0.45 : 0.45, -2.275, 0]} />
 
         {/* Machined 3D D-Pull Handles on Front (+z) and Rear (-z) Faces */}
         {[1, -1].map((zDir) => (
@@ -209,21 +209,21 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
             <mesh geometry={geometries.handleBackplate} material={materials.blackChrome} position={[0, 0, 0]} />
             <mesh
               geometry={geometries.handleStandoff}
-              material={materials.brushedSteel}
+              material={materials.chrome}
               position={[0, 0.14, zDir * 0.022]}
               rotation={[Math.PI / 2, 0, 0]}
               castShadow
             />
             <mesh
               geometry={geometries.handleStandoff}
-              material={materials.brushedSteel}
+              material={materials.chrome}
               position={[0, -0.14, zDir * 0.022]}
               rotation={[Math.PI / 2, 0, 0]}
               castShadow
             />
             <mesh
               geometry={geometries.handleGrip}
-              material={materials.brushedSteel}
+              material={materials.chrome}
               position={[0, 0, zDir * 0.046]}
               castShadow
             />
@@ -242,11 +242,11 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
       onPointerUp={handlePointerUp}
       onPointerOut={handlePointerUp}
     >
-      {/* Stepped Architectural Threshold Plinth */}
-      <mesh geometry={geometries.plinthOuter} material={materials.anodizedAluminium} position={[0, 0.04, 0]} receiveShadow castShadow />
-      <mesh geometry={geometries.plinthInner} material={materials.blackChrome} position={[0, 0.105, 0]} receiveShadow castShadow />
+      {/* Stepped Architectural Limestone & Brushed Aluminium Threshold Plinth */}
+      <mesh geometry={geometries.plinthOuter} material={materials.architecturalStone} position={[0, 0.04, 0]} receiveShadow castShadow />
+      <mesh geometry={geometries.plinthInner} material={materials.silverAluminium} position={[0, 0.105, 0]} receiveShadow castShadow />
 
-      {/* Outer Vertical Jamb Profiles & Sky-Blue Titanium Reveals */}
+      {/* Outer Vertical Jamb Profiles & Champagne Gold Architectural Reveals */}
       {[-2.66, 2.66].map((x) => (
         <group key={x} position={[x, 0.13, 0]}>
           <mesh geometry={outerJambGeo} material={materials.blackChrome} castShadow receiveShadow />
@@ -263,7 +263,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
         <mesh
           key={x}
           geometry={geometries.mullion}
-          material={materials.anodizedAluminium}
+          material={materials.blackChrome}
           position={[x, 2.47, -0.06]}
           castShadow
           receiveShadow
@@ -275,15 +275,15 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
         <mesh geometry={geometries.topHeader} material={materials.blackChrome} castShadow receiveShadow />
         <mesh geometry={geometries.trackSlot} material={materials.anodizedAluminium} position={[0, -0.06, 0.065]} />
         <mesh geometry={geometries.trackSlot} material={materials.anodizedAluminium} position={[0, -0.06, -0.06]} />
-        <mesh geometry={geometries.topGuideBar} material={materials.brushedSteel} position={[0, -0.08, 0.065]} />
-        <mesh geometry={geometries.topGuideBar} material={materials.brushedSteel} position={[0, -0.08, -0.06]} />
+        <mesh geometry={geometries.topGuideBar} material={materials.chrome} position={[0, -0.08, 0.065]} />
+        <mesh geometry={geometries.topGuideBar} material={materials.chrome} position={[0, -0.08, -0.06]} />
       </group>
 
       {/* Bottom Recessed Floor Threshold Rail */}
       <group position={[0, 0.15, 0]}>
         <mesh geometry={geometries.bottomRail} material={materials.anodizedAluminium} receiveShadow />
-        <mesh geometry={geometries.bottomGuideBar} material={materials.brushedSteel} position={[0, 0.022, 0.065]} />
-        <mesh geometry={geometries.bottomGuideBar} material={materials.brushedSteel} position={[0, 0.022, -0.06]} />
+        <mesh geometry={geometries.bottomGuideBar} material={materials.chrome} position={[0, 0.022, 0.065]} />
+        <mesh geometry={geometries.bottomGuideBar} material={materials.chrome} position={[0, 0.022, -0.06]} />
       </group>
 
       {/* Outer Fixed Transparent Glass Sidelight Panels (Rear Track Plane z = -0.06) */}

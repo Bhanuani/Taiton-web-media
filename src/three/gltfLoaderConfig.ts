@@ -27,6 +27,7 @@ export function bindTaitonPbrMaterials(
 
     const origMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const matName = origMat?.name ?? obj.name;
+    const meshName = obj.name ?? '';
 
     if (matName.includes('SmokedGlass')) {
       obj.material = materials.smokedGlass;
@@ -36,6 +37,31 @@ export function bindTaitonPbrMaterials(
       obj.material = materials.clearGlass;
       obj.castShadow = false;
       obj.receiveShadow = false;
+    } else if (
+      meshName.startsWith('wardrobe_back') ||
+      meshName.startsWith('wardrobe_side') ||
+      (meshName.startsWith('shelf_') && !meshName.includes('trim'))
+    ) {
+      obj.material = materials.naturalWood;
+    } else if (meshName === 'enclosure_plinth') {
+      obj.material = materials.architecturalStone;
+    } else if (
+      meshName.startsWith('door_pull_vertical') ||
+      meshName.startsWith('pull_standoff') ||
+      meshName.startsWith('corner_clamp') ||
+      meshName === 'emblem_t_crossbar' ||
+      meshName === 'track_inner_rail' ||
+      meshName === 'corner_cleat_steel'
+    ) {
+      obj.material = materials.chrome;
+    } else if (
+      meshName === 'profile_primary_bar' ||
+      meshName.startsWith('u_channel') ||
+      meshName.startsWith('partition_head') ||
+      meshName.startsWith('partition_sill') ||
+      meshName === 'partition_post_c'
+    ) {
+      obj.material = materials.silverAluminium;
     } else if (matName.includes('BrushedSteel') || matName.includes('Steel')) {
       obj.material = materials.brushedSteel;
     } else if (matName.includes('Titanium')) {

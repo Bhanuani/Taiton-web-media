@@ -4,15 +4,18 @@
 
 :root {
   color-scheme: light;
-  --sky-primary: #55a9e8;
-  --sky-deep: #1769aa;
-  --sky-navy: #123b63;
-  --sky-light: #eaf6ff;
-  --sky-white: #ffffff;
-  --sky-text: #18324b;
-  --sky-text-secondary: #60758a;
-  --sky-border: #d8eaf8;
-  --sky-shadow: 0 10px 28px -8px rgba(23, 105, 170, 0.14);
+  --arch-blue: #174c78;
+  --arch-navy: #102f4a;
+  --sky-accent: #55a9e8;
+  --soft-white: #ffffff;
+  --warm-offwhite: #f5f7f8;
+  --champagne: #d6c1a0;
+  --warm-beige: #d8c6ad;
+  --natural-grey: #a8afb5;
+  --charcoal: #292d32;
+  --brushed-alu: #b8bec4;
+  --arch-border: rgba(184, 190, 196, 0.52);
+  --arch-shadow: 0 12px 32px -10px rgba(16, 47, 74, 0.14);
 }
 
 * {
@@ -20,86 +23,86 @@
 }
 
 html {
-  background-color: var(--sky-white);
-  color: var(--sky-text);
+  background-color: var(--warm-offwhite);
+  color: var(--charcoal);
   scroll-behavior: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: var(--sky-primary) var(--sky-light);
+  scrollbar-color: var(--arch-blue) var(--warm-offwhite);
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--sky-white);
-  color: var(--sky-text);
+  background-color: var(--warm-offwhite);
+  color: var(--charcoal);
   font-family: 'Inter', system-ui, sans-serif;
   overflow-x: hidden;
 }
 
-/* Custom subtle architectural scrollbar */
+/* Subtle architectural scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--sky-light);
+  background: var(--warm-offwhite);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(85, 169, 232, 0.55);
+  background: rgba(23, 76, 120, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--sky-deep);
+  background: var(--sky-accent);
 }
 
 .hud-text-shadow {
-  text-shadow: 0 1px 14px rgba(255, 255, 255, 0.92), 0 0 4px rgba(234, 246, 255, 0.85);
+  text-shadow: 0 1px 14px rgba(255, 255, 255, 0.92), 0 0 4px rgba(245, 247, 248, 0.88);
 }
 
 .hairline-border {
-  border: 1px solid var(--sky-border);
+  border: 1px solid var(--arch-border);
 }
 
 .hairline-titanium {
-  border: 1px solid var(--sky-primary);
+  border: 1px solid var(--champagne);
 }
 
 .sky-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(234, 246, 255, 0.86) 100%);
-  border: 1px solid var(--sky-border);
-  box-shadow: var(--sky-shadow);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(245, 247, 248, 0.9) 100%);
+  border: 1px solid rgba(184, 190, 196, 0.55);
+  box-shadow: var(--arch-shadow);
 }
 
 .sky-btn-primary {
-  background-color: var(--sky-primary);
-  color: var(--sky-white);
-  border: 1px solid var(--sky-primary);
-  box-shadow: 0 6px 18px -4px rgba(85, 169, 232, 0.45);
+  background-color: var(--arch-blue);
+  color: var(--soft-white);
+  border: 1px solid var(--arch-blue);
+  box-shadow: 0 8px 20px -6px rgba(16, 47, 74, 0.36);
   transition: background-color 250ms ease, border-color 250ms ease, transform 250ms ease, box-shadow 250ms ease;
 }
 
 .sky-btn-primary:hover {
-  background-color: var(--sky-deep);
-  border-color: var(--sky-deep);
+  background-color: var(--sky-accent);
+  border-color: var(--sky-accent);
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -6px rgba(23, 105, 170, 0.42);
+  box-shadow: 0 10px 24px -6px rgba(85, 169, 232, 0.42);
 }
 
 .sky-btn-secondary {
-  background-color: var(--sky-white);
-  color: var(--sky-deep);
-  border: 1px solid var(--sky-border);
-  box-shadow: 0 4px 14px -4px rgba(23, 105, 170, 0.1);
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--arch-navy);
+  border: 1px solid rgba(184, 190, 196, 0.65);
+  box-shadow: 0 4px 14px -4px rgba(16, 47, 74, 0.08);
   transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease, transform 250ms ease;
 }
 
 .sky-btn-secondary:hover {
-  background-color: var(--sky-light);
-  border-color: var(--sky-primary);
-  color: var(--sky-navy);
+  background-color: var(--warm-offwhite);
+  border-color: var(--sky-accent);
+  color: var(--arch-blue);
   transform: translateY(-1px);
 }
 

@@ -6,6 +6,9 @@ interface ProceduralTextureBundle {
   anodizedRoughness: THREE.CanvasTexture;
   floorRoughness: THREE.CanvasTexture;
   floorAo: THREE.CanvasTexture;
+  woodColor: THREE.CanvasTexture;
+  woodBump: THREE.CanvasTexture;
+  stoneColor: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -165,12 +168,98 @@ function createArchitecturalFloorMaps(size = 512): {
   return { roughness, ao };
 }
 
+function createArchitecturalWoodMaps(size = 512): {
+  color: THREE.CanvasTexture;
+  bump: THREE.CanvasTexture;
+} {
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d')!;
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d')!;
+
+  cCtx.fillStyle = '#8b6a4b';
+  cCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+
+  let seed = 7719;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < 420; i++) {
+    const x = rand() * size;
+    const width = 1 + rand() * 3.5;
+    const tone = Math.floor(105 + rand() * 58);
+    const r = Math.min(255, Math.floor(tone * 1.16));
+    const g = Math.floor(tone * 0.88);
+    const b = Math.floor(tone * 0.64);
+    cCtx.fillStyle = `rgba(${r},${g},${b},${0.18 + rand() * 0.25})`;
+    cCtx.fillRect(x, 0, width, size);
+
+    const bTone = Math.floor(100 + rand() * 56);
+    bCtx.fillStyle = `rgba(${bTone},${bTone},${bTone},0.24)`;
+    bCtx.fillRect(x, 0, width * 0.8, size);
+  }
+
+  const color = new THREE.CanvasTexture(cCanvas);
+  color.colorSpace = THREE.SRGBColorSpace;
+  color.wrapS = THREE.RepeatWrapping;
+  color.wrapT = THREE.RepeatWrapping;
+  color.repeat.set(2, 2);
+
+  const bump = new THREE.CanvasTexture(bCanvas);
+  bump.wrapS = THREE.RepeatWrapping;
+  bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(2, 2);
+
+  return { color, bump };
+}
+
+function createHonedStoneMap(size = 256): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+
+  let seed = 5150;
+  const rand = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = rand() * 18;
+    img.data[i] = Math.floor(204 + n);
+    img.data[i + 1] = Math.floor(194 + n);
+    img.data[i + 2] = Math.floor(178 + n);
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
 export function getProceduralTextures(): ProceduralTextureBundle {
   if (cachedBundle) return cachedBundle;
 
   const { roughness: brushedRoughness, bump: brushedBump } = createBrushedMetalMaps();
   const anodizedRoughness = createAnodizedRoughness();
   const { roughness: floorRoughness, ao: floorAo } = createArchitecturalFloorMaps();
+  const { color: woodColor, bump: woodBump } = createArchitecturalWoodMaps();
+  const stoneColor = createHonedStoneMap();
 
   cachedBundle = {
     brushedRoughness,
@@ -178,12 +267,18 @@ export function getProceduralTextures(): ProceduralTextureBundle {
     anodizedRoughness,
     floorRoughness,
     floorAo,
+    woodColor,
+    woodBump,
+    stoneColor,
     dispose: () => {
       brushedRoughness.dispose();
       brushedBump.dispose();
       anodizedRoughness.dispose();
       floorRoughness.dispose();
       floorAo.dispose();
+      woodColor.dispose();
+      woodBump.dispose();
+      stoneColor.dispose();
       cachedBundle = null;
     },
   };

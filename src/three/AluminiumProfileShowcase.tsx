@@ -79,7 +79,7 @@ export function AluminiumProfileShowcase({
   return (
     <group ref={sceneRootRef} position={[0, 0, -12]}>
       {/* Architectural inspection plinth */}
-      <mesh position={[0, 0.04, 0]} receiveShadow material={materials.anodizedAluminium}>
+      <mesh position={[0, 0.04, 0]} receiveShadow material={materials.architecturalStone}>
         <cylinderGeometry args={[2.35, 2.55, 0.08, 48]} />
       </mesh>
       <mesh position={[0, 0.085, 0]} material={materials.titaniumAccent}>
