@@ -19,6 +19,7 @@ export function AluminiumProfileShowcase({
   scrollProgressRef,
 }: AluminiumProfileShowcaseProps) {
   const gltf = loadTaitonGLTF('/models/profile-t45.glb');
+  const sceneRootRef = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
   const pointerYaw = useRef({ target: 0, current: 0, dragging: false, lastX: 0 });
 
@@ -48,6 +49,10 @@ export function AluminiumProfileShowcase({
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
+    if (sceneRootRef.current) {
+      sceneRootRef.current.visible = p >= 0.21 && p <= 0.50;
+    }
+
     // Subtle exploded assembly separation when camera enters Scene 03 macro range
     const focus = THREE.MathUtils.smoothstep(p, 0.28, 0.37) * (1 - THREE.MathUtils.smoothstep(p, 0.41, 0.47));
 
@@ -72,7 +77,7 @@ export function AluminiumProfileShowcase({
   });
 
   return (
-    <group position={[0, 0, -12]}>
+    <group ref={sceneRootRef} position={[0, 0, -12]}>
       {/* Architectural inspection plinth */}
       <mesh position={[0, 0.04, 0]} receiveShadow material={materials.anodizedAluminium}>
         <cylinderGeometry args={[2.35, 2.55, 0.08, 48]} />

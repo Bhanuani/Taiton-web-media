@@ -192,7 +192,9 @@ export function AtmosphericEnvironment({
         castShadow={!deviceTier.isMobile}
         shadow-mapSize-width={deviceTier.shadowMapSize}
         shadow-mapSize-height={deviceTier.shadowMapSize}
-        shadow-bias={-0.0003}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.035}
+        shadow-radius={3}
       />
 
       {/* Volumetric atmospheric architectural floor corridor */}

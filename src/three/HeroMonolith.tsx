@@ -107,6 +107,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
     }
 
     if (rootRef.current) {
+      rootRef.current.visible = p < 0.36;
       const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.04;
       dragRotation.current.currentY = THREE.MathUtils.damp(
         dragRotation.current.currentY,
@@ -176,7 +177,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
 
       {/* Kinetic Parting Tempered Glass Blades */}
       <group ref={leftBladeRef} position={[-0.78, 2.45, 0.15]}>
-        <mesh geometry={glassBladeGeo} material={materials.clearGlass} castShadow />
+        <mesh geometry={glassBladeGeo} material={materials.clearGlass} />
         <mesh material={materials.anodizedAluminium} position={[0, 2.12, 0]}>
           <boxGeometry args={[1.48, 0.09, 0.085]} />
         </mesh>
@@ -186,7 +187,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
       </group>
 
       <group ref={rightBladeRef} position={[0.78, 2.45, -0.05]}>
-        <mesh geometry={glassBladeGeo} material={materials.smokedGlass} castShadow />
+        <mesh geometry={glassBladeGeo} material={materials.smokedGlass} />
         <mesh material={materials.anodizedAluminium} position={[0, 2.12, 0]}>
           <boxGeometry args={[1.48, 0.09, 0.085]} />
         </mesh>

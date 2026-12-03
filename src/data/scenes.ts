@@ -92,10 +92,10 @@ export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
   // Scene 02: Low-angle approach toward central monolith
   { progress: 0.16, position: [1.6, 1.15, 7.6], target: [0, 2.0, 0], fov: 40, roll: 0.01 },
   { progress: 0.25, position: [-0.8, 1.75, 4.4], target: [0, 2.0, -1.2], fov: 37, roll: 0 },
-  // Scene 03: Extreme close-up of black aluminium profile cluster at z = -12
-  { progress: 0.31, position: [2.4, 1.5, -9.2], target: [0, 1.4, -12], fov: 34, roll: -0.02 },
-  { progress: 0.38, position: [1.35, 1.42, -10.55], target: [0, 1.4, -12], fov: 30, roll: 0.015 },
-  { progress: 0.43, position: [-1.8, 1.85, -10.4], target: [0, 1.4, -12], fov: 34, roll: 0 },
+  // Scene 03: Macro close-up of black aluminium profile cluster at z = -12
+  { progress: 0.31, position: [2.75, 1.8, -8.65], target: [0, 1.4, -12], fov: 36, roll: -0.02 },
+  { progress: 0.38, position: [1.9, 1.62, -9.55], target: [0, 1.4, -12], fov: 35, roll: 0.015 },
+  { progress: 0.43, position: [-2.15, 2.0, -9.45], target: [0, 1.4, -12], fov: 36, roll: 0 },
   // Scene 04: Glide into glass shower enclosure at [0, 0, -24]
   { progress: 0.48, position: [-4.2, 1.95, -20.5], target: [0, 1.65, -24], fov: 39, roll: 0.01 },
   { progress: 0.55, position: [2.9, 1.7, -20.2], target: [0, 1.65, -24], fov: 38, roll: -0.01 },
@@ -104,9 +104,9 @@ export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
   { progress: 0.66, position: [1.2, 3.6, -27.9], target: [0, 1.55, -24], fov: 38, roll: 0 },
   { progress: 0.71, position: [-3.8, 1.8, -26.2], target: [0, 1.65, -24], fov: 40, roll: -0.015 },
   // Scene 06: Pull back to elevated gallery of 5 applications centered at z = -39
-  { progress: 0.76, position: [0, 4.4, -30.5], target: [0, 1.2, -39], fov: 46, roll: 0 },
-  { progress: 0.83, position: [3.2, 3.2, -31.2], target: [0, 1.2, -39], fov: 45, roll: 0 },
-  { progress: 0.87, position: [-2.4, 2.8, -32.2], target: [0, 1.2, -39], fov: 44, roll: 0 },
+  { progress: 0.76, position: [0, 4.6, -27.2], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
+  { progress: 0.83, position: [1.6, 3.6, -27.6], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
+  { progress: 0.87, position: [-1.4, 3.2, -28.0], target: [0, 1.2, -39.2], fov: 47, roll: 0 },
   // Scene 07: Ascend into dark horizon for TAITON brand emblem & particle convergence at z = -54
   { progress: 0.92, position: [0, 2.2, -46.2], target: [0, 1.6, -54], fov: 42, roll: 0 },
   { progress: 1.0, position: [0, 1.65, -48.0], target: [0, 1.6, -54], fov: 38, roll: 0 },
@@ -129,7 +129,7 @@ export const APPLICATIONS: ApplicationSpec[] = [
       '4-axis micro-leveling carriage adjustment',
       'Tested to 100,000 continuous articulation cycles',
     ],
-    position: [-5.4, 1.15, -38.4],
+    position: [-4.1, 1.15, -38.4],
   },
   {
     id: 'shower-enclosures',
@@ -147,7 +147,7 @@ export const APPLICATIONS: ApplicationSpec[] = [
       '3 mm concealed perimeter silicone gasket groove',
       'Anti-corrosion PVD vapor deposition coating',
     ],
-    position: [-2.7, 1.35, -39.6],
+    position: [-2.05, 1.35, -39.5],
   },
   {
     id: 'office-partitions',
@@ -165,7 +165,7 @@ export const APPLICATIONS: ApplicationSpec[] = [
       'Snap-fit magnetic acoustic perimeter seals',
       'Tool-free telescopic ceiling deflection head',
     ],
-    position: [0, 1.5, -40.2],
+    position: [0, 1.48, -40.2],
   },
   {
     id: 'wardrobe-systems',
@@ -183,7 +183,7 @@ export const APPLICATIONS: ApplicationSpec[] = [
       '2700K diffused channel integrated in vertical stile',
       'Whisper-quiet magnetic latch & dampened close',
     ],
-    position: [2.7, 1.35, -39.6],
+    position: [2.05, 1.35, -39.5],
   },
   {
     id: 'aluminium-profiles',
@@ -201,6 +201,6 @@ export const APPLICATIONS: ApplicationSpec[] = [
       'Precision 45° hydraulic crimp & pin corner joints',
       'Custom die tooling for bespoke facade projects',
     ],
-    position: [5.4, 1.15, -38.4],
+    position: [4.1, 1.15, -38.4],
   },
 ];

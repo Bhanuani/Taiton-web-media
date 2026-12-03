@@ -50,6 +50,7 @@ export function TaitonFinale({
   particleCount,
 }: TaitonFinaleProps) {
   const gltf = loadTaitonGLTF('/models/taiton-emblem.glb');
+  const finaleRootRef = useRef<THREE.Group>(null);
   const emblemRef = useRef<THREE.Group>(null);
   const lightSweepRef = useRef<THREE.PointLight>(null);
 
@@ -118,24 +119,29 @@ export function TaitonFinale({
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
     const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.98);
+    const finaleReveal = THREE.MathUtils.smoothstep(p, 0.85, 0.92);
+
+    if (finaleRootRef.current) {
+      finaleRootRef.current.visible = finaleReveal > 0.01;
+    }
 
     uniforms.uTime.value = state.clock.elapsedTime;
     uniforms.uConverge.value = THREE.MathUtils.damp(uniforms.uConverge.value, converge, 4.5, dt);
 
     if (emblemRef.current) {
       emblemRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.22;
-      const scale = 0.82 + converge * 0.28;
+      const scale = Math.max(0.001, (0.82 + converge * 0.28) * finaleReveal);
       emblemRef.current.scale.setScalar(scale);
     }
 
     if (lightSweepRef.current) {
       lightSweepRef.current.position.x = Math.sin(state.clock.elapsedTime * 0.7) * 3.2;
-      lightSweepRef.current.intensity = 10 + converge * 28;
+      lightSweepRef.current.intensity = (10 + converge * 28) * finaleReveal;
     }
   });
 
   return (
-    <group position={[0, 1.65, -54]}>
+    <group ref={finaleRootRef} position={[0, 1.65, -54]}>
       <pointLight ref={lightSweepRef} position={[2, 1.5, 2.8]} color="#e8cfa8" distance={14} decay={2} />
       <group ref={emblemRef}>
         <primitive object={emblemClone} />

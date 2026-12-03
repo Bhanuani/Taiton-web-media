@@ -50,6 +50,7 @@ export function ShowerEnclosureShowcase({
     }
 
     if (rootRef.current) {
+      rootRef.current.visible = p >= 0.41 && p <= 0.75;
       dragState.current.currentYaw = THREE.MathUtils.damp(
         dragState.current.currentYaw,
         dragState.current.targetYaw,

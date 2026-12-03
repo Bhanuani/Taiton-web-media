@@ -45,6 +45,7 @@ function ApplicationStation({
   const [hovered, setHovered] = useState(false);
   const itemRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const labelButtonRef = useRef<HTMLButtonElement>(null);
 
   const sceneClone = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -70,7 +71,15 @@ function ApplicationStation({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
-    const galleryActive = THREE.MathUtils.smoothstep(p, 0.7, 0.78);
+    const galleryActive =
+      THREE.MathUtils.smoothstep(p, 0.7, 0.76) * (1 - THREE.MathUtils.smoothstep(p, 0.87, 0.92));
+    const labelsVisible = p >= 0.7 && p <= 0.89;
+
+    if (labelButtonRef.current) {
+      labelButtonRef.current.style.opacity = labelsVisible ? (hovered || isSelected ? '1' : '0.84') : '0';
+      labelButtonRef.current.style.visibility = labelsVisible ? 'visible' : 'hidden';
+      labelButtonRef.current.style.pointerEvents = labelsVisible ? 'auto' : 'none';
+    }
 
     if (itemRef.current) {
       const targetScale = (hovered || isSelected ? 1.09 : 1.0) * galleryActive;
@@ -117,23 +126,40 @@ function ApplicationStation({
           <primitive object={sceneClone} />
         </group>
 
-        {/* Minimal floating index label visible during Scene 06 */}
+        {/* Interactive floating index label visible during Scene 06 */}
         <Html
           position={[0, 2.15, 0]}
           center
           distanceFactor={10}
-          style={{
-            pointerEvents: 'none',
-            transition: 'opacity 250ms ease',
-            opacity: hovered || isSelected ? 1 : 0.72,
-          }}
+          style={{ pointerEvents: 'none' }}
         >
-          <div className="whitespace-nowrap rounded-sm border border-white/15 bg-[#050608]/85 px-2.5 py-1 text-center backdrop-blur-md">
+          <button
+            ref={labelButtonRef}
+            type="button"
+            aria-label={`Inspect ${app.code} ${app.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              soundEngine.playSelectCue();
+              onSelect(app);
+            }}
+            onMouseEnter={() => {
+              setHovered(true);
+              soundEngine.playHoverCue();
+            }}
+            onMouseLeave={() => setHovered(false)}
+            style={{
+              opacity: 0,
+              visibility: 'hidden',
+              pointerEvents: 'none',
+              transition: 'opacity 250ms ease, border-color 200ms ease',
+            }}
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-white/20 bg-[#050608]/90 px-2.5 py-1 text-center backdrop-blur-md hover:border-[#c8a97e]"
+          >
             <div className="font-mono text-[9px] tracking-[0.22em] text-[#c8a97e]">{app.code}</div>
             <div className="font-sans text-[11px] font-medium tracking-[0.08em] text-white">
               {app.name}
             </div>
-          </div>
+          </button>
         </Html>
       </group>
     </group>
@@ -150,8 +176,17 @@ export function ApplicationsGallery({
   onSelectApp,
   isMobile,
 }: ApplicationsGalleryProps) {
+  const galleryRootRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const p = scrollProgressRef.current;
+    if (galleryRootRef.current) {
+      galleryRootRef.current.visible = p >= 0.69 && p <= 0.91;
+    }
+  });
+
   return (
-    <group>
+    <group ref={galleryRootRef}>
       {APPLICATIONS.map((app) => (
         <ApplicationStation
           key={app.id}

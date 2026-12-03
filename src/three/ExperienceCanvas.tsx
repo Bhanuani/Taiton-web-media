@@ -72,7 +72,7 @@ export function ExperienceCanvas({
   return (
     <div className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#050608]">
       <Canvas
-        shadows={!deviceTier.isMobile}
+        shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
         camera={{ position: [0, 2.8, 14.5], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
         gl={{

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { APPLICATIONS } from '../data/scenes';
@@ -21,6 +21,17 @@ export function SpecDrawer({
 }: SpecDrawerProps) {
   const [submitted, setSubmitted] = useState(false);
   const isOpen = drawerSection !== null || selectedApp !== null;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   return (
     <AnimatePresence>

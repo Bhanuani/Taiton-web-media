@@ -92,7 +92,8 @@ export function CameraRig({ scrollProgressRef, deviceTier, inspectedOffset }: Ca
     }
 
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = deviceTier.isMobile ? kf.fov + 8 : kf.fov;
+      const aspectBoost = camera.aspect < 1.45 ? Math.min(18, (1.45 - camera.aspect) * 20) : 0;
+      const targetFov = Math.min(68, kf.fov + (deviceTier.isMobile ? 6 : 0) + aspectBoost);
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 5, clampedDelta);
         camera.updateProjectionMatrix();

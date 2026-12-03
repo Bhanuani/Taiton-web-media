@@ -30,8 +30,12 @@ export function bindTaitonPbrMaterials(
 
     if (matName.includes('SmokedGlass')) {
       obj.material = materials.smokedGlass;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
     } else if (matName.includes('ClearGlass') || matName.includes('Glass')) {
       obj.material = materials.clearGlass;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
     } else if (matName.includes('BrushedSteel') || matName.includes('Steel')) {
       obj.material = materials.brushedSteel;
     } else if (matName.includes('Titanium')) {
