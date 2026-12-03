@@ -23,9 +23,9 @@ const FINALE_VERT = /* glsl */ `
     mixed.y += cos(uTime * 0.7 + position.x * 2.0) * (1.0 - uConverge) * 0.35;
 
     vec4 mvPos = modelViewMatrix * vec4(mixed, 1.0);
-    gl_PointSize = (2.4 + uConverge * 1.4) * (135.0 / -mvPos.z);
+    gl_PointSize = (1.35 + uConverge * 0.75) * (42.0 / max(-mvPos.z, 2.0));
     gl_Position = projectionMatrix * mvPos;
-    vLum = 0.35 + uConverge * 0.65;
+    vLum = 0.25 + uConverge * 0.55;
   }
 `;
 
@@ -33,9 +33,9 @@ const FINALE_FRAG = /* glsl */ `
   varying float vLum;
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
-    float alpha = smoothstep(0.5, 0.05, d) * vLum;
-    vec3 col = mix(vec3(0.839, 0.757, 0.627), vec3(0.333, 0.663, 0.910), 0.38);
-    gl_FragColor = vec4(col, alpha * 0.78);
+    float alpha = smoothstep(0.5, 0.08, d) * vLum;
+    vec3 col = mix(vec3(0.839, 0.757, 0.627), vec3(0.333, 0.663, 0.910), 0.35);
+    gl_FragColor = vec4(col, alpha * 0.55);
   }
 `;
 
@@ -81,14 +81,14 @@ export function TaitonFinale({
 
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.2;
-      const radius = 2.0 + rand() * 1.45;
+      const radius = 2.25 + rand() * 1.25;
       targetPos[i * 3] = Math.cos(angle) * radius;
       targetPos[i * 3 + 1] = Math.sin(angle) * radius;
-      targetPos[i * 3 + 2] = (rand() - 0.5) * 0.45;
+      targetPos[i * 3 + 2] = -0.35 + (rand() - 0.5) * 0.4;
 
       scatterPos[i * 3] = (rand() - 0.5) * 14.0;
       scatterPos[i * 3 + 1] = (rand() - 0.5) * 8.5;
-      scatterPos[i * 3 + 2] = (rand() - 0.5) * 8.0;
+      scatterPos[i * 3 + 2] = -1.5 - rand() * 5.0;
     }
 
     const geo = new THREE.BufferGeometry();
@@ -141,7 +141,7 @@ export function TaitonFinale({
   });
 
   return (
-    <group ref={finaleRootRef} position={[0, 1.65, -54]}>
+    <group ref={finaleRootRef} position={[0, 2.2, -54]}>
       <pointLight ref={lightSweepRef} position={[2, 1.5, 2.8]} color="#D6C1A0" distance={14} decay={2} />
       <group ref={emblemRef}>
         <primitive object={emblemClone} />

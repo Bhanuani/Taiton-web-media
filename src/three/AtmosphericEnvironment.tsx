@@ -166,7 +166,8 @@ export function AtmosphericEnvironment({
       );
       keyLightRef.current.target.position.set(0, 1.4, zFocus);
       keyLightRef.current.target.updateMatrixWorld();
-      keyLightRef.current.intensity = 148 + Math.sin(p * Math.PI * 3) * 28;
+      const finaleDim = 1 - THREE.MathUtils.smoothstep(p, 0.85, 0.95) * 0.52;
+      keyLightRef.current.intensity = (148 + Math.sin(p * Math.PI * 3) * 28) * finaleDim;
     }
 
     if (rimLightRef.current) {
@@ -247,12 +248,12 @@ export function AtmosphericEnvironment({
         <meshStandardMaterial
           ref={floorMatRef}
           color="#ECEFF2"
-          metalness={0.14}
-          roughness={0.62}
+          metalness={0.04}
+          roughness={0.86}
           roughnessMap={textures.floorRoughness}
           aoMap={textures.floorAo}
           aoMapIntensity={0.42}
-          envMapIntensity={0.58}
+          envMapIntensity={0.22}
         />
       </mesh>
 

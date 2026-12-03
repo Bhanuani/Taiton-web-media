@@ -71,7 +71,7 @@ export function HudOverlay({
             setMobileMenuOpen(false);
             onJumpToScene(0);
           }}
-          className="group flex shrink-0 items-center gap-3 rounded-sm border border-[#B8BEC4]/40 bg-[#FFFFFF]/82 px-3 py-1.5 text-left shadow-[0_4px_16px_-6px_rgba(16,47,74,0.12)] backdrop-blur-md transition-all duration-[250ms] hover:border-[#55A9E8]/60 focus:outline-none"
+          className="group flex shrink-0 items-center gap-3 rounded-sm border border-[#B8BEC4]/55 bg-[#FFFFFF]/94 px-3 py-1.5 text-left shadow-[0_4px_16px_-6px_rgba(16,47,74,0.14)] backdrop-blur-md transition-all duration-[250ms] hover:border-[#55A9E8]/70 focus:outline-none"
           aria-label="TAITON Home"
         >
           <svg
@@ -101,7 +101,7 @@ export function HudOverlay({
 
         {/* Desktop navigation */}
         <nav
-          className="hidden items-center gap-2 rounded-sm border border-[#B8BEC4]/40 bg-[#FFFFFF]/82 px-3 py-1 shadow-[0_4px_16px_-6px_rgba(16,47,74,0.12)] backdrop-blur-md sm:flex"
+          className="hidden items-center gap-2 rounded-sm border border-[#B8BEC4]/55 bg-[#FFFFFF]/94 px-3 py-1 shadow-[0_4px_16px_-6px_rgba(16,47,74,0.14)] backdrop-blur-md sm:flex"
           aria-label="Primary navigation"
         >
           {NAV_ITEMS.map(([label, key]) => (
@@ -262,7 +262,7 @@ export function HudOverlay({
       {/* Bottom Telemetry Bar: Section Indicator, Scroll Progress, Sound ON/OFF */}
       <footer className="pointer-events-auto relative z-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         {/* Left: Active Scene Indicator */}
-        <div className="flex w-fit items-center gap-3 rounded-sm border border-[#B8BEC4]/45 bg-[#FFFFFF]/84 px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.24em] shadow-[0_4px_14px_-6px_rgba(16,47,74,0.12)] backdrop-blur-md">
+        <div className="flex w-fit items-center gap-3 rounded-sm border border-[#B8BEC4]/55 bg-[#FFFFFF]/94 px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.24em] shadow-[0_4px_14px_-6px_rgba(16,47,74,0.14)] backdrop-blur-md">
           <span className="text-[#174C78]">{activeScene.code}</span>
           <span className="text-[#B8BEC4]">/</span>
           <span className="text-[#5E6770]">07</span>
@@ -271,7 +271,7 @@ export function HudOverlay({
         </div>
 
         {/* Center: Hero Scroll Cue OR Interactive 7-Node Progress Rail */}
-        <div className="flex flex-col items-center gap-2 rounded-sm border border-[#B8BEC4]/35 bg-[#FFFFFF]/78 px-4 py-1.5 shadow-[0_4px_14px_-6px_rgba(16,47,74,0.1)] backdrop-blur-md">
+        <div className="flex flex-col items-center gap-2 rounded-sm border border-[#B8BEC4]/50 bg-[#FFFFFF]/92 px-4 py-1.5 shadow-[0_4px_14px_-6px_rgba(16,47,74,0.12)] backdrop-blur-md">
           {isHero && (
             <div className="flex animate-pulse items-center gap-2 font-mono text-[10px] font-medium tracking-[0.3em] text-[#174C78]">
               <ArrowDown className="h-3 w-3 text-[#55A9E8]" />
