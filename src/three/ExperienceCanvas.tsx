@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useProgress } from '@react-three/drei';
 import * as THREE from 'three';
@@ -31,6 +31,8 @@ interface ExperienceCanvasProps {
   onLoadProgress: (progress: number, ready: boolean) => void;
   onContextLost: () => void;
   paused?: boolean;
+  showroomReturnKey: number;
+  onCrossedDoorway: () => void;
 }
 
 function AssetProgressBridge({
@@ -56,8 +58,11 @@ export function ExperienceCanvas({
   onLoadProgress,
   onContextLost,
   paused = false,
+  showroomReturnKey,
+  onCrossedDoorway,
 }: ExperienceCanvasProps) {
   const [inspectedOffset] = useState({ yaw: 0, pitch: 0, active: false });
+  const isDraggingDoorRef = useRef(false);
 
   const materials = useMemo(
     () => createTaitonMaterials(deviceTier.enableTransmission),
@@ -80,6 +85,7 @@ export function ExperienceCanvas({
     >
       <Canvas
         frameloop={paused ? 'never' : 'always'}
+        style={{ touchAction: 'pan-y' }}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
         camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
@@ -103,6 +109,9 @@ export function ExperienceCanvas({
           scrollProgressRef={scrollProgressRef}
           deviceTier={deviceTier}
           inspectedOffset={inspectedOffset}
+          isDraggingDoorRef={isDraggingDoorRef}
+          showroomReturnKey={showroomReturnKey}
+          onCrossedDoorway={onCrossedDoorway}
         />
 
         {/* Stage 2 Hero 3D Architectural Glass Partition */}
@@ -134,6 +143,7 @@ export function ExperienceCanvas({
             materials={materials}
             scrollProgressRef={scrollProgressRef}
             particleCount={deviceTier.particleCount}
+            isDraggingDoorRef={isDraggingDoorRef}
           />
         </Suspense>
       </Canvas>

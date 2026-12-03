@@ -52,6 +52,7 @@ export function App() {
   const [drawerSection, setDrawerSection] = useState<DrawerSection>(null);
   const [selectedApp, setSelectedApp] = useState<ApplicationSpec | null>(null);
   const [viewMode, setViewMode] = useState<'showroom' | 'homepage'>('showroom');
+  const [showroomReturnKey, setShowroomReturnKey] = useState(0);
 
   const scrollProgressRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -87,7 +88,7 @@ export function App() {
     }
 
     gsap.killTweensOf(flashEl);
-    const camState = { progress: scrollProgressRef.current };
+    gsap.set(flashEl, { opacity: 0, scale: 0.45 });
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -95,25 +96,13 @@ export function App() {
       },
     });
 
-    // 1. Push camera smoothly through doorway & expand cinematic light flash across full screen
-    tl.to(camState, {
-      progress: 1.0,
-      duration: 0.42,
+    // 1. Camera is already past the doorway on the other side: expand cinematic flash across entire screen
+    tl.to(flashEl, {
+      opacity: 1,
+      scale: 1.15,
+      duration: 0.46,
       ease: 'power2.in',
-      onUpdate: () => {
-        scrollProgressRef.current = camState.progress;
-      },
     })
-      .to(
-        flashEl,
-        {
-          opacity: 1,
-          scale: 1.12,
-          duration: 0.42,
-          ease: 'power2.in',
-        },
-        0
-      )
       // 2. At peak pure-white flash, swap environment to TAITON Homepage & reset scroll underneath
       .add(() => {
         setViewMode('homepage');
@@ -136,6 +125,7 @@ export function App() {
     const finishReturn = () => {
       scrollProgressRef.current = targetProgress;
       setScrollProgress(targetProgress);
+      setShowroomReturnKey((k) => k + 1);
       setViewMode('showroom');
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -200,16 +190,13 @@ export function App() {
             if (isTransitioningRef.current) return;
             scrollProgressRef.current = self.progress;
             setScrollProgress(self.progress);
-            if (self.progress >= 0.978) {
-              triggerDoorwayFlashTransition();
-            }
           },
         },
       });
     });
 
     return () => ctx.revert();
-  }, [webglSupported, viewMode, triggerDoorwayFlashTransition]);
+  }, [webglSupported, viewMode]);
 
   // Update spatial soundscape subtly as scene transitions occur
   useEffect(() => {
@@ -252,11 +239,6 @@ export function App() {
     return <WebGLFallback />;
   }
 
-  const preFlashIntensity =
-    viewMode === 'showroom'
-      ? Math.max(0, Math.min(0.62, ((scrollProgress - 0.942) / (0.978 - 0.942)) * 0.62))
-      : 0;
-
   return (
     <div className={viewMode === 'homepage' ? 'relative bg-[#030303] text-[#F4F1EB]' : 'relative bg-[#15191E] text-[#F4F1EB]'}>
       <Preloader progress={loadProgress} visible={preloaderVisible} />
@@ -272,6 +254,8 @@ export function App() {
         onLoadProgress={handleLoadProgress}
         onContextLost={() => setWebglSupported(false)}
         paused={viewMode === 'homepage'}
+        showroomReturnKey={showroomReturnKey}
+        onCrossedDoorway={triggerDoorwayFlashTransition}
       />
 
       {viewMode === 'showroom' && (
@@ -317,7 +301,7 @@ export function App() {
         <TaitonHomepage onReturnToShowroom={handleReturnToShowroom} />
       )}
 
-      <CinematicFlashOverlay ref={flashOverlayRef} preFlashIntensity={preFlashIntensity} />
+      <CinematicFlashOverlay ref={flashOverlayRef} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { loadTaitonGLTF } from './gltfLoaderConfig';
 import type { TaitonMaterialSet } from './materials';
@@ -8,6 +9,7 @@ interface TaitonFinaleProps {
   materials: TaitonMaterialSet;
   scrollProgressRef: React.MutableRefObject<number>;
   particleCount: number;
+  isDraggingDoorRef: React.MutableRefObject<boolean>;
 }
 
 const FINALE_VERT = /* glsl */ `
@@ -385,17 +387,57 @@ function createCutoutDoorSlab(
   return geo;
 }
 
-interface StationaryDoorStationProps {
+interface InteractiveDoorStationProps {
   spec: DoorSpec;
+  index: number;
+  rotationRef: React.MutableRefObject<{ yaw: number }>;
+  onStartDrag: (index: number, clientX: number, pointerId: number) => void;
+  onDoubleClickDoor: (index: number) => void;
+  onResetSingleDoor: (index: number) => void;
+  isDirty: boolean;
+  showUiCues: boolean;
   children: React.ReactNode;
   shadowTex: THREE.Texture;
 }
 
-function StationaryDoorStation({
+function InteractiveDoorStation({
   spec,
+  index,
+  rotationRef,
+  onStartDrag,
+  onDoubleClickDoor,
+  onResetSingleDoor,
+  isDirty,
+  showUiCues,
   children,
   shadowTex,
-}: StationaryDoorStationProps) {
+}: InteractiveDoorStationProps) {
+  const pivotRef = useRef<THREE.Group>(null);
+  const currentYaw = useRef(spec.baseYaw);
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    if (!hovered) return;
+    document.body.style.cursor = 'grab';
+    return () => {
+      document.body.style.cursor = 'auto';
+    };
+  }, [hovered]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    currentYaw.current = THREE.MathUtils.damp(
+      currentYaw.current,
+      rotationRef.current.yaw,
+      16,
+      dt
+    );
+
+    if (pivotRef.current) {
+      pivotRef.current.rotation.y = currentYaw.current;
+    }
+  });
+
   const pivotY = spec.height / 2 + 0.03;
 
   return (
@@ -406,22 +448,68 @@ function StationaryDoorStation({
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.85} />
       </mesh>
 
-      <group position={[0, pivotY, 0]} rotation={[0, spec.baseYaw, 0]}>
+      <group
+        ref={pivotRef}
+        position={[0, pivotY, 0]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          setHovered(false);
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onStartDrag(index, e.clientX, e.pointerId);
+        }}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          onDoubleClickDoor(index);
+        }}
+      >
+        {/* Invisible zero-draw raycast volume so cutouts/edge angles click cleanly */}
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[spec.width, spec.height, spec.frameDepth + 0.04]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
         {children}
       </group>
+
+      {showUiCues && isDirty && (
+        <Html position={[0, -0.14, 0.35]} center style={{ pointerEvents: 'auto' }}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onResetSingleDoor(index);
+            }}
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#C6A46A]/60 bg-[#15191E]/90 px-2.5 py-1 font-mono text-[9px] tracking-[0.2em] text-[#C6A46A] shadow-lg backdrop-blur-md transition-colors hover:border-[#F4F1EB] hover:text-[#F4F1EB]"
+          >
+            ↺ RESET
+          </button>
+        </Html>
+      )}
     </group>
   );
 }
 
+const FINALE_ROOT_Z = -54.1;
+const CENTER_DOOR_WORLD_Z = FINALE_ROOT_Z + DOORS[2].position[2]; // -53.94
+const DOOR_OPEN_START_DIST = 3.4;
+const DOOR_OPEN_FULL_DIST = 1.2;
+
 /**
  * Scene 07 Architectural 5-Door Gallery:
- * Displays all 5 real 3D door models; the outer 4 doors remain closed and stationary,
- * while only the center door pivots smoothly open on its real right-side hinge axis
- * revealing the glowing architectural threshold as the camera enters.
+ * - All 5 doors support independent horizontal click-and-drag rotation & double-click reset.
+ * - All 5 doors remain closed initially as camera approaches.
+ * - Only when camera enters close range (<= 3.4m) does the center door swing open on its right hinge.
+ * - Behind the center door is a dark architectural corridor (no flash in front of the door).
  */
 export function TaitonFinale({
   scrollProgressRef,
   particleCount,
+  isDraggingDoorRef,
 }: TaitonFinaleProps) {
   // Prewarm lightweight GLB progress signal so AssetProgressBridge completes cleanly
   loadTaitonGLTF('/models/taiton-emblem.glb');
@@ -431,8 +519,87 @@ export function TaitonFinale({
   const centerHingeRef = useRef<THREE.Group>(null);
   const portalLightRef = useRef<THREE.PointLight>(null);
   const thresholdGroupRef = useRef<THREE.Group>(null);
-  const beamMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const currentOpenAngle = useRef(0);
+
+  const [sceneUiActive, setSceneUiActive] = useState(false);
+  const [dirtyMask, setDirtyMask] = useState<boolean[]>([false, false, false, false, false]);
+
+  const rotationRefs = [
+    useRef({ yaw: DOORS[0].baseYaw }),
+    useRef({ yaw: DOORS[1].baseYaw }),
+    useRef({ yaw: DOORS[2].baseYaw }),
+    useRef({ yaw: DOORS[3].baseYaw }),
+    useRef({ yaw: DOORS[4].baseYaw }),
+  ];
+
+  const activeDragRef = useRef<{
+    doorIdx: number;
+    lastX: number;
+    pointerId: number;
+  } | null>(null);
+
+  const syncDirtyMask = useCallback(() => {
+    setDirtyMask(
+      DOORS.map((d, i) => Math.abs(rotationRefs[i].current.yaw - d.baseYaw) > 0.03)
+    );
+  }, []);
+
+  const resetDoor = useCallback(
+    (index: number) => {
+      rotationRefs[index].current.yaw = DOORS[index].baseYaw;
+      syncDirtyMask();
+    },
+    [syncDirtyMask]
+  );
+
+  const resetAllDoors = useCallback(() => {
+    DOORS.forEach((d, i) => {
+      rotationRefs[i].current.yaw = d.baseYaw;
+    });
+    setDirtyMask([false, false, false, false, false]);
+  }, []);
+
+  const startDrag = useCallback(
+    (doorIdx: number, clientX: number, pointerId: number) => {
+      activeDragRef.current = { doorIdx, lastX: clientX, pointerId };
+      isDraggingDoorRef.current = true;
+      document.body.style.cursor = 'grabbing';
+      document.body.style.userSelect = 'none';
+    },
+    [isDraggingDoorRef]
+  );
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const drag = activeDragRef.current;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const dx = e.clientX - drag.lastX;
+      drag.lastX = e.clientX;
+      rotationRefs[drag.doorIdx].current.yaw += dx * 0.013;
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const drag = activeDragRef.current;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      activeDragRef.current = null;
+      isDraggingDoorRef.current = false;
+      document.body.style.cursor = 'auto';
+      document.body.style.userSelect = '';
+      syncDirtyMask();
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      isDraggingDoorRef.current = false;
+      document.body.style.cursor = 'auto';
+      document.body.style.userSelect = '';
+    };
+  }, [isDraggingDoorRef, syncDirtyMask]);
 
   const portalUniforms = useMemo(
     () => ({
@@ -677,18 +844,35 @@ export function TaitonFinale({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
-    const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.94);
+    const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.93);
     const reveal = THREE.MathUtils.smoothstep(p, 0.84, 0.89);
 
-    // Only the middle door opens smoothly on its right hinge once user reaches Scene 07
-    const doorOpenT = THREE.MathUtils.smoothstep(p, 0.895, 0.955);
-    const portalT = THREE.MathUtils.smoothstep(p, 0.895, 0.985);
-    const targetOpenAngle = -1.66 * doorOpenT;
+    // Distance from camera to center doorway plane (-53.94); positive = in front of door
+    const signedDist = state.camera.position.z - CENTER_DOOR_WORLD_Z;
+    const showCues = p >= 0.88 && signedDist > DOOR_OPEN_START_DIST + 0.3;
+    if (showCues !== sceneUiActive) {
+      setSceneUiActive(showCues);
+    }
+
+    // Center red/teak door remains closed while camera is far away (> 3.4m),
+    // and opens smoothly on its hinge only once camera enters close range (3.4m -> 1.2m)
+    const doorOpenT = 1 - THREE.MathUtils.smoothstep(signedDist, DOOR_OPEN_FULL_DIST, DOOR_OPEN_START_DIST);
+    const targetOpenAngle = -1.68 * doorOpenT;
+
+    // If user previously rotated Door 2, gently square its frame to face entry once approaching close range
+    if (doorOpenT > 0.01 && Math.abs(rotationRefs[2].current.yaw - DOORS[2].baseYaw) > 0.001) {
+      rotationRefs[2].current.yaw = THREE.MathUtils.damp(
+        rotationRefs[2].current.yaw,
+        DOORS[2].baseYaw,
+        6.5,
+        dt
+      );
+    }
 
     currentOpenAngle.current = THREE.MathUtils.damp(
       currentOpenAngle.current,
       targetOpenAngle,
-      6.2,
+      6.5,
       dt
     );
 
@@ -710,25 +894,23 @@ export function TaitonFinale({
       collectionRef.current.scale.setScalar(curScale);
     }
 
+    // Subtle interior corridor illumination only (zero bright flash in front of the door)
+    const interiorDepthT = 1 - THREE.MathUtils.smoothstep(signedDist, -0.6, 1.8);
     if (portalLightRef.current) {
-      const lightPower = doorOpenT * 38 + portalT * 26;
+      const lightPower = doorOpenT * 14 + interiorDepthT * 18;
       portalLightRef.current.intensity = THREE.MathUtils.damp(
         portalLightRef.current.intensity,
         lightPower,
-        6.5,
+        6.0,
         dt
       );
-    }
-
-    if (beamMatRef.current) {
-      beamMatRef.current.opacity = Math.min(0.75, doorOpenT * 0.28 + portalT * 0.45);
     }
 
     portalUniforms.uTime.value = state.clock.elapsedTime;
     portalUniforms.uPower.value = THREE.MathUtils.damp(
       portalUniforms.uPower.value,
-      doorOpenT * 0.65 + portalT * 0.95,
-      6.5,
+      doorOpenT * 0.25 + interiorDepthT * 0.55,
+      6.0,
       dt
     );
 
@@ -736,6 +918,7 @@ export function TaitonFinale({
     uniforms.uConverge.value = THREE.MathUtils.damp(uniforms.uConverge.value, converge, 4.5, dt);
   });
 
+  const anyDirty = dirtyMask.some(Boolean);
   const m = assets.mats;
   const centerDoor = DOORS[2];
   const centerPivotY = centerDoor.height / 2 + 0.03;
@@ -751,10 +934,17 @@ export function TaitonFinale({
 
       <group ref={collectionRef}>
         {/* =================================================================
-            DOOR 1 (FAR LEFT): Ash-Taupe Timber + Through Square Glass + White Louvers (Stationary)
+            DOOR 1 (FAR LEFT): Ash-Taupe Timber + Through Square Glass + White Louvers
            ================================================================= */}
-        <StationaryDoorStation
+        <InteractiveDoorStation
           spec={DOORS[0]}
+          index={0}
+          rotationRef={rotationRefs[0]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[0]}
+          showUiCues={sceneUiActive}
           shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
@@ -816,13 +1006,20 @@ export function TaitonFinale({
             slabDepth={DOORS[0].slabDepth}
             mat={m.hardwareBlackMat}
           />
-        </StationaryDoorStation>
+        </InteractiveDoorStation>
 
         {/* =================================================================
-            DOOR 2 (INNER LEFT): Satin Pure White with Double Vertical Black Inlays (Stationary)
+            DOOR 2 (INNER LEFT): Satin Pure White with Double Vertical Black Inlays
            ================================================================= */}
-        <StationaryDoorStation
+        <InteractiveDoorStation
           spec={DOORS[1]}
+          index={1}
+          rotationRef={rotationRefs[1]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[1]}
+          showUiCues={sceneUiActive}
           shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
@@ -864,20 +1061,54 @@ export function TaitonFinale({
             slabDepth={DOORS[1].slabDepth}
             mat={m.hardwareBlackMat}
           />
-        </StationaryDoorStation>
+        </InteractiveDoorStation>
 
         {/* =================================================================
-            DOOR 3 (CENTER HERO): Opens realistically on its right hinge pivot + glowing portal threshold
+            DOOR 3 (CENTER HERO): Individual drag rotation + close-range realistic right-hinge opening
            ================================================================= */}
-        <group position={centerDoor.position}>
-          {/* Soft grounded floor contact shadow directly beneath center door */}
-          <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[centerDoor.width + 0.65, 0.92]} />
-            <meshBasicMaterial map={assets.tex.shadowTex} transparent depthWrite={false} opacity={0.85} />
-          </mesh>
+        <group>
+          {/* Deep dark architectural corridor behind Door 2 (2.8m deep) revealed only when Door 2 opens */}
+          <group position={[centerDoor.position[0], centerPivotY, centerDoor.position[2]]}>
+            <group ref={thresholdGroupRef} visible={false}>
+              <pointLight
+                ref={portalLightRef}
+                position={[0, 0.35, -1.25]}
+                color="#FFEAD0"
+                intensity={0}
+                distance={9}
+                decay={2}
+              />
+              {/* Matte dark corridor side, top, and floor walls enclosing the interior space */}
+              <mesh position={[-0.495, 0, -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.02, centerDoor.height - 0.06, 2.75]} />
+              </mesh>
+              <mesh position={[0.495, 0, -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.02, centerDoor.height - 0.06, 2.75]} />
+              </mesh>
+              <mesh position={[0, centerDoor.height / 2 - 0.04, -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.99, 0.02, 2.75]} />
+              </mesh>
+              <mesh position={[0, -(centerDoor.height / 2 - 0.02), -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.99, 0.02, 2.75]} />
+              </mesh>
+              {/* Subtle warm interior backdrop at far end (-2.75m), never flashing in front of door */}
+              <mesh position={[0, 0, -2.75]} material={portalMat}>
+                <planeGeometry args={[0.98, centerDoor.height - 0.08]} />
+              </mesh>
+            </group>
+          </group>
 
-          {/* Stationary architectural outer doorframe & hinge barrels */}
-          <group position={[0, centerPivotY, 0]}>
+          <InteractiveDoorStation
+            spec={DOORS[2]}
+            index={2}
+            rotationRef={rotationRefs[2]}
+            onStartDrag={startDrag}
+            onDoubleClickDoor={resetDoor}
+            onResetSingleDoor={resetDoor}
+            isDirty={dirtyMask[2]}
+            showUiCues={sceneUiActive}
+            shadowTex={assets.tex.shadowTex}
+          >
             <ArchitecturalDoorFrame
               w={centerDoor.width}
               h={centerDoor.height}
@@ -887,87 +1118,56 @@ export function TaitonFinale({
               hingeMat={m.hingeSteelMat}
             />
 
-            {/* Recessed glowing threshold chamber hidden behind closed slab, revealed as door opens */}
-            <group ref={thresholdGroupRef} visible={false}>
-              <pointLight
-                ref={portalLightRef}
-                position={[0, 0, -0.58]}
-                color="#FFF1D6"
-                intensity={0}
-                distance={9}
-                decay={2}
-              />
-              {/* Matte dark side/top/floor walls enclosing the interior threshold */}
-              <mesh position={[-0.495, 0, -0.71]} material={m.hardwareBlackMat}>
-                <boxGeometry args={[0.02, centerDoor.height - 0.06, 1.32]} />
-              </mesh>
-              <mesh position={[0.495, 0, -0.71]} material={m.hardwareBlackMat}>
-                <boxGeometry args={[0.02, centerDoor.height - 0.06, 1.32]} />
-              </mesh>
-              <mesh position={[0, centerDoor.height / 2 - 0.04, -0.71]} material={m.hardwareBlackMat}>
-                <boxGeometry args={[0.99, 0.02, 1.32]} />
-              </mesh>
-              {/* Radiant GLSL light portal plane at back of doorway threshold */}
-              <mesh position={[0, 0, -1.32]} material={portalMat}>
-                <planeGeometry args={[0.98, centerDoor.height - 0.08]} />
-              </mesh>
-              {/* Soft additive luminous mist inside the open doorway */}
-              <mesh position={[0, 0, -0.45]}>
-                <planeGeometry args={[0.94, centerDoor.height - 0.1]} />
-                <meshBasicMaterial
-                  ref={beamMatRef}
-                  color="#FFF6E5"
-                  transparent
-                  opacity={0}
-                  depthWrite={false}
-                  blending={THREE.AdditiveBlending}
+            {/* True right-side hinge pivot: slab + horizontal bars + double-sided lockset swing together */}
+            <group ref={centerHingeRef} position={[centerHingeX, 0, 0]}>
+              <group position={[-centerHingeX, 0, 0]}>
+                <mesh
+                  position={[0, -centerDoor.frameWidth / 2, 0]}
+                  material={m.teakMat}
+                  castShadow
+                  receiveShadow
+                >
+                  <boxGeometry
+                    args={[
+                      centerDoor.width - centerDoor.frameWidth * 1.65,
+                      centerDoor.height - centerDoor.frameWidth,
+                      centerDoor.slabDepth,
+                    ]}
+                  />
+                </mesh>
+                {/* Three crisp horizontal dark inlay bars on BOTH front and back */}
+                {[1, -1].map((side) => (
+                  <group key={side} position={[0.145, -0.1, side * (centerDoor.slabDepth / 2 + 0.001)]}>
+                    {[0.054, 0, -0.054].map((gy) => (
+                      <mesh key={gy} position={[0, gy, 0]} material={m.hardwareBlackMat}>
+                        <boxGeometry args={[0.68, 0.016, 0.005]} />
+                      </mesh>
+                    ))}
+                  </group>
+                ))}
+                <DoubleSidedLeverLockset
+                  x={-0.375}
+                  y={-0.09}
+                  slabDepth={centerDoor.slabDepth}
+                  mat={m.hardwareBlackMat}
                 />
-              </mesh>
+              </group>
             </group>
-          </group>
-
-          {/* True right-side hinge pivot: slab + horizontal bars + double-sided lockset swing together */}
-          <group ref={centerHingeRef} position={[centerHingeX, centerPivotY, 0]}>
-            <group position={[-centerHingeX, 0, 0]}>
-              <mesh
-                position={[0, -centerDoor.frameWidth / 2, 0]}
-                material={m.teakMat}
-                castShadow
-                receiveShadow
-              >
-                <boxGeometry
-                  args={[
-                    centerDoor.width - centerDoor.frameWidth * 1.65,
-                    centerDoor.height - centerDoor.frameWidth,
-                    centerDoor.slabDepth,
-                  ]}
-                />
-              </mesh>
-              {/* Three crisp horizontal dark inlay bars on BOTH front and back */}
-              {[1, -1].map((side) => (
-                <group key={side} position={[0.145, -0.1, side * (centerDoor.slabDepth / 2 + 0.001)]}>
-                  {[0.054, 0, -0.054].map((gy) => (
-                    <mesh key={gy} position={[0, gy, 0]} material={m.hardwareBlackMat}>
-                      <boxGeometry args={[0.68, 0.016, 0.005]} />
-                    </mesh>
-                  ))}
-                </group>
-              ))}
-              <DoubleSidedLeverLockset
-                x={-0.375}
-                y={-0.09}
-                slabDepth={centerDoor.slabDepth}
-                mat={m.hardwareBlackMat}
-              />
-            </group>
-          </group>
+          </InteractiveDoorStation>
         </group>
 
         {/* =================================================================
-            DOOR 4 (INNER RIGHT): Warm Beige with Asymmetric Black Cross Grooves (Stationary)
+            DOOR 4 (INNER RIGHT): Warm Beige with Asymmetric Black Cross Grooves
            ================================================================= */}
-        <StationaryDoorStation
+        <InteractiveDoorStation
           spec={DOORS[3]}
+          index={3}
+          rotationRef={rotationRefs[3]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[3]}
+          showUiCues={sceneUiActive}
           shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
@@ -1009,13 +1209,20 @@ export function TaitonFinale({
             slabDepth={DOORS[3].slabDepth}
             mat={m.hardwareBlackMat}
           />
-        </StationaryDoorStation>
+        </InteractiveDoorStation>
 
         {/* =================================================================
-            DOOR 5 (FAR RIGHT): Matte Charcoal-Black with Through Vertical Glass Slot (Stationary)
+            DOOR 5 (FAR RIGHT): Matte Charcoal-Black with Through Vertical Glass Slot
            ================================================================= */}
-        <StationaryDoorStation
+        <InteractiveDoorStation
           spec={DOORS[4]}
+          index={4}
+          rotationRef={rotationRefs[4]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[4]}
+          showUiCues={sceneUiActive}
           shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
@@ -1057,8 +1264,27 @@ export function TaitonFinale({
             slabDepth={DOORS[4].slabDepth}
             mat={m.hardwareBlackMat}
           />
-        </StationaryDoorStation>
+        </InteractiveDoorStation>
       </group>
+
+      {sceneUiActive && (
+        <Html position={[0, -0.36, 0.4]} center style={{ pointerEvents: 'auto' }}>
+          <div className="flex items-center gap-3 whitespace-nowrap rounded-sm border border-[#AEB8C2]/25 bg-[#15191E]/85 px-3.5 py-1.5 backdrop-blur-md">
+            <span className="font-mono text-[9px] tracking-[0.22em] text-[#AEB6BF]">
+              DRAG ANY DOOR TO ROTATE · DOUBLE-CLICK TO RESET
+            </span>
+            {anyDirty && (
+              <button
+                type="button"
+                onClick={resetAllDoors}
+                className="cursor-pointer rounded-sm border border-[#C6A46A]/65 bg-[#C6A46A]/15 px-2 py-0.5 font-mono text-[9px] font-medium tracking-[0.2em] text-[#C6A46A] transition-colors hover:bg-[#C6A46A] hover:text-[#15191E]"
+              >
+                RESET VIEW
+              </button>
+            )}
+          </div>
+        </Html>
+      )}
 
       <points geometry={particleGeo} material={particleMat} />
     </group>

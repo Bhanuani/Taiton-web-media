@@ -1,13 +1,20 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CAMERA_KEYFRAMES } from '../data/scenes';
 import type { DeviceTier } from '../types/scene';
 
+// Center doorway world Z (-54.1 root + 0.16 DOORS[2].z) and post-crossing flash plane
+const DOORWAY_PLANE_Z = -53.94;
+const POST_DOORWAY_FLASH_Z = DOORWAY_PLANE_Z - 0.6;
+
 interface CameraRigProps {
   scrollProgressRef: React.MutableRefObject<number>;
   deviceTier: DeviceTier;
   inspectedOffset: { yaw: number; pitch: number; active: boolean };
+  isDraggingDoorRef: React.MutableRefObject<boolean>;
+  showroomReturnKey: number;
+  onCrossedDoorway: () => void;
 }
 
 function sampleKeyframes(progress: number) {
@@ -39,16 +46,36 @@ function sampleKeyframes(progress: number) {
   };
 }
 
-export function CameraRig({ scrollProgressRef, deviceTier, inspectedOffset }: CameraRigProps) {
+export function CameraRig({
+  scrollProgressRef,
+  deviceTier,
+  inspectedOffset,
+  isDraggingDoorRef,
+  showroomReturnKey,
+  onCrossedDoorway,
+}: CameraRigProps) {
   const { camera, pointer } = useThree();
   const smoothedProgress = useRef(0);
   const currentPos = useRef(new THREE.Vector3(0, 2.75, 14.2));
   const currentTarget = useRef(new THREE.Vector3(0, 2.2, 0));
+  const crossedTriggeredRef = useRef(false);
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const rollQuat = useMemo(() => new THREE.Quaternion(), []);
   const zAxis = useMemo(() => new THREE.Vector3(0, 0, 1), []);
+
+  // Snap camera immediately when returning from homepage so it never re-triggers post-doorway flash
+  useEffect(() => {
+    const p = scrollProgressRef.current;
+    const kf = sampleKeyframes(p);
+    smoothedProgress.current = p;
+    currentPos.current.set(kf.position[0], kf.position[1], kf.position[2]);
+    currentTarget.current.set(kf.target[0], kf.target[1], kf.target[2]);
+    camera.position.copy(currentPos.current);
+    camera.lookAt(currentTarget.current);
+    crossedTriggeredRef.current = false;
+  }, [showroomReturnKey, camera, scrollProgressRef]);
 
   useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
@@ -62,14 +89,15 @@ export function CameraRig({ scrollProgressRef, deviceTier, inspectedOffset }: Ca
 
     const kf = sampleKeyframes(smoothedProgress.current);
 
-    // Subtle slow orbital float on Hero (Scene 01) + mouse parallax
+    // Subtle slow orbital float on Hero (Scene 01) + mouse parallax (suppressed while dragging a door or entering doorway)
     const heroWeight = 1 - THREE.MathUtils.smoothstep(smoothedProgress.current, 0.02, 0.16);
     const t = state.clock.elapsedTime;
     const orbitalDriftX = Math.sin(t * 0.22) * 1.15 * heroWeight;
     const orbitalDriftZ = (Math.cos(t * 0.22) - 1) * 0.65 * heroWeight;
 
-    const doorwayCenterLock = 1 - THREE.MathUtils.smoothstep(smoothedProgress.current, 0.9, 0.955);
-    const parallaxScale = (deviceTier.isMobile ? 0 : 0.45) * doorwayCenterLock;
+    const doorwayCenterLock = 1 - THREE.MathUtils.smoothstep(smoothedProgress.current, 0.89, 0.945);
+    const dragLock = isDraggingDoorRef.current ? 0 : 1;
+    const parallaxScale = (deviceTier.isMobile ? 0 : 0.45) * doorwayCenterLock * dragLock;
     const mouseX = pointer.x * parallaxScale;
     const mouseY = pointer.y * (parallaxScale * 0.55);
 
@@ -86,6 +114,18 @@ export function CameraRig({ scrollProgressRef, deviceTier, inspectedOffset }: Ca
     camera.position.copy(currentPos.current);
     camera.up.copy(upVec);
     camera.lookAt(currentTarget.current);
+
+    // Trigger cinematic flash ONLY after the camera has physically crossed to the other side of the doorway
+    if (
+      !crossedTriggeredRef.current &&
+      smoothedProgress.current >= 0.965 &&
+      camera.position.z <= POST_DOORWAY_FLASH_Z
+    ) {
+      crossedTriggeredRef.current = true;
+      onCrossedDoorway();
+    } else if (camera.position.z > DOORWAY_PLANE_Z + 0.5) {
+      crossedTriggeredRef.current = false;
+    }
 
     if (Math.abs(kf.roll) > 0.0005 && !deviceTier.isMobile) {
       rollQuat.setFromAxisAngle(zAxis, kf.roll);
