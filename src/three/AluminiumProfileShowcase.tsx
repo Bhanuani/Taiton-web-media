@@ -21,93 +21,94 @@ const EXTRUSION_LENGTH = 2.4;
 function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
 
-  // Outer silhouette traced counter-clockwise (bottom-left -> bottom-right -> top-right -> inner cavity -> top-left)
+  // Outer silhouette traced counter-clockwise with uniform slim 5mm-proportioned wall thickness (0.036 + 0.006 bevel = 0.042)
   shape.moveTo(-0.64, -0.345);
   // Foot 1 (far left)
-  shape.lineTo(-0.56, -0.345);
-  shape.lineTo(-0.525, -0.305);
-  shape.lineTo(-0.525, -0.285);
+  shape.lineTo(-0.57, -0.345);
+  shape.lineTo(-0.535, -0.305);
+  shape.lineTo(-0.535, -0.285);
   // Underside web 1
   shape.lineTo(-0.35, -0.285);
   // Foot 2 (inner left)
   shape.lineTo(-0.35, -0.345);
-  shape.lineTo(-0.265, -0.345);
-  shape.lineTo(-0.245, -0.312);
-  shape.lineTo(-0.245, -0.285);
+  shape.lineTo(-0.275, -0.345);
+  shape.lineTo(-0.255, -0.312);
+  shape.lineTo(-0.255, -0.285);
   // Underside web 2
   shape.lineTo(0.11, -0.285);
   // Foot 3 (inner right)
   shape.lineTo(0.11, -0.345);
-  shape.lineTo(0.195, -0.345);
-  shape.lineTo(0.215, -0.312);
-  shape.lineTo(0.215, -0.285);
+  shape.lineTo(0.185, -0.345);
+  shape.lineTo(0.205, -0.312);
+  shape.lineTo(0.205, -0.285);
   // Underside web 3
-  shape.lineTo(0.52, -0.285);
+  shape.lineTo(0.53, -0.285);
   // Foot 4 (far right)
-  shape.lineTo(0.52, -0.312);
-  shape.lineTo(0.555, -0.348);
+  shape.lineTo(0.53, -0.312);
+  shape.lineTo(0.565, -0.348);
   shape.lineTo(0.64, -0.348);
 
   // Outer right vertical wall -> top-right flange
   shape.lineTo(0.64, 0.34);
   shape.lineTo(0.12, 0.34);
 
-  // Top-right overhanging locking lip & inward bevel nib
-  shape.lineTo(0.12, 0.228);
-  shape.lineTo(0.055, 0.168);
-  shape.lineTo(0.095, 0.138);
-  shape.lineTo(0.168, 0.205);
-  shape.lineTo(0.168, 0.292);
-  shape.lineTo(0.592, 0.292);
+  // Top-right overhanging locking lip & inward bevel nib (slim 5mm wall)
+  shape.lineTo(0.12, 0.232);
+  shape.lineTo(0.06, 0.175);
+  shape.lineTo(0.088, 0.148);
+  shape.lineTo(0.156, 0.212);
+  shape.lineTo(0.156, 0.304);
+  shape.lineTo(0.604, 0.304);
 
-  // Inner right vertical wall down to inner channel floor
-  shape.lineTo(0.592, -0.2);
+  // Inner right vertical wall down to slim inner channel floor (-0.249)
+  shape.lineTo(0.604, -0.249);
 
-  // Inner floor -> central screw-port boss with dual horizontal T-wings
-  shape.lineTo(-0.042, -0.2);
-  shape.lineTo(-0.042, -0.158);
-  shape.lineTo(0.036, -0.158);
-  shape.lineTo(0.036, -0.128);
-  shape.lineTo(-0.054, -0.128);
+  // Inner floor -> central screw-port boss with slim dual horizontal T-wings
+  shape.lineTo(-0.048, -0.249);
+  shape.lineTo(-0.048, -0.204);
+  shape.lineTo(0.034, -0.204);
+  shape.lineTo(0.034, -0.18);
+  shape.lineTo(-0.056, -0.18);
 
-  // Semi-circular internal screw-port groove (center [-0.095, -0.162], radius 0.044)
+  // Semi-circular internal screw-port groove (center [-0.095, -0.208], radius 0.042)
   const cx = -0.095;
-  const cy = -0.162;
-  const r = 0.044;
+  const cy = -0.208;
+  const r = 0.042;
   const segments = 12;
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
-    const angle = 0.36 - t * (Math.PI + 0.72);
+    const angle = 0.42 - t * (Math.PI + 0.84);
     shape.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
   }
 
   // Left T-wing & drop to left inner floor
-  shape.lineTo(-0.226, -0.128);
-  shape.lineTo(-0.226, -0.158);
-  shape.lineTo(-0.148, -0.158);
-  shape.lineTo(-0.148, -0.2);
-  shape.lineTo(-0.592, -0.2);
+  shape.lineTo(-0.224, -0.18);
+  shape.lineTo(-0.224, -0.204);
+  shape.lineTo(-0.142, -0.204);
+  shape.lineTo(-0.142, -0.249);
+  shape.lineTo(-0.604, -0.249);
 
-  // Inner left vertical wall up to top-left ceiling & angled tooth
-  shape.lineTo(-0.592, 0.292);
-  shape.lineTo(-0.285, 0.292);
-  shape.lineTo(-0.285, 0.222);
-  shape.lineTo(-0.21, 0.156);
-  shape.lineTo(-0.175, 0.19);
-  shape.lineTo(-0.236, 0.252);
+  // Inner left vertical wall up to top-left ceiling & angled tooth (slim 5mm wall)
+  shape.lineTo(-0.604, 0.304);
+  shape.lineTo(-0.296, 0.304);
+  shape.lineTo(-0.28, 0.282);
+  shape.lineTo(-0.28, 0.226);
+  shape.lineTo(-0.21, 0.16);
+  shape.lineTo(-0.182, 0.188);
+  shape.lineTo(-0.244, 0.25);
 
   // Top-left longitudinal step groove -> outer corner
-  shape.lineTo(-0.236, 0.314);
-  shape.lineTo(-0.305, 0.314);
-  shape.lineTo(-0.315, 0.34);
+  shape.lineTo(-0.244, 0.316);
+  shape.lineTo(-0.304, 0.316);
+  shape.lineTo(-0.316, 0.34);
   shape.lineTo(-0.64, 0.34);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: EXTRUSION_LENGTH,
     bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.006,
+    bevelThickness: 0.005,
+    bevelSize: 0.003,
     bevelSegments: 3,
     curveSegments: 16,
     steps: 1,
