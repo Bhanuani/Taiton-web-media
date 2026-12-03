@@ -424,7 +424,7 @@ function WardrobeProfileModel({
   );
 
   return (
-    <group position={[0.02, 0.42, 0]} rotation={[0.14, -0.58, 0.04]} scale={1.18}>
+    <group position={[0.04, 0.54, 0]} rotation={[-0.08, -0.88, 0.04]} scale={1.34}>
       <mesh geometry={geometry} material={matPair} castShadow receiveShadow />
     </group>
   );
@@ -593,12 +593,6 @@ export function ApplicationsGallery({
   const galleryMaterials = useMemo<GalleryMaterials>(() => {
     const textures = getProceduralTextures();
 
-    const brushedAnodizedColor = textures.brushedRoughness.clone();
-    brushedAnodizedColor.needsUpdate = true;
-    brushedAnodizedColor.wrapS = THREE.RepeatWrapping;
-    brushedAnodizedColor.wrapT = THREE.RepeatWrapping;
-    brushedAnodizedColor.repeat.set(3, 1);
-
     const goldFrame = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#D8A952'),
       emissive: new THREE.Color('#3F2C09'),
@@ -611,25 +605,24 @@ export function ApplicationsGallery({
     });
 
     const goldAnodizedExtrusion = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#CFA04B'),
-      emissive: new THREE.Color('#302106'),
-      emissiveIntensity: 0.18,
-      map: brushedAnodizedColor,
+      color: new THREE.Color('#E3B864'),
+      emissive: new THREE.Color('#5C400D'),
+      emissiveIntensity: 0.28,
       roughnessMap: textures.brushedRoughness,
       bumpMap: textures.brushedBump,
       bumpScale: 0.002,
-      metalness: 0.84,
+      metalness: 0.72,
       roughness: 0.24,
-      envMapIntensity: 2.15,
+      envMapIntensity: 2.4,
     });
 
     const silverCutEnd = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#E3EAEF'),
-      emissive: new THREE.Color('#2D343D'),
-      emissiveIntensity: 0.18,
-      metalness: 0.75,
+      color: new THREE.Color('#F2F6FA'),
+      emissive: new THREE.Color('#5A6470'),
+      emissiveIntensity: 0.34,
+      metalness: 0.65,
       roughness: 0.22,
-      envMapIntensity: 2.25,
+      envMapIntensity: 2.35,
     });
 
     const satinChrome = new THREE.MeshPhysicalMaterial({
