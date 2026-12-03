@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { bindTaitonPbrMaterials, loadTaitonGLTF } from './gltfLoaderConfig';
-import { getProceduralTextures } from './textures';
+import { loadTaitonGLTF } from './gltfLoaderConfig';
 import type { TaitonMaterialSet } from './materials';
 
 interface TaitonFinaleProps {
@@ -18,15 +18,14 @@ const FINALE_VERT = /* glsl */ `
   varying float vLum;
 
   void main() {
-    // Interpolate between dispersed cosmic dust and crisp architectural ring formation
     vec3 mixed = mix(aScatter, position, uConverge);
     mixed.x += sin(uTime * 0.9 + position.y * 2.0) * (1.0 - uConverge) * 0.35;
     mixed.y += cos(uTime * 0.7 + position.x * 2.0) * (1.0 - uConverge) * 0.35;
 
     vec4 mvPos = modelViewMatrix * vec4(mixed, 1.0);
-    gl_PointSize = (1.35 + uConverge * 0.75) * (42.0 / max(-mvPos.z, 2.0));
+    gl_PointSize = (1.25 + uConverge * 0.65) * (42.0 / max(-mvPos.z, 2.0));
     gl_Position = projectionMatrix * mvPos;
-    vLum = 0.25 + uConverge * 0.55;
+    vLum = 0.22 + uConverge * 0.5;
   }
 `;
 
@@ -36,412 +35,677 @@ const FINALE_FRAG = /* glsl */ `
     float d = length(gl_PointCoord - vec2(0.5));
     float alpha = smoothstep(0.5, 0.08, d) * vLum;
     vec3 col = mix(vec3(0.682, 0.722, 0.761), vec3(0.776, 0.643, 0.416), 0.62);
-    gl_FragColor = vec4(col, alpha * 0.62);
+    gl_FragColor = vec4(col, alpha * 0.52);
   }
 `;
 
-const T_EMBLEM_PARTS = new Set([
-  'emblem_t_crossbar',
-  'emblem_t_pillar',
-  'emblem_titanium_key',
-  'emblem_glass_core',
-]);
+/**
+ * Generates high-resolution organic vertical timber grain textures (albedo + bump + roughness)
+ * and subtle architectural contact shadow disc texture for photorealistic PBR doors.
+ */
+function createShowcaseTextures() {
+  const createWoodMaps = (
+    baseHex: string,
+    grainDarkHex: string,
+    grainLightHex: string,
+    contrastStrength: number
+  ) => {
+    const w = 512;
+    const h = 1024;
+    const colorCanvas = document.createElement('canvas');
+    colorCanvas.width = w;
+    colorCanvas.height = h;
+    const cCtx = colorCanvas.getContext('2d')!;
 
-function LeverLockset({
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = w;
+    bumpCanvas.height = h;
+    const bCtx = bumpCanvas.getContext('2d')!;
+
+    cCtx.fillStyle = baseHex;
+    cCtx.fillRect(0, 0, w, h);
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, w, h);
+
+    // Deterministic organic grain fibers & plank cathedral curves
+    let seed = 4729;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 220; i++) {
+      const xBase = rand() * w;
+      const width = 0.6 + rand() * 3.2;
+      const alpha = (0.06 + rand() * 0.18) * contrastStrength;
+      const isDark = rand() > 0.35;
+
+      cCtx.strokeStyle = isDark ? grainDarkHex : grainLightHex;
+      cCtx.globalAlpha = alpha;
+      cCtx.lineWidth = width;
+
+      bCtx.strokeStyle = isDark ? '#585858' : '#a8a8a8';
+      bCtx.globalAlpha = alpha * 0.85;
+      bCtx.lineWidth = width;
+
+      cCtx.beginPath();
+      bCtx.beginPath();
+      const waveFreq = 0.004 + rand() * 0.008;
+      const waveAmp = 2 + rand() * 14;
+      const phase = rand() * Math.PI * 2;
+      for (let y = 0; y <= h; y += 24) {
+        const xOff = Math.sin(y * waveFreq + phase) * waveAmp;
+        if (y === 0) {
+          cCtx.moveTo(xBase + xOff, y);
+          bCtx.moveTo(xBase + xOff, y);
+        } else {
+          cCtx.lineTo(xBase + xOff, y);
+          bCtx.lineTo(xBase + xOff, y);
+        }
+      }
+      cCtx.stroke();
+      bCtx.stroke();
+    }
+
+    // Fine vertical wood pores
+    cCtx.globalAlpha = 0.1 * contrastStrength;
+    for (let i = 0; i < 380; i++) {
+      const px = rand() * w;
+      const py = rand() * h;
+      const plen = 14 + rand() * 48;
+      cCtx.fillStyle = grainDarkHex;
+      cCtx.fillRect(px, py, 1, plen);
+    }
+
+    const colorTex = new THREE.CanvasTexture(colorCanvas);
+    colorTex.colorSpace = THREE.SRGBColorSpace;
+    colorTex.anisotropy = 8;
+
+    const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+    bumpTex.anisotropy = 8;
+
+    return { colorTex, bumpTex };
+  };
+
+  // Soft floor contact shadow radial texture
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 256;
+  shadowCanvas.height = 256;
+  const sCtx = shadowCanvas.getContext('2d')!;
+  const grad = sCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
+  grad.addColorStop(0, 'rgba(0,0,0,0.68)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.28)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  sCtx.fillStyle = grad;
+  sCtx.fillRect(0, 0, 256, 256);
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+
+  const teak = createWoodMaps('#C97124', '#7C3E0E', '#E39549', 1.15);
+  const ashTaupe = createWoodMaps('#B4A79B', '#8E8074', '#CBBFB4', 0.55);
+  const beigeGrain = createWoodMaps('#CFC7BD', '#B2A89C', '#DFD8CF', 0.35);
+
+  return { teak, ashTaupe, beigeGrain, shadowTex };
+}
+
+/**
+ * Full 3D two-sided architectural lever lockset mounted symmetrically on BOTH front (+Z) and back (-Z).
+ */
+function DoubleSidedLeverLockset({
   x,
   y,
-  z,
+  slabDepth,
   mat,
 }: {
   x: number;
   y: number;
-  z: number;
+  slabDepth: number;
   mat: THREE.Material;
 }) {
+  const sides = [1, -1] as const;
   return (
-    <group position={[x, y, z]}>
-      {/* Circular rose escutcheon */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} material={mat} castShadow>
-        <cylinderGeometry args={[0.014, 0.014, 0.008, 12]} />
+    <group position={[x, y, 0]}>
+      {/* Internal spindle connecting front & back handles cleanly through slab */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} material={mat}>
+        <cylinderGeometry args={[0.008, 0.008, slabDepth + 0.05, 10]} />
       </mesh>
-      {/* Horizontal lever grip extending inward */}
-      <mesh position={[0.022, 0, 0.012]} material={mat} castShadow>
-        <boxGeometry args={[0.052, 0.01, 0.01]} />
-      </mesh>
-      {/* Key cylinder escutcheon underneath */}
-      <mesh position={[0, -0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
-        <cylinderGeometry args={[0.011, 0.011, 0.006, 12]} />
-      </mesh>
+      {sides.map((dir) => (
+        <group key={dir} position={[0, 0, dir * (slabDepth / 2 + 0.004)]}>
+          {/* Circular handle rose */}
+          <mesh rotation={[Math.PI / 2, 0, 0]} material={mat} castShadow>
+            <cylinderGeometry args={[0.025, 0.025, 0.01, 18]} />
+          </mesh>
+          {/* Neck stem */}
+          <mesh position={[0, 0, dir * 0.014]} rotation={[Math.PI / 2, 0, 0]} material={mat} castShadow>
+            <cylinderGeometry args={[0.009, 0.009, 0.024, 12]} />
+          </mesh>
+          {/* Sleek horizontal ergonomic lever grip */}
+          <mesh position={[0.044, 0, dir * 0.028]} material={mat} castShadow>
+            <boxGeometry args={[0.105, 0.016, 0.014]} />
+          </mesh>
+          {/* Keyhole cylinder rosette below handle */}
+          <mesh position={[0, -0.056, 0]} rotation={[Math.PI / 2, 0, 0]} material={mat} castShadow>
+            <cylinderGeometry args={[0.019, 0.019, 0.009, 16]} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
 
-interface DoorMaterials {
-  teakWood: THREE.MeshStandardMaterial;
-  teakTrim: THREE.MeshStandardMaterial;
-  whiteDoor: THREE.MeshStandardMaterial;
-  beigeDoor: THREE.MeshStandardMaterial;
-  beigeTrim: THREE.MeshStandardMaterial;
-  ashGreyDoor: THREE.MeshStandardMaterial;
-  blackDoor: THREE.MeshStandardMaterial;
-  hardwareBlack: THREE.MeshStandardMaterial;
-  plinthDark: THREE.MeshStandardMaterial;
-  visionGlass: THREE.MeshPhysicalMaterial;
-}
-
 /**
- * Architectural 5-door showcase collection matching Reference Image 2,
- * cleanly arranged inside the existing octagonal frame where the T emblem sat.
+ * Architectural perimeter doorframe with front/back architrave molding, side jambs, and edge hinge barrels.
  */
-function FinaleDoorCollection() {
-  const dm = useMemo<DoorMaterials>(() => {
-    const textures = getProceduralTextures();
-
-    const teakWood = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#D47D2C'),
-      emissive: new THREE.Color('#2E1603'),
-      emissiveIntensity: 0.16,
-      map: textures.woodColor,
-      bumpMap: textures.woodBump,
-      bumpScale: 0.006,
-      metalness: 0.05,
-      roughness: 0.42,
-      envMapIntensity: 1.2,
-    });
-
-    const teakTrim = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#BE6D22'),
-      emissive: new THREE.Color('#261202'),
-      emissiveIntensity: 0.14,
-      map: textures.woodColor,
-      bumpMap: textures.woodBump,
-      bumpScale: 0.005,
-      metalness: 0.06,
-      roughness: 0.46,
-      envMapIntensity: 1.1,
-    });
-
-    const whiteDoor = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#F2F4F7'),
-      emissive: new THREE.Color('#1B1F24'),
-      emissiveIntensity: 0.12,
-      metalness: 0.04,
-      roughness: 0.34,
-      envMapIntensity: 1.15,
-    });
-
-    const beigeDoor = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#CFC7BD'),
-      emissive: new THREE.Color('#1F1C18'),
-      emissiveIntensity: 0.1,
-      bumpMap: textures.woodBump,
-      bumpScale: 0.0025,
-      metalness: 0.04,
-      roughness: 0.4,
-      envMapIntensity: 1.1,
-    });
-
-    const beigeTrim = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#DED8D0'),
-      emissive: new THREE.Color('#1D1A16'),
-      emissiveIntensity: 0.1,
-      metalness: 0.04,
-      roughness: 0.38,
-      envMapIntensity: 1.1,
-    });
-
-    const ashGreyDoor = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#B5A89C'),
-      emissive: new THREE.Color('#1C1814'),
-      emissiveIntensity: 0.1,
-      bumpMap: textures.woodBump,
-      bumpScale: 0.003,
-      metalness: 0.04,
-      roughness: 0.44,
-      envMapIntensity: 1.05,
-    });
-
-    const blackDoor = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#282D34'),
-      emissive: new THREE.Color('#0B0D10'),
-      emissiveIntensity: 0.12,
-      metalness: 0.28,
-      roughness: 0.34,
-      envMapIntensity: 1.45,
-    });
-
-    const hardwareBlack = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#14171B'),
-      metalness: 0.55,
-      roughness: 0.28,
-      envMapIntensity: 1.25,
-    });
-
-    const plinthDark = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#1E242B'),
-      metalness: 0.4,
-      roughness: 0.45,
-      envMapIntensity: 1.1,
-    });
-
-    const visionGlass = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#D5E3EB'),
-      metalness: 0.05,
-      roughness: 0.06,
-      transparent: true,
-      opacity: 0.62,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      reflectivity: 0.96,
-      envMapIntensity: 2.2,
-    });
-
-    return {
-      teakWood,
-      teakTrim,
-      whiteDoor,
-      beigeDoor,
-      beigeTrim,
-      ashGreyDoor,
-      blackDoor,
-      hardwareBlack,
-      plinthDark,
-      visionGlass,
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      Object.values(dm).forEach((m) => m.dispose());
-    };
-  }, [dm]);
-
-  // All 5 doors align on a crisp shared architectural baseline cleanly inside the octagon opening
-  const yBase = -0.74;
-
-  const doorSpecs = [
-    { key: 'wood', w: 0.44, h: 1.54, depth: 0.065, frame: 0.028 },
-    { key: 'white', w: 0.4, h: 1.38, depth: 0.06, frame: 0.024 },
-    { key: 'beige', w: 0.4, h: 1.38, depth: 0.06, frame: 0.024 },
-    { key: 'ash', w: 0.36, h: 1.22, depth: 0.056, frame: 0.022 },
-    { key: 'black', w: 0.36, h: 1.22, depth: 0.056, frame: 0.022 },
-  ] as const;
-
-  const renderDoorPerimeterFrame = (
-    w: number,
-    h: number,
-    d: number,
-    t: number,
-    mat: THREE.Material
-  ) => (
+function ArchitecturalDoorFrame({
+  w,
+  h,
+  frameDepth,
+  frameWidth,
+  mat,
+  hingeMat,
+  hingeSide = 'right',
+}: {
+  w: number;
+  h: number;
+  frameDepth: number;
+  frameWidth: number;
+  mat: THREE.Material;
+  hingeMat: THREE.Material;
+  hingeSide?: 'left' | 'right';
+}) {
+  const hx = hingeSide === 'right' ? w / 2 - frameWidth + 0.004 : -(w / 2 - frameWidth + 0.004);
+  return (
     <group>
-      {/* Top header */}
-      <mesh position={[0, h - t / 2, 0]} material={mat} castShadow receiveShadow>
-        <boxGeometry args={[w, t, d]} />
+      {/* Top header jamb + subtle front/rear architrave overlap */}
+      <mesh position={[0, h / 2 - frameWidth / 2, 0]} material={mat} castShadow receiveShadow>
+        <boxGeometry args={[w, frameWidth, frameDepth]} />
       </mesh>
       {/* Left jamb */}
-      <mesh position={[-(w / 2 - t / 2), h / 2, 0]} material={mat} castShadow receiveShadow>
-        <boxGeometry args={[t, h, d]} />
+      <mesh position={[-(w / 2 - frameWidth / 2), 0, 0]} material={mat} castShadow receiveShadow>
+        <boxGeometry args={[frameWidth, h, frameDepth]} />
       </mesh>
       {/* Right jamb */}
-      <mesh position={[w / 2 - t / 2, h / 2, 0]} material={mat} castShadow receiveShadow>
-        <boxGeometry args={[t, h, d]} />
+      <mesh position={[w / 2 - frameWidth / 2, 0, 0]} material={mat} castShadow receiveShadow>
+        <boxGeometry args={[frameWidth, h, frameDepth]} />
       </mesh>
+      {/* Three concealed-barrel architectural steel hinges visible on side edge */}
+      {[-h * 0.34, 0, h * 0.34].map((hy) => (
+        <mesh key={hy} position={[hx, hy, 0]} material={hingeMat} castShadow>
+          <cylinderGeometry args={[0.01, 0.01, 0.085, 12]} />
+        </mesh>
+      ))}
     </group>
   );
+}
+
+interface DoorSpec {
+  id: string;
+  label: string;
+  position: [number, number, number];
+  baseYaw: number;
+  width: number;
+  height: number;
+  slabDepth: number;
+  frameDepth: number;
+  frameWidth: number;
+}
+
+const DOORS: DoorSpec[] = [
+  {
+    id: 'ash-louver',
+    label: 'Ash Louver Glass',
+    position: [-2.96, 0, -0.24],
+    baseYaw: 0.14,
+    width: 1.02,
+    height: 2.46,
+    slabDepth: 0.052,
+    frameDepth: 0.09,
+    frameWidth: 0.048,
+  },
+  {
+    id: 'satin-white',
+    label: 'Satin White Inlay',
+    position: [-1.48, 0, -0.06],
+    baseYaw: 0.07,
+    width: 1.04,
+    height: 2.6,
+    slabDepth: 0.054,
+    frameDepth: 0.092,
+    frameWidth: 0.05,
+  },
+  {
+    id: 'teak-timber',
+    label: 'Honey Teak Wood',
+    position: [0, 0, 0.16],
+    baseYaw: 0,
+    width: 1.08,
+    height: 2.74,
+    slabDepth: 0.056,
+    frameDepth: 0.096,
+    frameWidth: 0.054,
+  },
+  {
+    id: 'beige-cross',
+    label: 'Beige Line Partition',
+    position: [1.48, 0, -0.06],
+    baseYaw: -0.07,
+    width: 1.04,
+    height: 2.6,
+    slabDepth: 0.054,
+    frameDepth: 0.092,
+    frameWidth: 0.05,
+  },
+  {
+    id: 'matte-black',
+    label: 'Obsidian Vision',
+    position: [2.96, 0, -0.24],
+    baseYaw: -0.14,
+    width: 1.02,
+    height: 2.46,
+    slabDepth: 0.052,
+    frameDepth: 0.09,
+    frameWidth: 0.048,
+  },
+];
+
+/**
+ * Generates an extruded full-thickness door leaf slab with true through-cut holes
+ * for windows and ventilation louvers so light and sightlines pass through all sides.
+ */
+function createCutoutDoorSlab(
+  slabW: number,
+  slabH: number,
+  slabDepth: number,
+  cutouts: Array<{ cx: number; cy: number; w: number; h: number }>
+): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  const hw = slabW / 2;
+  const hh = slabH / 2;
+  shape.moveTo(-hw, -hh);
+  shape.lineTo(hw, -hh);
+  shape.lineTo(hw, hh);
+  shape.lineTo(-hw, hh);
+  shape.closePath();
+
+  for (const c of cutouts) {
+    const hole = new THREE.Path();
+    const x0 = c.cx - c.w / 2;
+    const x1 = c.cx + c.w / 2;
+    const y0 = c.cy - c.h / 2;
+    const y1 = c.cy + c.h / 2;
+    // Clockwise inner cutout
+    hole.moveTo(x0, y0);
+    hole.lineTo(x0, y1);
+    hole.lineTo(x1, y1);
+    hole.lineTo(x1, y0);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: slabDepth,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.0015,
+    bevelSegments: 2,
+    steps: 1,
+  });
+  geo.translate(0, 0, -slabDepth / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+interface DoorStationProps {
+  spec: DoorSpec;
+  index: number;
+  rotationRef: React.MutableRefObject<{ yaw: number; pitch: number }>;
+  onStartDrag: (index: number, clientX: number, clientY: number) => void;
+  onDoubleClickDoor: (index: number) => void;
+  onResetSingleDoor: (index: number) => void;
+  isDirty: boolean;
+  isSceneVisible: boolean;
+  children: React.ReactNode;
+  shadowTex: THREE.Texture;
+}
+
+function InteractiveDoorStation({
+  spec,
+  index,
+  rotationRef,
+  onStartDrag,
+  onDoubleClickDoor,
+  onResetSingleDoor,
+  isDirty,
+  isSceneVisible,
+  children,
+  shadowTex,
+}: DoorStationProps) {
+  const pivotRef = useRef<THREE.Group>(null);
+  const currentAngles = useRef({ yaw: spec.baseYaw, pitch: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    document.body.style.cursor = hovered ? 'grab' : 'auto';
+    return () => {
+      document.body.style.cursor = 'auto';
+    };
+  }, [hovered]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const target = rotationRef.current;
+
+    currentAngles.current.yaw = THREE.MathUtils.damp(
+      currentAngles.current.yaw,
+      target.yaw,
+      7.5,
+      dt
+    );
+    currentAngles.current.pitch = THREE.MathUtils.damp(
+      currentAngles.current.pitch,
+      target.pitch,
+      7.5,
+      dt
+    );
+
+    if (pivotRef.current) {
+      pivotRef.current.rotation.y = currentAngles.current.yaw;
+      pivotRef.current.rotation.x = currentAngles.current.pitch;
+    }
+  });
+
+  // Pivot sits cleanly at exact half-height + 0.03 clearance so doors never pierce floor during vertical pitch
+  const pivotY = spec.height / 2 + 0.03;
 
   return (
-    <group position={[0, 0.02, 0.04]} scale={0.86}>
-      {/* Slim architectural base plinth tucked completely inside the octagonal opening */}
-      <mesh position={[0, yBase - 0.015, 0.08]} material={dm.plinthDark} receiveShadow>
-        <boxGeometry args={[1.48, 0.028, 0.52]} />
+    <group position={spec.position}>
+      {/* Soft grounded floor contact shadow directly beneath each standing door */}
+      <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[spec.width + 0.65, 0.92]} />
+        <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.85} />
       </mesh>
 
-      {/* =====================================================================
-          DOOR 1 (FAR LEFT): Warm Ash-Taupe with Square Glass + White Louvers
-         ===================================================================== */}
-      <group position={[-0.6, yBase, -0.04]} rotation={[0, 0.24, 0]}>
-        {renderDoorPerimeterFrame(
-          doorSpecs[3].w,
-          doorSpecs[3].h,
-          doorSpecs[3].depth,
-          doorSpecs[3].frame,
-          dm.ashGreyDoor
-        )}
-        {/* Main flush door slab */}
-        <mesh position={[0, doorSpecs[3].h / 2 - 0.01, -0.004]} material={dm.ashGreyDoor} castShadow receiveShadow>
-          <boxGeometry args={[doorSpecs[3].w - 0.04, doorSpecs[3].h - 0.02, 0.036]} />
-        </mesh>
-        {/* Upper white-framed square glazed window */}
-        <group position={[0, 0.92, 0.016]}>
-          <mesh position={[0, 0.072, 0]} material={dm.whiteDoor}>
-            <boxGeometry args={[0.16, 0.016, 0.012]} />
-          </mesh>
-          <mesh position={[0, -0.072, 0]} material={dm.whiteDoor}>
-            <boxGeometry args={[0.16, 0.016, 0.012]} />
-          </mesh>
-          <mesh position={[-0.072, 0, 0]} material={dm.whiteDoor}>
-            <boxGeometry args={[0.016, 0.16, 0.012]} />
-          </mesh>
-          <mesh position={[0.072, 0, 0]} material={dm.whiteDoor}>
-            <boxGeometry args={[0.016, 0.16, 0.012]} />
-          </mesh>
-          {/* Deep smoked reflective window recess + glazing */}
-          <mesh position={[0, 0, -0.004]} material={dm.hardwareBlack}>
-            <boxGeometry args={[0.132, 0.132, 0.004]} />
-          </mesh>
-          <mesh position={[0, 0, 0.001]} material={dm.visionGlass}>
-            <boxGeometry args={[0.132, 0.132, 0.006]} />
-          </mesh>
-        </group>
-        {/* Lower white rectangular ventilation louver grille */}
-        <group position={[0, 0.3, 0.016]}>
-          <mesh position={[0, 0, -0.003]} material={dm.whiteDoor}>
-            <boxGeometry args={[0.155, 0.22, 0.008]} />
-          </mesh>
-          {[-0.08, -0.056, -0.032, -0.008, 0.016, 0.04, 0.064, 0.088].map((ly) => (
-            <mesh key={ly} position={[0, ly, 0.003]} rotation={[0.35, 0, 0]} material={dm.whiteDoor}>
-              <boxGeometry args={[0.135, 0.01, 0.008]} />
-            </mesh>
-          ))}
-        </group>
-        {/* Left-middle black lever lockset */}
-        <LeverLockset x={-0.125} y={0.62} z={0.018} mat={dm.hardwareBlack} />
+      <group
+        ref={pivotRef}
+        position={[0, pivotY, 0]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+        }}
+        onPointerOut={() => setHovered(false)}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onStartDrag(index, e.clientX, e.clientY);
+        }}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          onDoubleClickDoor(index);
+        }}
+      >
+        {children}
       </group>
 
-      {/* =====================================================================
-          DOOR 2 (INNER LEFT): Satin Pure White with Double Vertical Black Inlays
-         ===================================================================== */}
-      <group position={[-0.33, yBase, 0.1]} rotation={[0, 0.15, 0]}>
-        {renderDoorPerimeterFrame(
-          doorSpecs[1].w,
-          doorSpecs[1].h,
-          doorSpecs[1].depth,
-          doorSpecs[1].frame,
-          dm.whiteDoor
-        )}
-        {/* White door slab */}
-        <mesh position={[0, doorSpecs[1].h / 2 - 0.01, -0.004]} material={dm.whiteDoor} castShadow receiveShadow>
-          <boxGeometry args={[doorSpecs[1].w - 0.044, doorSpecs[1].h - 0.02, 0.038]} />
-        </mesh>
-        {/* Double vertical black inlay line accents near left edge (split around handle) */}
-        <mesh position={[-0.12, 1.03, 0.016]} material={dm.hardwareBlack}>
-          <boxGeometry args={[0.007, 0.62, 0.004]} />
-        </mesh>
-        <mesh position={[-0.12, 0.28, 0.016]} material={dm.hardwareBlack}>
-          <boxGeometry args={[0.007, 0.56, 0.004]} />
-        </mesh>
-        {/* Black lever lockset */}
-        <LeverLockset x={-0.135} y={0.66} z={0.019} mat={dm.hardwareBlack} />
-      </group>
-
-      {/* =====================================================================
-          DOOR 4 (INNER RIGHT): Warm Beige with Asymmetric Black Cross Grooves
-         ===================================================================== */}
-      <group position={[0.33, yBase, 0.1]} rotation={[0, -0.15, 0]}>
-        {renderDoorPerimeterFrame(
-          doorSpecs[2].w,
-          doorSpecs[2].h,
-          doorSpecs[2].depth,
-          doorSpecs[2].frame,
-          dm.beigeTrim
-        )}
-        {/* Beige door slab */}
-        <mesh position={[0, doorSpecs[2].h / 2 - 0.01, -0.004]} material={dm.beigeDoor} castShadow receiveShadow>
-          <boxGeometry args={[doorSpecs[2].w - 0.044, doorSpecs[2].h - 0.02, 0.038]} />
-        </mesh>
-        {/* Continuous horizontal black groove at lower third */}
-        <mesh position={[0, 0.48, 0.016]} material={dm.hardwareBlack}>
-          <boxGeometry args={[doorSpecs[2].w - 0.048, 0.007, 0.004]} />
-        </mesh>
-        {/* Full-height vertical black groove on right third */}
-        <mesh position={[0.095, doorSpecs[2].h / 2 - 0.01, 0.016]} material={dm.hardwareBlack}>
-          <boxGeometry args={[0.007, doorSpecs[2].h - 0.04, 0.004]} />
-        </mesh>
-      </group>
-
-      {/* =====================================================================
-          DOOR 5 (FAR RIGHT): Matte Charcoal-Black with Narrow Vertical Glass Slot
-         ===================================================================== */}
-      <group position={[0.6, yBase, -0.04]} rotation={[0, -0.24, 0]}>
-        {renderDoorPerimeterFrame(
-          doorSpecs[4].w,
-          doorSpecs[4].h,
-          doorSpecs[4].depth,
-          doorSpecs[4].frame,
-          dm.blackDoor
-        )}
-        {/* Black door slab */}
-        <mesh position={[0, doorSpecs[4].h / 2 - 0.01, -0.004]} material={dm.blackDoor} castShadow receiveShadow>
-          <boxGeometry args={[doorSpecs[4].w - 0.04, doorSpecs[4].h - 0.02, 0.036]} />
-        </mesh>
-        {/* Tall centered narrow glazed glass vision panel with subtle dark beading */}
-        <group position={[0, 0.62, 0.016]}>
-          <mesh material={dm.hardwareBlack}>
-            <boxGeometry args={[0.118, 0.86, 0.005]} />
-          </mesh>
-          <mesh position={[0, 0, 0.003]} material={dm.visionGlass}>
-            <boxGeometry args={[0.096, 0.835, 0.006]} />
-          </mesh>
-        </group>
-        {/* Black lever lockset */}
-        <LeverLockset x={-0.125} y={0.56} z={0.018} mat={dm.hardwareBlack} />
-      </group>
-
-      {/* =====================================================================
-          DOOR 3 (CENTER HERO): Rich Honey-Teak Timber with 3 Horizontal Bars
-         ===================================================================== */}
-      <group position={[0, yBase, 0.25]}>
-        {renderDoorPerimeterFrame(
-          doorSpecs[0].w,
-          doorSpecs[0].h,
-          doorSpecs[0].depth,
-          doorSpecs[0].frame,
-          dm.teakTrim
-        )}
-        {/* Flush golden-oak / teak veneered timber slab */}
-        <mesh position={[0, doorSpecs[0].h / 2 - 0.01, -0.005]} material={dm.teakWood} castShadow receiveShadow>
-          <boxGeometry args={[doorSpecs[0].w - 0.052, doorSpecs[0].h - 0.026, 0.04]} />
-        </mesh>
-        {/* Three crisp horizontal black inlay groove bars extending across mid-door */}
-        {[0.705, 0.675, 0.645].map((gy) => (
-          <mesh key={gy} position={[0.055, gy, 0.017]} material={dm.hardwareBlack}>
-            <boxGeometry args={[0.275, 0.009, 0.005]} />
-          </mesh>
-        ))}
-        {/* Matte-black lever handle & keyhole escutcheon on left side */}
-        <LeverLockset x={-0.145} y={0.68} z={0.021} mat={dm.hardwareBlack} />
-      </group>
+      {/* Minimal per-door reset pill when that individual door has been rotated */}
+      {isSceneVisible && isDirty && (
+        <Html position={[0, -0.14, 0.35]} center style={{ pointerEvents: 'auto' }}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onResetSingleDoor(index);
+            }}
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#C6A46A]/60 bg-[#15191E]/90 px-2.5 py-1 font-mono text-[9px] tracking-[0.2em] text-[#C6A46A] shadow-lg backdrop-blur-md transition-colors hover:border-[#F4F1EB] hover:text-[#F4F1EB]"
+          >
+            ↺ RESET
+          </button>
+        </Html>
+      )}
     </group>
   );
 }
 
 /**
- * Scene 07 Finale:
- * Extruded 3D black-chrome octagonal architectural frame holding the five
- * architectural reference doors, framed by a scroll-converging particle halo.
+ * Scene 07 Full-Screen Interactive 3D Architectural Door Collection Showcase:
+ * Displays all 5 real 3D door models across the viewport with photorealistic PBR materials,
+ * through-cut openings, front/back/side details, independent mouse & touch 3D rotation,
+ * and reset-view controls.
  */
 export function TaitonFinale({
-  materials,
   scrollProgressRef,
   particleCount,
 }: TaitonFinaleProps) {
-  const gltf = loadTaitonGLTF('/models/taiton-emblem.glb');
-  const finaleRootRef = useRef<THREE.Group>(null);
-  const emblemRef = useRef<THREE.Group>(null);
-  const lightSweepRef = useRef<THREE.PointLight>(null);
+  // Prewarm lightweight GLB progress signal so AssetProgressBridge completes cleanly
+  loadTaitonGLTF('/models/taiton-emblem.glb');
 
-  const emblemClone = useMemo(() => {
-    const clone = gltf.scene.clone(true);
-    bindTaitonPbrMaterials(clone, materials, true);
-    // Keep only the octagonal outer frame; hide the original central T-shaped meshes
-    clone.traverse((child) => {
-      if (T_EMBLEM_PARTS.has(child.name)) {
-        child.visible = false;
-      }
+  const finaleRootRef = useRef<THREE.Group>(null);
+  const collectionRef = useRef<THREE.Group>(null);
+  const [sceneActive, setSceneActive] = useState(false);
+  const [dirtyMask, setDirtyMask] = useState<boolean[]>([false, false, false, false, false]);
+
+  const rotationRefs = [
+    useRef({ yaw: DOORS[0].baseYaw, pitch: 0 }),
+    useRef({ yaw: DOORS[1].baseYaw, pitch: 0 }),
+    useRef({ yaw: DOORS[2].baseYaw, pitch: 0 }),
+    useRef({ yaw: DOORS[3].baseYaw, pitch: 0 }),
+    useRef({ yaw: DOORS[4].baseYaw, pitch: 0 }),
+  ];
+
+  const activeDragRef = useRef<{
+    doorIdx: number;
+    lastX: number;
+    lastY: number;
+  } | null>(null);
+
+  const syncDirtyMask = useCallback(() => {
+    setDirtyMask(
+      DOORS.map((d, i) => {
+        const cur = rotationRefs[i].current;
+        return Math.abs(cur.yaw - d.baseYaw) > 0.03 || Math.abs(cur.pitch) > 0.03;
+      })
+    );
+  }, []);
+
+  const resetDoor = useCallback(
+    (index: number) => {
+      rotationRefs[index].current.yaw = DOORS[index].baseYaw;
+      rotationRefs[index].current.pitch = 0;
+      syncDirtyMask();
+    },
+    [syncDirtyMask]
+  );
+
+  const resetAllDoors = useCallback(() => {
+    DOORS.forEach((d, i) => {
+      rotationRefs[i].current.yaw = d.baseYaw;
+      rotationRefs[i].current.pitch = 0;
     });
-    return clone;
-  }, [gltf.scene, materials]);
+    setDirtyMask([false, false, false, false, false]);
+  }, []);
+
+  const startDrag = useCallback((doorIdx: number, clientX: number, clientY: number) => {
+    activeDragRef.current = { doorIdx, lastX: clientX, lastY: clientY };
+    document.body.style.cursor = 'grabbing';
+  }, []);
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const drag = activeDragRef.current;
+      if (!drag) return;
+      const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+
+      const rot = rotationRefs[drag.doorIdx].current;
+      rot.yaw += dx * 0.011;
+      rot.pitch = THREE.MathUtils.clamp(rot.pitch + dy * 0.0085, -1.25, 1.25);
+    };
+
+    const handlePointerUp = () => {
+      if (!activeDragRef.current) return;
+      activeDragRef.current = null;
+      document.body.style.cursor = 'auto';
+      syncDirtyMask();
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      document.body.style.cursor = 'auto';
+    };
+  }, [syncDirtyMask]);
+
+  const assets = useMemo(() => {
+    const tex = createShowcaseTextures();
+
+    const teakMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#D57A28'),
+      emissive: new THREE.Color('#271202'),
+      emissiveIntensity: 0.12,
+      map: tex.teak.colorTex,
+      bumpMap: tex.teak.bumpTex,
+      bumpScale: 0.008,
+      metalness: 0.04,
+      roughness: 0.44,
+      envMapIntensity: 1.25,
+    });
+
+    const teakFrameMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#C16A1E'),
+      emissive: new THREE.Color('#211002'),
+      emissiveIntensity: 0.1,
+      map: tex.teak.colorTex,
+      bumpMap: tex.teak.bumpTex,
+      bumpScale: 0.006,
+      metalness: 0.05,
+      roughness: 0.48,
+      envMapIntensity: 1.15,
+    });
+
+    const whiteSatinMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#F3F5F7'),
+      emissive: new THREE.Color('#1A1E24'),
+      emissiveIntensity: 0.1,
+      metalness: 0.03,
+      roughness: 0.3,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.35,
+      envMapIntensity: 1.2,
+    });
+
+    const beigeSatinMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#CFC6BC'),
+      emissive: new THREE.Color('#1B1815'),
+      emissiveIntensity: 0.09,
+      map: tex.beigeGrain.colorTex,
+      bumpMap: tex.beigeGrain.bumpTex,
+      bumpScale: 0.003,
+      metalness: 0.04,
+      roughness: 0.38,
+      envMapIntensity: 1.15,
+    });
+
+    const beigeTrimMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#DED8D0'),
+      emissive: new THREE.Color('#1A1714'),
+      emissiveIntensity: 0.08,
+      metalness: 0.03,
+      roughness: 0.36,
+      envMapIntensity: 1.15,
+    });
+
+    const ashTaupeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#B5A89C'),
+      emissive: new THREE.Color('#191512'),
+      emissiveIntensity: 0.09,
+      map: tex.ashTaupe.colorTex,
+      bumpMap: tex.ashTaupe.bumpTex,
+      bumpScale: 0.005,
+      metalness: 0.04,
+      roughness: 0.44,
+      envMapIntensity: 1.15,
+    });
+
+    const blackMatteMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#22262C'),
+      emissive: new THREE.Color('#090B0E'),
+      emissiveIntensity: 0.12,
+      metalness: 0.25,
+      roughness: 0.34,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 1.55,
+    });
+
+    const hardwareBlackMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#14171C'),
+      metalness: 0.72,
+      roughness: 0.24,
+      envMapIntensity: 1.5,
+    });
+
+    const hingeSteelMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#AEB6BF'),
+      metalness: 0.85,
+      roughness: 0.24,
+      envMapIntensity: 1.8,
+    });
+
+    const visionGlassMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#CBE0EB'),
+      metalness: 0.04,
+      roughness: 0.05,
+      transmission: 0.76,
+      transparent: true,
+      opacity: 0.72,
+      ior: 1.52,
+      thickness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      reflectivity: 0.96,
+      envMapIntensity: 2.3,
+      side: THREE.DoubleSide,
+    });
+
+    // True cutout extrude geometries for Door 1 (window + louver) and Door 5 (tall glass vision slot)
+    const door1SlabGeo = createCutoutDoorSlab(
+      DOORS[0].width - DOORS[0].frameWidth * 1.6,
+      DOORS[0].height - DOORS[0].frameWidth,
+      DOORS[0].slabDepth,
+      [
+        { cx: 0, cy: 0.56, w: 0.34, h: 0.34 },
+        { cx: 0, cy: -0.58, w: 0.36, h: 0.52 },
+      ]
+    );
+
+    const door5SlabGeo = createCutoutDoorSlab(
+      DOORS[4].width - DOORS[4].frameWidth * 1.6,
+      DOORS[4].height - DOORS[4].frameWidth,
+      DOORS[4].slabDepth,
+      [{ cx: 0, cy: 0.04, w: 0.26, h: 1.68 }]
+    );
+
+    return {
+      tex,
+      mats: {
+        teakMat,
+        teakFrameMat,
+        whiteSatinMat,
+        beigeSatinMat,
+        beigeTrimMat,
+        ashTaupeMat,
+        blackMatteMat,
+        hardwareBlackMat,
+        hingeSteelMat,
+        visionGlassMat,
+      },
+      door1SlabGeo,
+      door5SlabGeo,
+    };
+  }, []);
 
   const uniforms = useMemo(
     () => ({
@@ -451,8 +715,8 @@ export function TaitonFinale({
     []
   );
 
-  const { geometry, shaderMat } = useMemo(() => {
-    const count = Math.max(400, Math.floor(particleCount * 1.15));
+  const { geometry: particleGeo, shaderMat: particleMat } = useMemo(() => {
+    const count = Math.max(400, Math.floor(particleCount * 1.1));
     const targetPos = new Float32Array(count * 3);
     const scatterPos = new Float32Array(count * 3);
 
@@ -463,15 +727,15 @@ export function TaitonFinale({
     };
 
     for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.2;
-      const radius = 2.25 + rand() * 1.25;
-      targetPos[i * 3] = Math.cos(angle) * radius;
-      targetPos[i * 3 + 1] = Math.sin(angle) * radius;
-      targetPos[i * 3 + 2] = -0.35 + (rand() - 0.5) * 0.4;
+      const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+      const radius = 3.6 + rand() * 2.1;
+      targetPos[i * 3] = Math.cos(angle) * radius * 1.15;
+      targetPos[i * 3 + 1] = 1.45 + Math.sin(angle) * radius * 0.52;
+      targetPos[i * 3 + 2] = -1.6 + (rand() - 0.5) * 0.8;
 
-      scatterPos[i * 3] = (rand() - 0.5) * 14.0;
-      scatterPos[i * 3 + 1] = (rand() - 0.5) * 8.5;
-      scatterPos[i * 3 + 2] = -1.5 - rand() * 5.0;
+      scatterPos[i * 3] = (rand() - 0.5) * 16.0;
+      scatterPos[i * 3 + 1] = 1.5 + (rand() - 0.5) * 8.5;
+      scatterPos[i * 3 + 2] = -2.0 - rand() * 5.0;
     }
 
     const geo = new THREE.BufferGeometry();
@@ -492,50 +756,379 @@ export function TaitonFinale({
 
   useEffect(() => {
     return () => {
-      emblemClone.clear();
+      assets.tex.teak.colorTex.dispose();
+      assets.tex.teak.bumpTex.dispose();
+      assets.tex.ashTaupe.colorTex.dispose();
+      assets.tex.ashTaupe.bumpTex.dispose();
+      assets.tex.beigeGrain.colorTex.dispose();
+      assets.tex.beigeGrain.bumpTex.dispose();
+      assets.tex.shadowTex.dispose();
+      Object.values(assets.mats).forEach((m) => m.dispose());
+      assets.door1SlabGeo.dispose();
+      assets.door5SlabGeo.dispose();
     };
-  }, [emblemClone]);
+  }, [assets]);
 
   useEffect(() => {
     return () => {
-      geometry.dispose();
-      shaderMat.dispose();
+      particleGeo.dispose();
+      particleMat.dispose();
     };
-  }, [geometry, shaderMat]);
+  }, [particleGeo, particleMat]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
-    const converge = THREE.MathUtils.smoothstep(p, 0.85, 0.95);
-    const finaleReveal = THREE.MathUtils.smoothstep(p, 0.83, 0.89);
+    const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.94);
+    const reveal = THREE.MathUtils.smoothstep(p, 0.84, 0.9);
+    const isNowActive = p >= 0.88;
+
+    if (isNowActive !== sceneActive) {
+      setSceneActive(isNowActive);
+    }
 
     if (finaleRootRef.current) {
-      finaleRootRef.current.visible = finaleReveal > 0.01;
+      finaleRootRef.current.visible = reveal > 0.01;
+    }
+
+    if (collectionRef.current) {
+      const targetScale = Math.max(0.001, reveal);
+      const curScale = THREE.MathUtils.damp(collectionRef.current.scale.x, targetScale, 7, dt);
+      collectionRef.current.scale.setScalar(curScale);
     }
 
     uniforms.uTime.value = state.clock.elapsedTime;
     uniforms.uConverge.value = THREE.MathUtils.damp(uniforms.uConverge.value, converge, 4.5, dt);
-
-    if (emblemRef.current) {
-      emblemRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.22;
-      const scale = Math.max(0.001, (0.9 + converge * 0.2) * finaleReveal);
-      emblemRef.current.scale.setScalar(scale);
-    }
-
-    if (lightSweepRef.current) {
-      lightSweepRef.current.position.x = Math.sin(state.clock.elapsedTime * 0.7) * 3.2;
-      lightSweepRef.current.intensity = (18 + converge * 26) * finaleReveal;
-    }
   });
 
+  const anyDirty = dirtyMask.some(Boolean);
+  const m = assets.mats;
+
   return (
-    <group ref={finaleRootRef} position={[0, 2.75, -54]}>
-      <pointLight ref={lightSweepRef} position={[2, 1.5, 3.2]} color="#FFE7C4" distance={16} decay={2} />
-      <group ref={emblemRef}>
-        <primitive object={emblemClone} />
-        <FinaleDoorCollection />
+    <group ref={finaleRootRef} position={[0, 0, -54.1]}>
+      {/* Balanced front + rear architectural showroom lighting so front, back, sides, and wood grain read crisply during 360° inspection */}
+      <pointLight position={[0, 3.8, 4.4]} color="#FFF3E0" intensity={34} distance={15} decay={2} />
+      <pointLight position={[-4.5, 2.2, 3.2]} color="#D6E6F5" intensity={18} distance={13} decay={2} />
+      <pointLight position={[4.5, 2.2, 3.2]} color="#FFE5BE" intensity={18} distance={13} decay={2} />
+      <pointLight position={[0, 2.6, -4.0]} color="#DCE9F6" intensity={24} distance={14} decay={2} />
+
+      <group ref={collectionRef}>
+        {/* =================================================================
+            DOOR 1 (FAR LEFT): Ash-Taupe Timber + Through Square Glass + White Louvers
+           ================================================================= */}
+        <InteractiveDoorStation
+          spec={DOORS[0]}
+          index={0}
+          rotationRef={rotationRefs[0]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[0]}
+          isSceneVisible={sceneActive}
+          shadowTex={assets.tex.shadowTex}
+        >
+          <ArchitecturalDoorFrame
+            w={DOORS[0].width}
+            h={DOORS[0].height}
+            frameDepth={DOORS[0].frameDepth}
+            frameWidth={DOORS[0].frameWidth}
+            mat={m.ashTaupeMat}
+            hingeMat={m.hingeSteelMat}
+          />
+          <mesh
+            position={[0, -DOORS[0].frameWidth / 2, 0]}
+            geometry={assets.door1SlabGeo}
+            material={m.ashTaupeMat}
+            castShadow
+            receiveShadow
+          />
+          {/* Through-hole white square window frame (wraps both front & back) */}
+          <group position={[0, 0.56 - DOORS[0].frameWidth / 2, 0]}>
+            <mesh position={[0, 0.175, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.37, 0.032, DOORS[0].slabDepth + 0.012]} />
+            </mesh>
+            <mesh position={[0, -0.175, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.37, 0.032, DOORS[0].slabDepth + 0.012]} />
+            </mesh>
+            <mesh position={[-0.175, 0, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.032, 0.37, DOORS[0].slabDepth + 0.012]} />
+            </mesh>
+            <mesh position={[0.175, 0, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.032, 0.37, DOORS[0].slabDepth + 0.012]} />
+            </mesh>
+            <mesh material={m.visionGlassMat}>
+              <boxGeometry args={[0.33, 0.33, 0.012]} />
+            </mesh>
+          </group>
+          {/* Through-hole lower white ventilation louver box + 9 angled 3D slats */}
+          <group position={[0, -0.58 - DOORS[0].frameWidth / 2, 0]}>
+            <mesh position={[0, 0.265, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.38, 0.026, DOORS[0].slabDepth + 0.01]} />
+            </mesh>
+            <mesh position={[0, -0.265, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.38, 0.026, DOORS[0].slabDepth + 0.01]} />
+            </mesh>
+            <mesh position={[-0.18, 0, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.026, 0.54, DOORS[0].slabDepth + 0.01]} />
+            </mesh>
+            <mesh position={[0.18, 0, 0]} material={m.whiteSatinMat}>
+              <boxGeometry args={[0.026, 0.54, DOORS[0].slabDepth + 0.01]} />
+            </mesh>
+            {[-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2].map((ly) => (
+              <mesh key={ly} position={[0, ly, 0]} rotation={[0.42, 0, 0]} material={m.whiteSatinMat} castShadow>
+                <boxGeometry args={[0.34, 0.018, DOORS[0].slabDepth * 0.92]} />
+              </mesh>
+            ))}
+          </group>
+          <DoubleSidedLeverLockset
+            x={-(DOORS[0].width / 2 - DOORS[0].frameWidth - 0.095)}
+            y={-0.06}
+            slabDepth={DOORS[0].slabDepth}
+            mat={m.hardwareBlackMat}
+          />
+        </InteractiveDoorStation>
+
+        {/* =================================================================
+            DOOR 2 (INNER LEFT): Satin Pure White with Double Vertical Black Inlays
+           ================================================================= */}
+        <InteractiveDoorStation
+          spec={DOORS[1]}
+          index={1}
+          rotationRef={rotationRefs[1]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[1]}
+          isSceneVisible={sceneActive}
+          shadowTex={assets.tex.shadowTex}
+        >
+          <ArchitecturalDoorFrame
+            w={DOORS[1].width}
+            h={DOORS[1].height}
+            frameDepth={DOORS[1].frameDepth}
+            frameWidth={DOORS[1].frameWidth}
+            mat={m.whiteSatinMat}
+            hingeMat={m.hingeSteelMat}
+          />
+          <mesh
+            position={[0, -DOORS[1].frameWidth / 2, 0]}
+            material={m.whiteSatinMat}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry
+              args={[
+                DOORS[1].width - DOORS[1].frameWidth * 1.6,
+                DOORS[1].height - DOORS[1].frameWidth,
+                DOORS[1].slabDepth,
+              ]}
+            />
+          </mesh>
+          {/* Vertical black architectural inlays mirrored on BOTH front and back */}
+          {[1, -1].map((side) => (
+            <group key={side} position={[-0.31, 0, side * (DOORS[1].slabDepth / 2 + 0.001)]}>
+              <mesh position={[0, 0.59, 0]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.016, 1.24, 0.004]} />
+              </mesh>
+              <mesh position={[0, -0.68, 0]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.016, 1.1, 0.004]} />
+              </mesh>
+            </group>
+          ))}
+          <DoubleSidedLeverLockset
+            x={-0.36}
+            y={-0.06}
+            slabDepth={DOORS[1].slabDepth}
+            mat={m.hardwareBlackMat}
+          />
+        </InteractiveDoorStation>
+
+        {/* =================================================================
+            DOOR 3 (CENTER HERO): Natural Honey Teak Wood with 3 Horizontal Bars
+           ================================================================= */}
+        <InteractiveDoorStation
+          spec={DOORS[2]}
+          index={2}
+          rotationRef={rotationRefs[2]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[2]}
+          isSceneVisible={sceneActive}
+          shadowTex={assets.tex.shadowTex}
+        >
+          <ArchitecturalDoorFrame
+            w={DOORS[2].width}
+            h={DOORS[2].height}
+            frameDepth={DOORS[2].frameDepth}
+            frameWidth={DOORS[2].frameWidth}
+            mat={m.teakFrameMat}
+            hingeMat={m.hingeSteelMat}
+          />
+          <mesh
+            position={[0, -DOORS[2].frameWidth / 2, 0]}
+            material={m.teakMat}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry
+              args={[
+                DOORS[2].width - DOORS[2].frameWidth * 1.65,
+                DOORS[2].height - DOORS[2].frameWidth,
+                DOORS[2].slabDepth,
+              ]}
+            />
+          </mesh>
+          {/* Three crisp horizontal dark inlay bars on BOTH front and back */}
+          {[1, -1].map((side) => (
+            <group key={side} position={[0.145, -0.1, side * (DOORS[2].slabDepth / 2 + 0.001)]}>
+              {[0.054, 0, -0.054].map((gy) => (
+                <mesh key={gy} position={[0, gy, 0]} material={m.hardwareBlackMat}>
+                  <boxGeometry args={[0.68, 0.016, 0.005]} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+          <DoubleSidedLeverLockset
+            x={-0.375}
+            y={-0.09}
+            slabDepth={DOORS[2].slabDepth}
+            mat={m.hardwareBlackMat}
+          />
+        </InteractiveDoorStation>
+
+        {/* =================================================================
+            DOOR 4 (INNER RIGHT): Warm Beige with Asymmetric Black Cross Grooves
+           ================================================================= */}
+        <InteractiveDoorStation
+          spec={DOORS[3]}
+          index={3}
+          rotationRef={rotationRefs[3]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[3]}
+          isSceneVisible={sceneActive}
+          shadowTex={assets.tex.shadowTex}
+        >
+          <ArchitecturalDoorFrame
+            w={DOORS[3].width}
+            h={DOORS[3].height}
+            frameDepth={DOORS[3].frameDepth}
+            frameWidth={DOORS[3].frameWidth}
+            mat={m.beigeTrimMat}
+            hingeMat={m.hingeSteelMat}
+          />
+          <mesh
+            position={[0, -DOORS[3].frameWidth / 2, 0]}
+            material={m.beigeSatinMat}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry
+              args={[
+                DOORS[3].width - DOORS[3].frameWidth * 1.6,
+                DOORS[3].height - DOORS[3].frameWidth,
+                DOORS[3].slabDepth,
+              ]}
+            />
+          </mesh>
+          {/* Asymmetric horizontal + vertical cross grooves on BOTH front and back */}
+          {[1, -1].map((side) => (
+            <group key={side} position={[0, -DOORS[3].frameWidth / 2, side * (DOORS[3].slabDepth / 2 + 0.001)]}>
+              <mesh position={[0, -0.34, 0]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[DOORS[3].width - DOORS[3].frameWidth * 1.65, 0.014, 0.004]} />
+              </mesh>
+              <mesh position={[0.26, 0, 0]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.014, DOORS[3].height - DOORS[3].frameWidth * 1.1, 0.004]} />
+              </mesh>
+            </group>
+          ))}
+          <DoubleSidedLeverLockset
+            x={-0.36}
+            y={-0.06}
+            slabDepth={DOORS[3].slabDepth}
+            mat={m.hardwareBlackMat}
+          />
+        </InteractiveDoorStation>
+
+        {/* =================================================================
+            DOOR 5 (FAR RIGHT): Matte Charcoal-Black with Through Vertical Glass Slot
+           ================================================================= */}
+        <InteractiveDoorStation
+          spec={DOORS[4]}
+          index={4}
+          rotationRef={rotationRefs[4]}
+          onStartDrag={startDrag}
+          onDoubleClickDoor={resetDoor}
+          onResetSingleDoor={resetDoor}
+          isDirty={dirtyMask[4]}
+          isSceneVisible={sceneActive}
+          shadowTex={assets.tex.shadowTex}
+        >
+          <ArchitecturalDoorFrame
+            w={DOORS[4].width}
+            h={DOORS[4].height}
+            frameDepth={DOORS[4].frameDepth}
+            frameWidth={DOORS[4].frameWidth}
+            mat={m.blackMatteMat}
+            hingeMat={m.hingeSteelMat}
+          />
+          <mesh
+            position={[0, -DOORS[4].frameWidth / 2, 0]}
+            geometry={assets.door5SlabGeo}
+            material={m.blackMatteMat}
+            castShadow
+            receiveShadow
+          />
+          {/* Through-cut vertical architectural glass vision slot + slim perimeter bead */}
+          <group position={[0, 0.04 - DOORS[4].frameWidth / 2, 0]}>
+            <mesh position={[0, 0.85, 0]} material={m.hardwareBlackMat}>
+              <boxGeometry args={[0.29, 0.024, DOORS[4].slabDepth + 0.01]} />
+            </mesh>
+            <mesh position={[0, -0.85, 0]} material={m.hardwareBlackMat}>
+              <boxGeometry args={[0.29, 0.024, DOORS[4].slabDepth + 0.01]} />
+            </mesh>
+            <mesh position={[-0.135, 0, 0]} material={m.hardwareBlackMat}>
+              <boxGeometry args={[0.024, 1.72, DOORS[4].slabDepth + 0.01]} />
+            </mesh>
+            <mesh position={[0.135, 0, 0]} material={m.hardwareBlackMat}>
+              <boxGeometry args={[0.024, 1.72, DOORS[4].slabDepth + 0.01]} />
+            </mesh>
+            <mesh material={m.visionGlassMat}>
+              <boxGeometry args={[0.25, 1.66, 0.014]} />
+            </mesh>
+          </group>
+          <DoubleSidedLeverLockset
+            x={-(DOORS[4].width / 2 - DOORS[4].frameWidth - 0.095)}
+            y={-0.06}
+            slabDepth={DOORS[4].slabDepth}
+            mat={m.hardwareBlackMat}
+          />
+        </InteractiveDoorStation>
       </group>
-      <points geometry={geometry} material={shaderMat} />
+
+      {/* Subtle floating interaction cue + Reset All button in Scene 07 */}
+      {sceneActive && (
+        <Html position={[0, -0.36, 0.4]} center style={{ pointerEvents: 'auto' }}>
+          <div className="flex items-center gap-3 whitespace-nowrap rounded-sm border border-[#AEB8C2]/25 bg-[#15191E]/85 px-3.5 py-1.5 backdrop-blur-md">
+            <span className="font-mono text-[9px] tracking-[0.22em] text-[#AEB6BF]">
+              DRAG ANY DOOR TO ROTATE · DOUBLE-CLICK TO RESET
+            </span>
+            {anyDirty && (
+              <button
+                type="button"
+                onClick={resetAllDoors}
+                className="cursor-pointer rounded-sm border border-[#C6A46A]/65 bg-[#C6A46A]/15 px-2 py-0.5 font-mono text-[9px] font-medium tracking-[0.2em] text-[#C6A46A] transition-colors hover:bg-[#C6A46A] hover:text-[#15191E]"
+              >
+                RESET VIEW
+              </button>
+            )}
+          </div>
+        </Html>
+      )}
+
+      <points geometry={particleGeo} material={particleMat} />
     </group>
   );
 }

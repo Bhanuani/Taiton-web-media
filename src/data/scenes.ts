@@ -107,9 +107,9 @@ export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
   { progress: 0.76, position: [0, 4.6, -27.2], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
   { progress: 0.83, position: [0.6, 3.6, -27.6], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
   { progress: 0.87, position: [-0.5, 3.2, -28.0], target: [0, 1.2, -39.2], fov: 47, roll: 0 },
-  // Scene 07: Ascend into dark horizon for TAITON brand emblem & particle convergence at z = -54
-  { progress: 0.91, position: [0, 2.55, -46.4], target: [0, 2.15, -54], fov: 42, roll: 0 },
-  { progress: 1.0, position: [0, 2.45, -47.6], target: [0, 2.1, -54], fov: 40, roll: 0 },
+  // Scene 07: Full-screen 3D architectural 5-door gallery & particle convergence at z = -54
+  { progress: 0.91, position: [0, 1.65, -45.8], target: [0, 1.38, -54.1], fov: 40, roll: 0 },
+  { progress: 1.0, position: [0, 1.5, -46.8], target: [0, 1.38, -54.1], fov: 38, roll: 0 },
 ];
 
 export const APPLICATIONS: ApplicationSpec[] = [
