@@ -1,0 +1,133 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { useProgress } from '@react-three/drei';
+import * as THREE from 'three';
+import { AtmosphericEnvironment } from './AtmosphericEnvironment';
+import { CameraRig } from './CameraRig';
+import { HeroMonolith } from './HeroMonolith';
+import { createTaitonMaterials } from './materials';
+import { getProceduralTextures } from './textures';
+import type { ApplicationSpec, DeviceTier } from '../types/scene';
+
+// Lazy-load heavy GLB-backed product scenes to keep initial bundle lean
+const LazyAluminiumProfileShowcase = lazy(() =>
+  import('./AluminiumProfileShowcase').then((m) => ({ default: m.AluminiumProfileShowcase }))
+);
+const LazyShowerEnclosureShowcase = lazy(() =>
+  import('./ShowerEnclosureShowcase').then((m) => ({ default: m.ShowerEnclosureShowcase }))
+);
+const LazyApplicationsGallery = lazy(() =>
+  import('./ApplicationsGallery').then((m) => ({ default: m.ApplicationsGallery }))
+);
+const LazyTaitonFinale = lazy(() =>
+  import('./TaitonFinale').then((m) => ({ default: m.TaitonFinale }))
+);
+
+interface ExperienceCanvasProps {
+  scrollProgressRef: React.MutableRefObject<number>;
+  deviceTier: DeviceTier;
+  selectedApp: ApplicationSpec | null;
+  onSelectApp: (app: ApplicationSpec) => void;
+  onLoadProgress: (progress: number, ready: boolean) => void;
+  onContextLost: () => void;
+}
+
+function AssetProgressBridge({
+  onLoadProgress,
+}: {
+  onLoadProgress: (progress: number, ready: boolean) => void;
+}) {
+  const { progress, active } = useProgress();
+
+  useEffect(() => {
+    const normalized = Math.min(100, Math.round(progress));
+    onLoadProgress(normalized, !active && normalized >= 100);
+  }, [progress, active, onLoadProgress]);
+
+  return null;
+}
+
+export function ExperienceCanvas({
+  scrollProgressRef,
+  deviceTier,
+  selectedApp,
+  onSelectApp,
+  onLoadProgress,
+  onContextLost,
+}: ExperienceCanvasProps) {
+  const [inspectedOffset] = useState({ yaw: 0, pitch: 0, active: false });
+
+  const materials = useMemo(
+    () => createTaitonMaterials(deviceTier.enableTransmission),
+    [deviceTier.enableTransmission]
+  );
+
+  useEffect(() => {
+    return () => {
+      materials.dispose();
+      getProceduralTextures().dispose();
+    };
+  }, [materials]);
+
+  return (
+    <div className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#050608]">
+      <Canvas
+        shadows={!deviceTier.isMobile}
+        dpr={deviceTier.dpr}
+        camera={{ position: [0, 2.8, 14.5], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
+        gl={{
+          antialias: !deviceTier.isMobile,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.12,
+        }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            onContextLost();
+          });
+        }}
+      >
+        <AssetProgressBridge onLoadProgress={onLoadProgress} />
+
+        <AtmosphericEnvironment scrollProgressRef={scrollProgressRef} deviceTier={deviceTier} />
+        <CameraRig
+          scrollProgressRef={scrollProgressRef}
+          deviceTier={deviceTier}
+          inspectedOffset={inspectedOffset}
+        />
+
+        {/* Stage 2 Hero Monolith (immediately available) */}
+        <HeroMonolith
+          materials={materials}
+          scrollProgressRef={scrollProgressRef}
+          isMobile={deviceTier.isMobile}
+        />
+
+        {/* Lazy-loaded GLB-backed Architectural Scenes */}
+        <Suspense fallback={null}>
+          <LazyAluminiumProfileShowcase
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+          />
+          <LazyShowerEnclosureShowcase
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+          />
+          <LazyApplicationsGallery
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            selectedApp={selectedApp}
+            onSelectApp={onSelectApp}
+            isMobile={deviceTier.isMobile}
+          />
+          <LazyTaitonFinale
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            particleCount={deviceTier.particleCount}
+          />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
