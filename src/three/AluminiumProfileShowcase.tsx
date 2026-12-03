@@ -103,23 +103,6 @@ function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   shape.lineTo(-0.64, 0.34);
   shape.closePath();
 
-  // Hollow internal base chambers (wound clockwise inside reinforced base webs)
-  const leftChamber = new THREE.Path();
-  leftChamber.moveTo(-0.535, -0.262);
-  leftChamber.lineTo(-0.535, -0.224);
-  leftChamber.lineTo(-0.335, -0.224);
-  leftChamber.lineTo(-0.335, -0.262);
-  leftChamber.closePath();
-  shape.holes.push(leftChamber);
-
-  const rightChamber = new THREE.Path();
-  rightChamber.moveTo(0.155, -0.262);
-  rightChamber.lineTo(0.155, -0.224);
-  rightChamber.lineTo(0.495, -0.224);
-  rightChamber.lineTo(0.495, -0.262);
-  rightChamber.closePath();
-  shape.holes.push(rightChamber);
-
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: EXTRUSION_LENGTH,
     bevelEnabled: true,
