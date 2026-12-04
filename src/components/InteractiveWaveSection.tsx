@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import * as THREE from 'three';
 import waveArtworkUrl from '../assets/wave-backdrop.jpg';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
@@ -9,6 +13,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform vec2 uVelocity;
   uniform float uActivity;
   uniform float uPlaneAspect;
+  uniform float uEntryDepth;
 
   varying vec2 vUv;
   varying vec3 vNormal;
@@ -42,7 +47,15 @@ const VERTEX_SHADER = /* glsl */ `
       0.015;
 
     float primaryLift = primaryFalloff * (0.07 + speedMag * 0.032) + directionalPush * 0.048 + primaryRipple;
-    return (primaryLift + secondarySwell) * uActivity * edgeMask;
+    float cursorWave = (primaryLift + secondarySwell) * uActivity * edgeMask;
+
+    // Subtle 3D terrain curvature visible during the forward camera flight; settles to 0 at rest
+    float entryTopography =
+      (sin(uv.x * 3.14159265) * 0.26 + cos(uv.y * 4.4 + uv.x * 2.8) * 0.14) *
+      uEntryDepth *
+      edgeMask;
+
+    return cursorWave + entryTopography;
   }
 
   void main() {
@@ -107,15 +120,15 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     vec3 shaded = clamp(texColor.rgb * (1.0 + lightingDelta) + vec3(spec) + vElevation * 0.14 * uActivity, 0.0, 1.0);
 
-    // During hero-to-3D forward camera entry, feather perimeter into deep backdrop so no edges clip;
-    // at settled resting position (uEntryReveal == 1.0), edgeMask evaluates to 1.0 (zero modification).
+    // Feather perimeter cleanly during camera approach so the 3D wave emerges from deep navy without box edges;
+    // at settled landing (uEntryReveal == 1.0), perimeterBlend is 1.0 (full uncropped original artwork).
     float borderFade =
-      smoothstep(0.0, 0.14, vUv.x) *
-      smoothstep(1.0, 0.86, vUv.x) *
-      smoothstep(0.0, 0.14, vUv.y) *
-      smoothstep(1.0, 0.86, vUv.y);
+      smoothstep(0.0, 0.18, vUv.x) *
+      smoothstep(1.0, 0.82, vUv.x) *
+      smoothstep(0.0, 0.18, vUv.y) *
+      smoothstep(1.0, 0.82, vUv.y);
     float perimeterBlend = mix(borderFade, 1.0, uEntryReveal);
-    vec3 finalRgb = mix(vec3(0.027, 0.043, 0.063), shaded, perimeterBlend);
+    vec3 finalRgb = mix(vec3(0.024, 0.036, 0.059), shaded, perimeterBlend);
 
     gl_FragColor = vec4(finalRgb, texColor.a);
     #include <colorspace_fragment>
@@ -126,10 +139,10 @@ interface InteractiveWaveSectionProps {
   heroRef: RefObject<HTMLElement | null>;
 }
 
-function getHeroTransitionProgress(heroEl: HTMLElement | null): number {
+function computeStaticProgress(heroEl: HTMLElement | null): number {
   if (typeof window === 'undefined') return 0;
   const heroHeight = heroEl ? Math.max(heroEl.offsetHeight, 380) : Math.max(window.innerHeight * 0.75, 380);
-  return THREE.MathUtils.clamp(window.scrollY / heroHeight, 0, 1);
+  return THREE.MathUtils.clamp(window.scrollY / (heroHeight + 220), 0, 1);
 }
 
 export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps) {
@@ -168,17 +181,21 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
     renderer.toneMapping = THREE.NoToneMapping;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#070B10');
+    scene.background = new THREE.Color('#06090F');
 
+    const startFov = 44;
     const finalFov = 32;
-    const startFov = 36;
-    const finalCamZ = 2.8;
-    const startCamZ = 3.55;
+    const startPos = new THREE.Vector3(-0.42, -0.58, 5.15);
+    const finalPos = new THREE.Vector3(0, 0, 2.8);
+    const startTarget = new THREE.Vector3(0.28, 0.22, -0.35);
+    const finalTarget = new THREE.Vector3(0, 0, 0);
+    const camTarget = new THREE.Vector3().copy(startTarget);
 
     const initialW = Math.max(layerEl.clientWidth, 1);
     const initialH = Math.max(layerEl.clientHeight, 1);
-    const camera = new THREE.PerspectiveCamera(startFov, initialW / initialH, 0.1, 12);
-    camera.position.set(0, -0.12, startCamZ);
+    const camera = new THREE.PerspectiveCamera(startFov, initialW / initialH, 0.1, 16);
+    camera.position.copy(startPos);
+    camera.lookAt(camTarget);
 
     const isNarrow = initialW < 768;
     const geometry = new THREE.PlaneGeometry(1, 1, isNarrow ? 96 : 160, isNarrow ? 64 : 96);
@@ -193,6 +210,7 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
       uPlaneAspect: { value: initialW / initialH },
       uTexAspect: { value: 1024 / 573 },
       uEntryReveal: { value: 0 },
+      uEntryDepth: { value: 1 },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -215,8 +233,8 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
 
-      // Size plane to match exact final settled camera view (finalCamZ / finalFov)
-      const frustumH = 2 * Math.tan(THREE.MathUtils.degToRad(finalFov) * 0.5) * finalCamZ;
+      // Match mesh dimensions to final settled camera (finalPos / finalFov)
+      const frustumH = 2 * Math.tan(THREE.MathUtils.degToRad(finalFov) * 0.5) * finalPos.z;
       const frustumW = frustumH * aspect;
       mesh.scale.set(frustumW, frustumH, 1);
       uniforms.uPlaneAspect.value = aspect;
@@ -224,32 +242,35 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
 
     updateSize();
 
-    let targetScrollProgress = getHeroTransitionProgress(heroRef.current);
-    let currentScrollProgress = targetScrollProgress;
+    // Scroll-scrubbed progress via GSAP ScrollTrigger + smooth exponential damping in animate()
+    let targetScrollP = computeStaticProgress(heroRef.current);
+    let currentScrollP = targetScrollP;
 
-    const applyCameraFromProgress = (rawProgress: number) => {
+    const applyCameraFromScroll = (rawProgress: number) => {
       const p = THREE.MathUtils.clamp(rawProgress, 0, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
+      // Delay camera arrival smoothly so the majority of forward travel happens while the 3D scene is visible
+      const camPhase = THREE.MathUtils.clamp((p - 0.08) / 0.92, 0, 1);
+      const easedCam = camPhase * camPhase * (3 - 2 * camPhase);
 
-      camera.position.z = THREE.MathUtils.lerp(startCamZ, finalCamZ, eased);
-      camera.position.y = THREE.MathUtils.lerp(-0.12, 0, eased);
-      camera.rotation.x = THREE.MathUtils.lerp(0.045, 0, eased);
+      camera.position.lerpVectors(startPos, finalPos, easedCam);
+      camTarget.lerpVectors(startTarget, finalTarget, easedCam);
+      camera.lookAt(camTarget);
 
-      const nextFov = THREE.MathUtils.lerp(startFov, finalFov, eased);
+      const nextFov = THREE.MathUtils.lerp(startFov, finalFov, easedCam);
       if (Math.abs(camera.fov - nextFov) > 0.005) {
         camera.fov = nextFov;
         camera.updateProjectionMatrix();
       }
 
-      uniforms.uEntryReveal.value = eased;
+      uniforms.uEntryReveal.value = THREE.MathUtils.smoothstep(easedCam, 0.35, 1.0);
+      uniforms.uEntryDepth.value = 1 - easedCam;
 
-      // Gradually reveal the fixed 3D wave layer as the user scrolls down out of the hero
-      const layerOpacity = THREE.MathUtils.smoothstep(p, 0.02, 0.52);
+      const layerOpacity = THREE.MathUtils.smoothstep(p, 0.02, 0.3);
       layerEl.style.opacity = layerOpacity.toFixed(4);
       layerEl.style.visibility = layerOpacity > 0.002 ? 'visible' : 'hidden';
     };
 
-    applyCameraFromProgress(currentScrollProgress);
+    applyCameraFromScroll(currentScrollP);
 
     const targetMouse = new THREE.Vector2(0.5, 0.5);
     const prevMouse = new THREE.Vector2(0.5, 0.5);
@@ -271,13 +292,12 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
       lastFrameTime = now;
       uniforms.uTime.value += dt;
 
-      // Smooth damped hero-to-3D forward camera travel; stops once at 1.0
-      const scrollLerp = 1 - Math.exp(-dt * 8.5);
-      currentScrollProgress += (targetScrollProgress - currentScrollProgress) * scrollLerp;
-      if (Math.abs(targetScrollProgress - currentScrollProgress) < 0.0004) {
-        currentScrollProgress = targetScrollProgress;
+      const scrollLerp = 1 - Math.exp(-dt * 6.8);
+      currentScrollP += (targetScrollP - currentScrollP) * scrollLerp;
+      if (Math.abs(targetScrollP - currentScrollP) < 0.0005) {
+        currentScrollP = targetScrollP;
       }
-      applyCameraFromProgress(currentScrollProgress);
+      applyCameraFromScroll(currentScrollP);
 
       const timeSinceMove = now - lastMoveTime;
       if (!isPointerInside || timeSinceMove > 140) {
@@ -305,7 +325,7 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
 
       renderer.render(scene, camera);
 
-      const cameraSettling = Math.abs(targetScrollProgress - currentScrollProgress) > 0.0004;
+      const cameraSettling = Math.abs(targetScrollP - currentScrollP) > 0.0005;
       const surfaceSettling =
         uniforms.uActivity.value > 0.0008 ||
         uniforms.uVelocity.value.lengthSq() > 0.00001 ||
@@ -337,17 +357,44 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
     texture.magFilter = THREE.LinearFilter;
     uniforms.uTexture.value = texture;
 
-    const onScroll = () => {
-      const next = getHeroTransitionProgress(heroRef.current);
-      if (Math.abs(next - targetScrollProgress) > 0.0002) {
-        targetScrollProgress = next;
+    const heroEl = heroRef.current;
+    const scrollTriggerInstance = heroEl
+      ? ScrollTrigger.create({
+          trigger: heroEl,
+          start: 'top top',
+          end: () => `+=${Math.max(heroEl.offsetHeight + 220, 560)}`,
+          scrub: true,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            targetScrollP = self.progress;
+            scheduleRender();
+          },
+          onLeave: () => {
+            targetScrollP = 1;
+            scheduleRender();
+          },
+          onLeaveBack: () => {
+            targetScrollP = 0;
+            scheduleRender();
+          },
+        })
+      : null;
+
+    if (scrollTriggerInstance) {
+      targetScrollP = scrollTriggerInstance.progress;
+      currentScrollP = targetScrollP;
+      applyCameraFromScroll(currentScrollP);
+    }
+
+    const onWindowScroll = () => {
+      if (window.scrollY <= 1 && targetScrollP !== 0) {
+        targetScrollP = 0;
         scheduleRender();
       }
     };
 
     const updatePointerFromClient = (clientX: number, clientY: number) => {
       const heroRect = heroRef.current?.getBoundingClientRect();
-      // Only deform background wave once cursor is below hero banner (or after camera entered 3D background)
       const waveTopBound = heroRect ? Math.max(0, heroRect.bottom) : 0;
       const rect = layerEl.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
@@ -425,8 +472,11 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
 
     const resizeObserver = new ResizeObserver(() => {
       updateSize();
-      targetScrollProgress = getHeroTransitionProgress(heroRef.current);
-      renderSingleFrame();
+      ScrollTrigger.refresh();
+      targetScrollP = scrollTriggerInstance
+        ? scrollTriggerInstance.progress
+        : computeStaticProgress(heroEl);
+      scheduleRender();
     });
     resizeObserver.observe(layerEl);
 
@@ -436,7 +486,7 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
       }
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -448,8 +498,9 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      scrollTriggerInstance?.kill();
       resizeObserver.disconnect();
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onWindowScroll);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('touchstart', onTouchStart);
@@ -469,8 +520,8 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
     if (!layerEl) return;
 
     const syncStaticOpacity = () => {
-      const p = getHeroTransitionProgress(heroRef.current);
-      const opacity = THREE.MathUtils.smoothstep(p, 0.02, 0.52);
+      const p = computeStaticProgress(heroRef.current);
+      const opacity = THREE.MathUtils.smoothstep(p, 0.02, 0.3);
       layerEl.style.opacity = opacity.toFixed(4);
       layerEl.style.visibility = opacity > 0.002 ? 'visible' : 'hidden';
     };
@@ -488,7 +539,7 @@ export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps)
     <div
       ref={layerRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#070B10]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#06090F]"
       style={{ opacity: 0, visibility: 'hidden' }}
     >
       {useStaticFallback ? (
