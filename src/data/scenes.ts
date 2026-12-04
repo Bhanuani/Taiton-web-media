@@ -80,44 +80,39 @@ export const SCENES: SceneMetadata[] = [
   },
 ];
 
-export const FINALE_ROOT_Z = -180;
-export const FINALE_DOORWAY_Z = FINALE_ROOT_Z + 0.16; // -179.84
-
 /**
- * Continuous architectural campus spline keyframes mapped across normalized scroll progress [0..1].
- * Starts outside the 5-story TAITON HQ (Reference Image 1), enters its ground showroom,
- * and journeys smoothly between separate product buildings before finishing inside the
- * Modern Residential Door House.
+ * Continuous spline keyframes mapped across normalized scroll progress [0..1].
+ * Crafted so camera motion flows smoothly across wide, low-angle, macro,
+ * orbital, elevated top-angle, and zenith shots without abrupt cuts.
  */
 export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
-  // Scene 01: Dramatic 3/4 street-level exterior establishing shot of TAITON Building (Reference Image 1)
-  { progress: 0.0, position: [-9.6, 3.6, 22.8], target: [0.6, 6.2, -3.0], fov: 46, roll: 0 },
-  { progress: 0.08, position: [-2.4, 2.2, 13.5], target: [-0.85, 2.5, -1.0], fov: 44, roll: 0 },
-  // Scene 02: Approach ground showroom steps & enter through bi-parting HeroMonolith entrance doors
-  { progress: 0.16, position: [-0.85, 1.85, 6.2], target: [-0.85, 1.85, -1.5], fov: 42, roll: 0 },
-  { progress: 0.25, position: [-0.85, 1.85, -2.5], target: [2.5, 1.85, -12.0], fov: 44, roll: 0 },
-  // Scene 03: Transition to Extrusion & Glazing Engineering Pavilion at [18, 0, -34]
-  { progress: 0.30, position: [13.5, 2.5, -19.5], target: [18, 1.8, -34], fov: 42, roll: 0 },
-  { progress: 0.36, position: [19.4, 1.48, -31.8], target: [18, 1.4, -34], fov: 34, roll: 0.01 },
-  { progress: 0.42, position: [16.2, 1.85, -32.2], target: [18, 1.4, -34], fov: 36, roll: 0 },
-  // Scene 04: Glide to Limestone & Cedar Spa Bath Villa at [-16, 0, -68]
-  { progress: 0.47, position: [-10.5, 2.5, -54.5], target: [-16, 1.8, -68], fov: 42, roll: 0 },
-  { progress: 0.54, position: [-13.2, 1.7, -64.4], target: [-16, 1.65, -68], fov: 38, roll: -0.01 },
-  // Scene 05: 360° orbital inspection inside Spa Bath Villa around Shower Enclosure
-  { progress: 0.61, position: [-12.2, 1.25, -68.2], target: [-16, 1.65, -68], fov: 36, roll: 0.015 },
-  { progress: 0.66, position: [-14.8, 3.3, -71.6], target: [-16, 1.55, -68], fov: 38, roll: 0 },
-  { progress: 0.70, position: [-19.6, 1.85, -70.0], target: [-16, 1.65, -68], fov: 40, roll: -0.01 },
-  // Scene 06: Journey across 3 separate product buildings (Sliding-Folding Villa -> Office Tower -> Bedroom Residence)
-  { progress: 0.75, position: [10.5, 2.3, -91.0], target: [16, 1.6, -102], fov: 43, roll: 0 },
-  { progress: 0.80, position: [-9.5, 2.3, -112.5], target: [-15, 1.6, -124], fov: 43, roll: 0 },
-  { progress: 0.85, position: [9.5, 2.2, -135.0], target: [15, 1.5, -146], fov: 43, roll: 0 },
-  // Scene 07: Enter Modern Residential Door House at [0, 0, -180] -> 5 installed doors -> pass through center door
-  { progress: 0.885, position: [0, 2.1, -166.5], target: [0, 1.6, -179.84], fov: 42, roll: 0 },
-  { progress: 0.905, position: [0, 1.62, -171.9], target: [0, 1.38, -179.84], fov: 40, roll: 0 },
-  { progress: 0.935, position: [0, 1.5, -175.5], target: [0, 1.38, -179.84], fov: 40, roll: 0 },
-  { progress: 0.962, position: [0, 1.44, -178.35], target: [0, 1.38, -181.3], fov: 44, roll: 0 },
-  { progress: 0.985, position: [0, 1.4, -179.84], target: [0, 1.38, -182.7], fov: 50, roll: 0 },
-  { progress: 1.0, position: [0, 1.38, -181.05], target: [0, 1.38, -184.1], fov: 56, roll: 0 },
+  // Scene 01: Wide establishing atrium shot revealing front & subtle depth of 3D partition
+  { progress: 0.0, position: [0, 2.75, 14.2], target: [0, 2.2, 0], fov: 44, roll: 0 },
+  { progress: 0.08, position: [3.8, 2.35, 11.6], target: [0, 2.2, 0], fov: 42, roll: -0.015 },
+  // Scene 02: Low-angle approach toward bi-parting 3D sliding doors & track hardware
+  { progress: 0.16, position: [1.7, 1.15, 7.6], target: [0, 2.3, 0], fov: 40, roll: 0.01 },
+  { progress: 0.25, position: [-2.15, 1.9, 4.9], target: [0, 2.1, -0.4], fov: 38, roll: 0 },
+  // Scene 03: Extreme close-up of gold anodized aluminium profile at z = -12
+  { progress: 0.31, position: [2.4, 1.5, -9.2], target: [0, 1.4, -12], fov: 34, roll: -0.02 },
+  { progress: 0.38, position: [1.35, 1.42, -10.55], target: [0, 1.4, -12], fov: 30, roll: 0.015 },
+  { progress: 0.43, position: [-1.8, 1.85, -10.4], target: [0, 1.4, -12], fov: 34, roll: 0 },
+  // Scene 04: Glide into glass shower enclosure at [0, 0, -24]
+  { progress: 0.48, position: [-4.2, 1.95, -20.5], target: [0, 1.65, -24], fov: 39, roll: 0.01 },
+  { progress: 0.55, position: [2.9, 1.7, -20.2], target: [0, 1.65, -24], fov: 38, roll: -0.01 },
+  // Scene 05: 360 orbital detail inspection around enclosure (low angle -> top angle -> rear)
+  { progress: 0.61, position: [4.1, 1.1, -24.2], target: [0, 1.65, -24], fov: 36, roll: 0.02 },
+  { progress: 0.66, position: [1.2, 3.6, -27.9], target: [0, 1.55, -24], fov: 38, roll: 0 },
+  { progress: 0.71, position: [-3.8, 1.8, -26.2], target: [0, 1.65, -24], fov: 40, roll: -0.015 },
+  // Scene 06: Pull back to elevated gallery of 5 applications centered at z = -39
+  { progress: 0.76, position: [0, 4.6, -27.2], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
+  { progress: 0.83, position: [0.6, 3.6, -27.6], target: [0, 1.2, -39.2], fov: 48, roll: 0 },
+  { progress: 0.87, position: [-0.5, 3.2, -28.0], target: [0, 1.2, -39.2], fov: 47, roll: 0 },
+  // Scene 07: Full-screen 3D 5-door gallery -> approach -> close-range red door open -> pass through doorway to other side
+  { progress: 0.905, position: [0, 1.62, -46.0], target: [0, 1.38, -53.94], fov: 40, roll: 0 },
+  { progress: 0.935, position: [0, 1.5, -49.6], target: [0, 1.38, -53.94], fov: 40, roll: 0 },
+  { progress: 0.962, position: [0, 1.44, -52.45], target: [0, 1.38, -55.4], fov: 44, roll: 0 },
+  { progress: 0.985, position: [0, 1.4, -53.94], target: [0, 1.38, -56.8], fov: 50, roll: 0 },
+  { progress: 1.0, position: [0, 1.38, -55.15], target: [0, 1.38, -58.2], fov: 56, roll: 0 },
 ];
 
 export const APPLICATIONS: ApplicationSpec[] = [

@@ -4,6 +4,7 @@ import { useProgress } from '@react-three/drei';
 import * as THREE from 'three';
 import { AtmosphericEnvironment } from './AtmosphericEnvironment';
 import { CameraRig } from './CameraRig';
+import { HeroMonolith } from './HeroMonolith';
 import { createTaitonMaterials } from './materials';
 import { getProceduralTextures } from './textures';
 import type { ApplicationSpec, DeviceTier } from '../types/scene';
@@ -78,7 +79,7 @@ export function ExperienceCanvas({
   return (
     <div
       aria-hidden={paused}
-      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#CFE3F2] ${
+      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#FFFFFF] ${
         paused ? 'pointer-events-none invisible' : ''
       }`}
     >
@@ -87,7 +88,7 @@ export function ExperienceCanvas({
         style={{ touchAction: 'pan-y' }}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
-        camera={{ position: [-9.6, 3.6, 22.8], fov: deviceTier.isMobile ? 54 : 46, near: 0.1, far: 360 }}
+        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
         gl={{
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',
@@ -103,12 +104,7 @@ export function ExperienceCanvas({
       >
         <AssetProgressBridge onLoadProgress={onLoadProgress} />
 
-        <AtmosphericEnvironment
-          materials={materials}
-          scrollProgressRef={scrollProgressRef}
-          deviceTier={deviceTier}
-          isDraggingObjectRef={isDraggingDoorRef}
-        />
+        <AtmosphericEnvironment scrollProgressRef={scrollProgressRef} deviceTier={deviceTier} />
         <CameraRig
           scrollProgressRef={scrollProgressRef}
           deviceTier={deviceTier}
@@ -116,10 +112,16 @@ export function ExperienceCanvas({
           isDraggingDoorRef={isDraggingDoorRef}
           showroomReturnKey={showroomReturnKey}
           onCrossedDoorway={onCrossedDoorway}
-          paused={paused}
         />
 
-        {/* Lazy-loaded Separate Architectural Product Buildings */}
+        {/* Stage 2 Hero 3D Architectural Glass Partition */}
+        <HeroMonolith
+          materials={materials}
+          scrollProgressRef={scrollProgressRef}
+          isMobile={deviceTier.isMobile}
+        />
+
+        {/* Lazy-loaded GLB-backed Architectural Scenes */}
         <Suspense fallback={null}>
           <LazyAluminiumProfileShowcase
             materials={materials}
@@ -130,8 +132,6 @@ export function ExperienceCanvas({
           <LazyShowerEnclosureShowcase
             materials={materials}
             scrollProgressRef={scrollProgressRef}
-            isMobile={deviceTier.isMobile}
-            isDraggingObjectRef={isDraggingDoorRef}
           />
           <LazyApplicationsGallery
             materials={materials}
@@ -139,7 +139,6 @@ export function ExperienceCanvas({
             selectedApp={selectedApp}
             onSelectApp={onSelectApp}
             isMobile={deviceTier.isMobile}
-            isDraggingObjectRef={isDraggingDoorRef}
           />
           <LazyTaitonFinale
             materials={materials}

@@ -3,7 +3,6 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { loadTaitonGLTF } from './gltfLoaderConfig';
-import { FINALE_DOORWAY_Z, FINALE_ROOT_Z } from '../data/scenes';
 import type { TaitonMaterialSet } from './materials';
 
 interface TaitonFinaleProps {
@@ -12,6 +11,66 @@ interface TaitonFinaleProps {
   particleCount: number;
   isDraggingDoorRef: React.MutableRefObject<boolean>;
 }
+
+const FINALE_VERT = /* glsl */ `
+  uniform float uTime;
+  uniform float uConverge;
+  attribute vec3 aScatter;
+  varying float vLum;
+
+  void main() {
+    vec3 mixed = mix(aScatter, position, uConverge);
+    mixed.x += sin(uTime * 0.9 + position.y * 2.0) * (1.0 - uConverge) * 0.35;
+    mixed.y += cos(uTime * 0.7 + position.x * 2.0) * (1.0 - uConverge) * 0.35;
+
+    vec4 mvPos = modelViewMatrix * vec4(mixed, 1.0);
+    gl_PointSize = (1.25 + uConverge * 0.65) * (42.0 / max(-mvPos.z, 2.0));
+    gl_Position = projectionMatrix * mvPos;
+    vLum = 0.22 + uConverge * 0.5;
+  }
+`;
+
+const FINALE_FRAG = /* glsl */ `
+  varying float vLum;
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    float alpha = smoothstep(0.5, 0.08, d) * vLum;
+    vec3 col = mix(vec3(0.529, 0.808, 0.922), vec3(0.078, 0.212, 0.490), 0.55);
+    gl_FragColor = vec4(col, alpha * 0.55);
+  }
+`;
+
+const PORTAL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const PORTAL_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uPower;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 centered = (vUv - vec2(0.5, 0.48)) * vec2(1.0, 1.35);
+    float dist = length(centered);
+    float pulse = 1.0 + sin(uTime * 2.4) * 0.04;
+    float core = smoothstep(0.95, 0.0, dist) * pulse;
+    float halo = smoothstep(1.25, 0.15, dist);
+
+    vec3 champagne = vec3(0.88, 0.73, 0.48);
+    vec3 warmWhite = vec3(1.0, 0.97, 0.91);
+    vec3 pureWhite = vec3(1.0, 1.0, 1.0);
+
+    vec3 col = mix(champagne, warmWhite, clamp(core * 1.15, 0.0, 1.0));
+    col = mix(col, pureWhite, clamp(pow(core, 1.6) * (0.55 + uPower * 0.95), 0.0, 1.0));
+
+    float intensity = (0.35 * halo + 1.45 * pow(core, 1.3)) * uPower;
+    gl_FragColor = vec4(col * (1.0 + uPower * 1.8), clamp(intensity, 0.0, 1.0));
+  }
+`;
 
 /**
  * Generates high-resolution organic vertical timber grain textures (albedo + bump + roughness)
@@ -101,11 +160,24 @@ function createShowcaseTextures() {
     return { colorTex, bumpTex };
   };
 
+  // Soft floor contact shadow radial texture
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 256;
+  shadowCanvas.height = 256;
+  const sCtx = shadowCanvas.getContext('2d')!;
+  const grad = sCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
+  grad.addColorStop(0, 'rgba(0,0,0,0.68)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.28)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  sCtx.fillStyle = grad;
+  sCtx.fillRect(0, 0, 256, 256);
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+
   const teak = createWoodMaps('#C97124', '#7C3E0E', '#E39549', 1.15);
   const ashTaupe = createWoodMaps('#B4A79B', '#8E8074', '#CBBFB4', 0.55);
   const beigeGrain = createWoodMaps('#CFC7BD', '#B2A89C', '#DFD8CF', 0.35);
 
-  return { teak, ashTaupe, beigeGrain };
+  return { teak, ashTaupe, beigeGrain, shadowTex };
 }
 
 /**
@@ -214,23 +286,23 @@ const DOORS: DoorSpec[] = [
   {
     id: 'ash-louver',
     label: 'Ash Louver Glass',
-    position: [-2.96, 0, 0.16],
-    baseYaw: 0,
+    position: [-2.96, 0, -0.24],
+    baseYaw: 0.14,
     width: 1.02,
     height: 2.46,
     slabDepth: 0.052,
-    frameDepth: 0.24,
+    frameDepth: 0.09,
     frameWidth: 0.048,
   },
   {
     id: 'satin-white',
     label: 'Satin White Inlay',
-    position: [-1.48, 0, 0.16],
-    baseYaw: 0,
+    position: [-1.48, 0, -0.06],
+    baseYaw: 0.07,
     width: 1.04,
     height: 2.6,
     slabDepth: 0.054,
-    frameDepth: 0.24,
+    frameDepth: 0.092,
     frameWidth: 0.05,
   },
   {
@@ -241,29 +313,29 @@ const DOORS: DoorSpec[] = [
     width: 1.08,
     height: 2.74,
     slabDepth: 0.056,
-    frameDepth: 0.24,
+    frameDepth: 0.096,
     frameWidth: 0.054,
   },
   {
     id: 'beige-cross',
     label: 'Beige Line Partition',
-    position: [1.48, 0, 0.16],
-    baseYaw: 0,
+    position: [1.48, 0, -0.06],
+    baseYaw: -0.07,
     width: 1.04,
     height: 2.6,
     slabDepth: 0.054,
-    frameDepth: 0.24,
+    frameDepth: 0.092,
     frameWidth: 0.05,
   },
   {
     id: 'matte-black',
     label: 'Obsidian Vision',
-    position: [2.96, 0, 0.16],
-    baseYaw: 0,
+    position: [2.96, 0, -0.24],
+    baseYaw: -0.14,
     width: 1.02,
     height: 2.46,
     slabDepth: 0.052,
-    frameDepth: 0.24,
+    frameDepth: 0.09,
     frameWidth: 0.048,
   },
 ];
@@ -327,7 +399,7 @@ interface InteractiveDoorStationProps {
   isDirty: boolean;
   showUiCues: boolean;
   children: React.ReactNode;
-  thresholdMat: THREE.Material;
+  shadowTex: THREE.Texture;
 }
 
 function InteractiveDoorStation({
@@ -342,7 +414,7 @@ function InteractiveDoorStation({
   isDirty,
   showUiCues,
   children,
-  thresholdMat,
+  shadowTex,
 }: InteractiveDoorStationProps) {
   const pivotRef = useRef<THREE.Group>(null);
   const currentQuat = useRef(baseQuat.clone());
@@ -361,9 +433,10 @@ function InteractiveDoorStation({
 
   return (
     <group position={spec.position}>
-      {/* Flush architectural stone threshold sill grounding each installed door frame */}
-      <mesh position={[0, 0.015, 0]} material={thresholdMat} receiveShadow>
-        <boxGeometry args={[spec.width, 0.03, spec.frameDepth + 0.02]} />
+      {/* Soft grounded floor contact shadow directly beneath each standing door */}
+      <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[spec.width + 0.65, 0.92]} />
+        <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.85} />
       </mesh>
 
       <group
@@ -416,18 +489,21 @@ function InteractiveDoorStation({
   );
 }
 
-const CENTER_DOOR_WORLD_Z = FINALE_DOORWAY_Z; // -179.84
+const FINALE_ROOT_Z = -54.1;
+const CENTER_DOOR_WORLD_Z = FINALE_ROOT_Z + DOORS[2].position[2]; // -53.94
 const DOOR_OPEN_START_DIST = 3.4;
 const DOOR_OPEN_FULL_DIST = 1.2;
 
 /**
- * Scene 07 Architectural 5-Door Residential Gallery:
- * - Five genuine 3D doors installed inside individual architectural wall openings at z = -53.94.
+ * Scene 07 Architectural 5-Door Gallery:
  * - All 5 doors support independent unrestricted 360-degree quaternion rotation via mouse/touch drag & double-click reset.
- * - Center door opens smoothly on its hinge at close range (<= 3.4m) into the sunlit rear living lounge.
+ * - All 5 doors remain closed initially as camera approaches.
+ * - Only when camera enters close range (<= 3.4m) does the center door swing open on its right hinge.
+ * - Behind the center door is a dark architectural corridor (no flash in front of the door).
  */
 export function TaitonFinale({
   scrollProgressRef,
+  particleCount,
   isDraggingDoorRef,
 }: TaitonFinaleProps) {
   // Prewarm lightweight GLB progress signal so AssetProgressBridge completes cleanly
@@ -438,6 +514,7 @@ export function TaitonFinale({
   const collectionRef = useRef<THREE.Group>(null);
   const centerHingeRef = useRef<THREE.Group>(null);
   const portalLightRef = useRef<THREE.PointLight>(null);
+  const thresholdGroupRef = useRef<THREE.Group>(null);
   const currentOpenAngle = useRef(0);
 
   const [sceneUiActive, setSceneUiActive] = useState(false);
@@ -560,6 +637,14 @@ export function TaitonFinale({
       document.body.style.userSelect = '';
     };
   }, [camera, camRight, camUp, dragAxis, deltaQuat, isDraggingDoorRef, syncDirtyMask]);
+
+  const portalUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPower: { value: 0 },
+    }),
+    []
+  );
 
   const assets = useMemo(() => {
     const tex = createShowcaseTextures();
@@ -710,6 +795,53 @@ export function TaitonFinale({
     };
   }, []);
 
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uConverge: { value: 0 },
+    }),
+    []
+  );
+
+  const { geometry: particleGeo, shaderMat: particleMat } = useMemo(() => {
+    const count = Math.max(400, Math.floor(particleCount * 1.1));
+    const targetPos = new Float32Array(count * 3);
+    const scatterPos = new Float32Array(count * 3);
+
+    let seed = 2026;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+      const radius = 3.6 + rand() * 2.1;
+      targetPos[i * 3] = Math.cos(angle) * radius * 1.15;
+      targetPos[i * 3 + 1] = 1.45 + Math.sin(angle) * radius * 0.52;
+      targetPos[i * 3 + 2] = -1.6 + (rand() - 0.5) * 0.8;
+
+      scatterPos[i * 3] = (rand() - 0.5) * 16.0;
+      scatterPos[i * 3 + 1] = 1.5 + (rand() - 0.5) * 8.5;
+      scatterPos[i * 3 + 2] = -2.0 - rand() * 5.0;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(targetPos, 3));
+    geo.setAttribute('aScatter', new THREE.BufferAttribute(scatterPos, 3));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: FINALE_VERT,
+      fragmentShader: FINALE_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    return { geometry: geo, shaderMat: mat };
+  }, [particleCount, uniforms]);
+
   useEffect(() => {
     return () => {
       assets.tex.teak.colorTex.dispose();
@@ -718,15 +850,38 @@ export function TaitonFinale({
       assets.tex.ashTaupe.bumpTex.dispose();
       assets.tex.beigeGrain.colorTex.dispose();
       assets.tex.beigeGrain.bumpTex.dispose();
+      assets.tex.shadowTex.dispose();
       Object.values(assets.mats).forEach((m) => m.dispose());
       assets.door1SlabGeo.dispose();
       assets.door5SlabGeo.dispose();
     };
   }, [assets]);
 
+  const portalMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: portalUniforms,
+        vertexShader: PORTAL_VERT,
+        fragmentShader: PORTAL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [portalUniforms]
+  );
+
+  useEffect(() => {
+    return () => {
+      particleGeo.dispose();
+      particleMat.dispose();
+      portalMat.dispose();
+    };
+  }, [particleGeo, particleMat, portalMat]);
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
+    const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.93);
     const reveal = THREE.MathUtils.smoothstep(p, 0.84, 0.89);
 
     // Distance from camera to center doorway plane (-53.94); positive = in front of door
@@ -761,16 +916,20 @@ export function TaitonFinale({
       finaleRootRef.current.visible = reveal > 0.01;
     }
 
+    if (thresholdGroupRef.current) {
+      thresholdGroupRef.current.visible = doorOpenT > 0.005 || currentOpenAngle.current < -0.01;
+    }
+
     if (collectionRef.current) {
       const targetScale = Math.max(0.001, reveal);
       const curScale = THREE.MathUtils.damp(collectionRef.current.scale.x, targetScale, 7, dt);
       collectionRef.current.scale.setScalar(curScale);
     }
 
-    // Warm threshold daylight fill as Door 3 swings open into the rear living lounge
+    // Subtle interior corridor illumination only (zero bright flash in front of the door)
     const interiorDepthT = 1 - THREE.MathUtils.smoothstep(signedDist, -0.6, 1.8);
     if (portalLightRef.current) {
-      const lightPower = doorOpenT * 12 + interiorDepthT * 14;
+      const lightPower = doorOpenT * 14 + interiorDepthT * 18;
       portalLightRef.current.intensity = THREE.MathUtils.damp(
         portalLightRef.current.intensity,
         lightPower,
@@ -778,182 +937,32 @@ export function TaitonFinale({
         dt
       );
     }
+
+    portalUniforms.uTime.value = state.clock.elapsedTime;
+    portalUniforms.uPower.value = THREE.MathUtils.damp(
+      portalUniforms.uPower.value,
+      doorOpenT * 0.25 + interiorDepthT * 0.55,
+      6.0,
+      dt
+    );
+
+    uniforms.uTime.value = state.clock.elapsedTime;
+    uniforms.uConverge.value = THREE.MathUtils.damp(uniforms.uConverge.value, converge, 4.5, dt);
   });
 
   const anyDirty = dirtyMask.some(Boolean);
   const m = assets.mats;
   const centerDoor = DOORS[2];
+  const centerPivotY = centerDoor.height / 2 + 0.03;
   const centerHingeX = centerDoor.width / 2 - centerDoor.frameWidth + 0.004;
 
-  const houseMats = useMemo(
-    () => ({
-      plaster: new THREE.MeshStandardMaterial({ color: '#F0ECE4', roughness: 0.78 }),
-      stone: new THREE.MeshStandardMaterial({ color: '#D8D0C4', roughness: 0.42, metalness: 0.05 }),
-      oak: new THREE.MeshStandardMaterial({ color: '#BC966D', roughness: 0.5 }),
-      walnut: new THREE.MeshStandardMaterial({ color: '#583C28', roughness: 0.5 }),
-      cedar: new THREE.MeshStandardMaterial({ color: '#8E5B37', roughness: 0.58 }),
-      linen: new THREE.MeshStandardMaterial({ color: '#E8E1D6', roughness: 0.9 }),
-      rug: new THREE.MeshStandardMaterial({ color: '#CAC1B4', roughness: 0.95 }),
-      bronze: new THREE.MeshStandardMaterial({ color: '#24272D', roughness: 0.3, metalness: 0.85 }),
-      glow: new THREE.MeshBasicMaterial({ color: '#FFE8C2' }),
-    }),
-    []
-  );
-
-  useEffect(() => {
-    return () => {
-      Object.values(houseMats).forEach((hm) => hm.dispose());
-    };
-  }, [houseMats]);
-
   return (
-    <group ref={finaleRootRef} position={[0, 0, FINALE_ROOT_Z]}>
-      {/* Natural daylight from left hallway windows + warm architectural downlights + rear lounge light */}
-      <pointLight position={[-4.6, 2.5, 3.6]} color="#EEF6FC" intensity={26} distance={15} decay={1.8} />
-      <pointLight position={[0, 3.7, 2.4]} color="#FFF2DC" intensity={24} distance={14} decay={1.8} />
-      <pointLight position={[3.8, 3.4, 2.2]} color="#FFEBD0" intensity={18} distance={14} decay={1.8} />
-      <pointLight position={[0, 2.9, -4.4]} color="#F5FAFF" intensity={30} distance={16} decay={1.8} />
-
-      {/* =====================================================================
-          MODERN RESIDENTIAL DOOR HOUSE ARCHITECTURE (z_local = -9..+9)
-         ===================================================================== */}
-      {/* Exterior entrance portico columns & travertine porch */}
-      <mesh position={[0, 0.04, 1.2]} material={houseMats.stone} receiveShadow>
-        <boxGeometry args={[13.2, 0.1, 18.8]} />
-      </mesh>
-      <mesh position={[0, 0.095, 4.6]} rotation={[-Math.PI / 2, 0, 0]} material={houseMats.oak} receiveShadow>
-        <planeGeometry args={[7.4, 5.8]} />
-      </mesh>
-      {/* Coffered hallway & lounge ceiling + cedar beams + recessed downlights */}
-      <mesh position={[0, 4.18, 0.5]} material={houseMats.plaster}>
-        <boxGeometry args={[13.2, 0.22, 18.4]} />
-      </mesh>
-      {[6.6, 3.3, 0.16, -3.1, -6.3].map((cz) => (
-        <mesh key={cz} position={[0, 4.02, cz]} material={houseMats.cedar}>
-          <boxGeometry args={[12.2, 0.12, 0.22]} />
-        </mesh>
-      ))}
-      {[-2.96, -1.48, 0, 1.48, 2.96].map((dx) => (
-        <group key={dx} position={[dx, 4.06, 2.0]}>
-          <mesh material={houseMats.bronze}>
-            <cylinderGeometry args={[0.11, 0.11, 0.03, 16]} />
-          </mesh>
-          <mesh position={[0, -0.012, 0]} material={houseMats.glow}>
-            <cylinderGeometry args={[0.075, 0.075, 0.015, 16]} />
-          </mesh>
-        </group>
-      ))}
-      {/* Left hallway wall with two large daylight windows */}
-      <mesh position={[-6.0, 2.05, 8.0]} material={houseMats.plaster}>
-        <boxGeometry args={[0.35, 4.1, 2.2]} />
-      </mesh>
-      <mesh position={[-6.0, 2.05, 0.1]} material={houseMats.plaster}>
-        <boxGeometry args={[0.35, 4.1, 2.8]} />
-      </mesh>
-      <mesh position={[-6.0, 2.05, -7.7]} material={houseMats.plaster}>
-        <boxGeometry args={[0.35, 4.1, 2.4]} />
-      </mesh>
-      {[4.2, -3.9].map((wz) => (
-        <group key={wz} position={[-6.0, 2.05, wz]}>
-          <mesh position={[0, 1.92, 0]} material={houseMats.bronze}>
-            <boxGeometry args={[0.18, 0.28, 5.4]} />
-          </mesh>
-          <mesh position={[0, -1.85, 0]} material={houseMats.bronze}>
-            <boxGeometry args={[0.18, 0.42, 5.4]} />
-          </mesh>
-          <mesh material={m.visionGlassMat}>
-            <boxGeometry args={[0.03, 3.55, 5.3]} />
-          </mesh>
-        </group>
-      ))}
-      {/* Right hallway wall + walnut panel + travertine console */}
-      <mesh position={[6.0, 2.05, 0.1]} material={houseMats.plaster}>
-        <boxGeometry args={[0.35, 4.1, 18.2]} />
-      </mesh>
-      <mesh position={[5.76, 2.05, 4.9]} material={houseMats.walnut}>
-        <boxGeometry args={[0.12, 3.85, 4.8]} />
-      </mesh>
-      <mesh position={[5.35, 0.45, 4.9]} material={houseMats.stone}>
-        <boxGeometry args={[0.62, 0.84, 2.1]} />
-      </mesh>
-      {/* Front Entrance Archway Portal Framing Entry */}
-      <mesh position={[-4.5, 2.05, 9.2]} material={houseMats.plaster}>
-        <boxGeometry args={[3.4, 4.1, 0.35]} />
-      </mesh>
-      <mesh position={[4.5, 2.05, 9.2]} material={houseMats.plaster}>
-        <boxGeometry args={[3.4, 4.1, 0.35]} />
-      </mesh>
-      <mesh position={[0, 3.65, 9.2]} material={houseMats.plaster}>
-        <boxGeometry args={[5.8, 0.9, 0.35]} />
-      </mesh>
-
-      {/* 5-Door Punched Feature Wall (z_local = +0.16) */}
-      {[
-        { x: -4.835, w: 2.73 },
-        { x: -2.225, w: 0.45 },
-        { x: -0.75, w: 0.42 },
-        { x: 0.75, w: 0.42 },
-        { x: 2.225, w: 0.45 },
-        { x: 4.835, w: 2.73 },
-      ].map((pier, idx) => (
-        <group key={idx} position={[pier.x, 0, 0.16]}>
-          <mesh position={[0, 2.05, 0]} material={houseMats.plaster} receiveShadow>
-            <boxGeometry args={[pier.w, 4.1, 0.22]} />
-          </mesh>
-          <mesh position={[0, 0.07, 0]} material={houseMats.stone}>
-            <boxGeometry args={[pier.w + 0.01, 0.12, 0.25]} />
-          </mesh>
-        </group>
-      ))}
-      {[
-        { x: -2.96, w: 1.02, bottomY: 2.49 },
-        { x: -1.48, w: 1.04, bottomY: 2.63 },
-        { x: 0.0, w: 1.08, bottomY: 2.77 },
-        { x: 1.48, w: 1.04, bottomY: 2.63 },
-        { x: 2.96, w: 1.02, bottomY: 2.49 },
-      ].map((lintel, idx) => {
-        const h = 4.1 - lintel.bottomY;
-        return (
-          <mesh
-            key={idx}
-            position={[lintel.x, lintel.bottomY + h / 2, 0.16]}
-            material={houseMats.plaster}
-            receiveShadow
-          >
-            <boxGeometry args={[lintel.w, h, 0.22]} />
-          </mesh>
-        );
-      })}
-
-      {/* Sunlit Rear Living Lounge & Garden Terrace Window (z_local = -0.5..-8.5) */}
-      <mesh position={[0, 0.095, -4.9]} rotation={[-Math.PI / 2, 0, 0]} material={houseMats.rug} receiveShadow>
-        <planeGeometry args={[6.8, 4.2]} />
-      </mesh>
-      <group position={[-3.3, 0.08, -4.5]} rotation={[0, 0.45, 0]}>
-        <mesh position={[0, 0.26, 0]} material={houseMats.linen}>
-          <boxGeometry args={[0.92, 0.48, 0.88]} />
-        </mesh>
-        <mesh position={[0, 0.56, -0.34]} material={houseMats.linen}>
-          <boxGeometry args={[0.92, 0.52, 0.2]} />
-        </mesh>
-      </group>
-      <mesh position={[3.5, 0.46, -4.7]} rotation={[0, -0.35, 0]} material={houseMats.walnut}>
-        <boxGeometry args={[1.95, 0.74, 0.62]} />
-      </mesh>
-      <group position={[0, 2.05, -8.5]}>
-        <mesh position={[-5.1, 0, 0]} material={houseMats.stone}>
-          <boxGeometry args={[1.8, 4.1, 0.35]} />
-        </mesh>
-        <mesh position={[5.1, 0, 0]} material={houseMats.stone}>
-          <boxGeometry args={[1.8, 4.1, 0.35]} />
-        </mesh>
-        <mesh position={[0, 1.9, 0]} material={houseMats.bronze}>
-          <boxGeometry args={[8.6, 0.3, 0.2]} />
-        </mesh>
-        <mesh material={m.visionGlassMat}>
-          <boxGeometry args={[8.4, 3.7, 0.03]} />
-        </mesh>
-      </group>
+    <group ref={finaleRootRef} position={[0, 0, -54.1]}>
+      {/* Balanced front + rear architectural showroom lighting so front, back, sides, and wood grain read crisply */}
+      <pointLight position={[0, 3.8, 4.4]} color="#FFF3E0" intensity={34} distance={15} decay={2} />
+      <pointLight position={[-4.5, 2.2, 3.2]} color="#D6E6F5" intensity={18} distance={13} decay={2} />
+      <pointLight position={[4.5, 2.2, 3.2]} color="#FFE5BE" intensity={18} distance={13} decay={2} />
+      <pointLight position={[0, 2.6, -4.0]} color="#DCE9F6" intensity={24} distance={14} decay={2} />
 
       <group ref={collectionRef}>
         {/* =================================================================
@@ -970,7 +979,7 @@ export function TaitonFinale({
           onResetSingleDoor={resetDoor}
           isDirty={dirtyMask[0]}
           showUiCues={sceneUiActive}
-          thresholdMat={m.beigeTrimMat}
+          shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
             w={DOORS[0].width}
@@ -1047,7 +1056,7 @@ export function TaitonFinale({
           onResetSingleDoor={resetDoor}
           isDirty={dirtyMask[1]}
           showUiCues={sceneUiActive}
-          thresholdMat={m.beigeTrimMat}
+          shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
             w={DOORS[1].width}
@@ -1094,15 +1103,36 @@ export function TaitonFinale({
             DOOR 3 (CENTER HERO): Individual drag rotation + close-range realistic right-hinge opening
            ================================================================= */}
         <group>
-          {/* Warm threshold accent light illuminating the open rear living lounge */}
-          <pointLight
-            ref={portalLightRef}
-            position={[centerDoor.position[0], 2.2, centerDoor.position[2] - 1.1]}
-            color="#FFF2DC"
-            intensity={0}
-            distance={10}
-            decay={2}
-          />
+          {/* Deep dark architectural corridor behind Door 2 (2.8m deep) revealed only when Door 2 opens */}
+          <group position={[centerDoor.position[0], centerPivotY, centerDoor.position[2]]}>
+            <group ref={thresholdGroupRef} visible={false}>
+              <pointLight
+                ref={portalLightRef}
+                position={[0, 0.35, -1.25]}
+                color="#FFEAD0"
+                intensity={0}
+                distance={9}
+                decay={2}
+              />
+              {/* Matte dark corridor side, top, and floor walls enclosing the interior space */}
+              <mesh position={[-0.495, 0, -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.02, centerDoor.height - 0.06, 2.75]} />
+              </mesh>
+              <mesh position={[0.495, 0, -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.02, centerDoor.height - 0.06, 2.75]} />
+              </mesh>
+              <mesh position={[0, centerDoor.height / 2 - 0.04, -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.99, 0.02, 2.75]} />
+              </mesh>
+              <mesh position={[0, -(centerDoor.height / 2 - 0.02), -1.42]} material={m.hardwareBlackMat}>
+                <boxGeometry args={[0.99, 0.02, 2.75]} />
+              </mesh>
+              {/* Subtle warm interior backdrop at far end (-2.75m), never flashing in front of door */}
+              <mesh position={[0, 0, -2.75]} material={portalMat}>
+                <planeGeometry args={[0.98, centerDoor.height - 0.08]} />
+              </mesh>
+            </group>
+          </group>
 
           <InteractiveDoorStation
             spec={DOORS[2]}
@@ -1115,7 +1145,7 @@ export function TaitonFinale({
             onResetSingleDoor={resetDoor}
             isDirty={dirtyMask[2]}
             showUiCues={sceneUiActive}
-            thresholdMat={m.beigeTrimMat}
+            shadowTex={assets.tex.shadowTex}
           >
             <ArchitecturalDoorFrame
               w={centerDoor.width}
@@ -1178,7 +1208,7 @@ export function TaitonFinale({
           onResetSingleDoor={resetDoor}
           isDirty={dirtyMask[3]}
           showUiCues={sceneUiActive}
-          thresholdMat={m.beigeTrimMat}
+          shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
             w={DOORS[3].width}
@@ -1235,7 +1265,7 @@ export function TaitonFinale({
           onResetSingleDoor={resetDoor}
           isDirty={dirtyMask[4]}
           showUiCues={sceneUiActive}
-          thresholdMat={m.beigeTrimMat}
+          shadowTex={assets.tex.shadowTex}
         >
           <ArchitecturalDoorFrame
             w={DOORS[4].width}
@@ -1297,6 +1327,8 @@ export function TaitonFinale({
           </div>
         </Html>
       )}
+
+      <points geometry={particleGeo} material={particleMat} />
     </group>
   );
 }

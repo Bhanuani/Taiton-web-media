@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { InteractiveBuildingRig } from './InteractiveBuildingRig';
 import type { TaitonMaterialSet } from './materials';
 
 interface ShowerEnclosureShowcaseProps {
   materials: TaitonMaterialSet;
   scrollProgressRef: React.MutableRefObject<number>;
-  isMobile?: boolean;
-  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 const PANEL_HEIGHT = 2.68;
@@ -27,54 +24,10 @@ const MODEL_DISPLAY_SCALE = 0.78;
 export function ShowerEnclosureShowcase({
   materials,
   scrollProgressRef,
-  isMobile = false,
-  isDraggingObjectRef,
 }: ShowerEnclosureShowcaseProps) {
-  const sceneRootRef = useRef<THREE.Group>(null);
   const rootRef = useRef<THREE.Group>(null);
   const pivotDoorRef = useRef<THREE.Group>(null);
-  const dragState = useRef({
-    dragging: false,
-    pointerId: null as number | null,
-    lastX: 0,
-    targetYaw: 0,
-    currentYaw: 0,
-  });
-
-  useEffect(() => {
-    const onPointerMove = (e: PointerEvent) => {
-      const ds = dragState.current;
-      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
-      const dx = e.clientX - ds.lastX;
-      ds.lastX = e.clientX;
-      ds.targetYaw += dx * 0.0075;
-    };
-
-    const stopDragging = (e?: PointerEvent) => {
-      const ds = dragState.current;
-      if (!ds.dragging) return;
-      if (e && ds.pointerId !== null && e.pointerId !== ds.pointerId) return;
-      ds.dragging = false;
-      ds.pointerId = null;
-      if (isDraggingObjectRef) {
-        isDraggingObjectRef.current = false;
-      }
-      document.body.style.cursor = 'auto';
-      document.body.style.userSelect = '';
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', stopDragging);
-    window.addEventListener('pointercancel', stopDragging);
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', stopDragging);
-      window.removeEventListener('pointercancel', stopDragging);
-      if (isDraggingObjectRef) {
-        isDraggingObjectRef.current = false;
-      }
-    };
-  }, [isDraggingObjectRef]);
+  const dragState = useRef({ dragging: false, lastX: 0, targetYaw: 0, currentYaw: 0 });
 
   const localMaterials = useMemo(() => {
     const enableTransmission = materials.clearGlass.transmission > 0;
@@ -146,33 +99,20 @@ export function ShowerEnclosureShowcase({
     };
   }, [materials.clearGlass.transmission]);
 
-  const villaMats = useMemo(
-    () => ({
-      limestone: new THREE.MeshStandardMaterial({ color: '#DCD4C8', roughness: 0.68 }),
-      plaster: new THREE.MeshStandardMaterial({ color: '#F0ECE4', roughness: 0.78 }),
-      cedar: new THREE.MeshStandardMaterial({ color: '#8C5B38', roughness: 0.56 }),
-      walnut: new THREE.MeshStandardMaterial({ color: '#563B27', roughness: 0.52 }),
-      mirror: new THREE.MeshStandardMaterial({ color: '#DCE8F2', metalness: 0.92, roughness: 0.08 }),
-      glow: new THREE.MeshBasicMaterial({ color: '#FFF0D6' }),
-    }),
-    []
-  );
-
   useEffect(() => {
     return () => {
       localMaterials.face.dispose();
       localMaterials.edge.dispose();
       localMaterials.satinStainless.dispose();
       localMaterials.handleSteel.dispose();
-      Object.values(villaMats).forEach((m) => m.dispose());
     };
-  }, [localMaterials, villaMats]);
+  }, [localMaterials]);
 
   useFrame((_, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
-    // Smoothly articulate the pivoting glass door while preserving open architectural pose
+    // Smoothly articulate the pivoting glass door while preserving Reference 2's open architectural pose
     const doorSwing = 1.3 + THREE.MathUtils.smoothstep(p, 0.47, 0.63) * 0.22;
     if (pivotDoorRef.current) {
       pivotDoorRef.current.rotation.y = THREE.MathUtils.damp(
@@ -183,11 +123,8 @@ export function ShowerEnclosureShowcase({
       );
     }
 
-    if (sceneRootRef.current) {
-      sceneRootRef.current.visible = p >= 0.38 && p <= 0.78;
-    }
-
     if (rootRef.current) {
+      rootRef.current.visible = p >= 0.41 && p <= 0.75;
       dragState.current.currentYaw = THREE.MathUtils.damp(
         dragState.current.currentYaw,
         dragState.current.targetYaw,
@@ -202,91 +139,27 @@ export function ShowerEnclosureShowcase({
   const topEdgeY = FLOOR_CLEARANCE + PANEL_HEIGHT;
 
   return (
-    <group ref={sceneRootRef}>
-      <InteractiveBuildingRig
-        position={[-16, 0, -68]}
-        autoCenterActive={false}
-        isDraggingObjectRef={isDraggingObjectRef}
-      >
-        <pointLight position={[0, 4.1, 2.2]} intensity={24} distance={14} decay={2} color="#FFF6E8" />
-        <pointLight position={[-3.5, 2.4, -1.0]} intensity={14} distance={12} decay={2} color="#FFEBD0" />
-
-        {/* Luxury Spa Bath Villa Floor, Raised Wet-Zone Plinth & Courtyard Deck */}
-        <mesh position={[0, 0.02, 0]} receiveShadow material={villaMats.limestone}>
-          <boxGeometry args={[12.8, 0.1, 11.4]} />
-        </mesh>
-        <mesh position={[0, 0.075, 0]} receiveShadow material={villaMats.plaster}>
-          <boxGeometry args={[3.2, 0.06, 2.6]} />
-        </mesh>
-
-        {/* Limestone Side Walls, Cedar Accent & Overhead Daylight Skylight */}
-        <mesh position={[-5.9, 2.35, 0]} material={villaMats.limestone} receiveShadow castShadow={!isMobile}>
-          <boxGeometry args={[0.45, 4.6, 10.6]} />
-        </mesh>
-        <mesh position={[5.9, 2.35, 0]} material={villaMats.limestone} receiveShadow castShadow={!isMobile}>
-          <boxGeometry args={[0.45, 4.6, 10.6]} />
-        </mesh>
-        <mesh position={[0, 2.35, -5.1]} material={villaMats.plaster} receiveShadow>
-          <boxGeometry args={[12.2, 4.6, 0.35]} />
-        </mesh>
-        {/* Skylight roof */}
-        <mesh position={[-3.9, 4.65, 0]} material={villaMats.plaster}>
-          <boxGeometry args={[4.4, 0.28, 10.8]} />
-        </mesh>
-        <mesh position={[3.9, 4.65, 0]} material={villaMats.plaster}>
-          <boxGeometry args={[4.4, 0.28, 10.8]} />
-        </mesh>
-        <mesh position={[0, 4.78, 0]} rotation={[Math.PI / 2, 0, 0]} material={villaMats.glow}>
-          <planeGeometry args={[3.6, 4.8]} />
-        </mesh>
-
-        {/* Floating Limestone Double Vanity & Backlit Mirror */}
-        <group position={[-5.2, 0, 0]}>
-          <mesh position={[0, 0.84, 0]} material={villaMats.limestone} castShadow={!isMobile}>
-            <boxGeometry args={[0.9, 0.24, 3.4]} />
-          </mesh>
-          <mesh position={[0, 0.65, 0]} material={villaMats.walnut}>
-            <boxGeometry args={[0.84, 0.2, 3.25]} />
-          </mesh>
-          {[-0.85, 0.85].map((bz) => (
-            <mesh key={bz} position={[0.04, 1.02, bz]} material={villaMats.plaster}>
-              <cylinderGeometry args={[0.3, 0.24, 0.14, 18]} />
-            </mesh>
-          ))}
-          <mesh position={[-0.4, 2.02, 0]} material={villaMats.glow}>
-            <boxGeometry args={[0.04, 1.6, 3.1]} />
-          </mesh>
-          <mesh position={[-0.37, 2.02, 0]} material={villaMats.mirror}>
-            <boxGeometry args={[0.03, 1.48, 2.98]} />
-          </mesh>
-        </group>
-
-        {/* Cedar Spa Bench & Louvered Accent Wall */}
-        <group position={[5.1, 0, 0]}>
-          <mesh position={[0.52, 2.25, 0]} material={villaMats.cedar}>
-            <boxGeometry args={[0.14, 4.2, 5.2]} />
-          </mesh>
-          <mesh position={[-0.25, 0.44, 0]} material={villaMats.walnut} castShadow={!isMobile}>
-            <boxGeometry args={[0.72, 0.08, 2.2]} />
-          </mesh>
-        </group>
-
-        {/* Interactive Frameless Tempered Glass Shower Enclosure */}
-        <group
-          ref={rootRef}
-          position={[0, 0.08, 0]}
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            dragState.current.dragging = true;
-            dragState.current.pointerId = e.pointerId;
-            dragState.current.lastX = e.clientX;
-            if (isDraggingObjectRef) {
-              isDraggingObjectRef.current = true;
-            }
-            document.body.style.cursor = 'grabbing';
-            document.body.style.userSelect = 'none';
-          }}
-        >
+    <group
+      ref={rootRef}
+      position={[0, 0.05, -24]}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        dragState.current.dragging = true;
+        dragState.current.lastX = e.clientX;
+      }}
+      onPointerMove={(e) => {
+        if (!dragState.current.dragging) return;
+        const dx = e.clientX - dragState.current.lastX;
+        dragState.current.lastX = e.clientX;
+        dragState.current.targetYaw += dx * 0.006;
+      }}
+      onPointerUp={() => {
+        dragState.current.dragging = false;
+      }}
+      onPointerOut={() => {
+        dragState.current.dragging = false;
+      }}
+    >
       <group scale={MODEL_DISPLAY_SCALE}>
         {/* Top Horizontal Stainless Steel Transom Support Rail */}
         <mesh
@@ -485,9 +358,7 @@ export function ShowerEnclosureShowcase({
             ))}
           </group>
         </group>
-        </group>
-        </group>
-      </InteractiveBuildingRig>
+      </group>
     </group>
   );
 }
