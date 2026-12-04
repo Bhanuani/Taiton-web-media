@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import taitonLogoImg from '../assets/taiton-logo.png';
-import { TaitonCategoryBook, type BookTriggerSession } from './TaitonCategoryBook';
+import { TaitonCategoryBook } from './TaitonCategoryBook';
+import {
+  TaitonCategoryVideoGallery,
+  type VideoGallerySession,
+} from './TaitonCategoryVideoGallery';
 import catAllSystemsImg from '../assets/categories/all-systems.jpg';
 import catDoorsPivotsImg from '../assets/categories/doors-pivots.jpg';
 import catProfilesGlassImg from '../assets/categories/profiles-glass.jpg';
@@ -396,7 +400,7 @@ function ArchitecturalGridCard({
 export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
-  const [bookSession, setBookSession] = useState<BookTriggerSession | null>(null);
+  const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
@@ -460,16 +464,25 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     }
   };
 
-  const handleSelectCategoryCard = (category: HomepageCategory) => {
-    setActiveCategory(category);
-    setBookSession((prev) => ({ category, nonce: (prev?.nonce ?? 0) + 1 }));
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const el = document.getElementById('category-book-experience');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      });
+  const handleSelectCategoryCard = (
+    sheet: CategorySheetMeta,
+    cardEl: HTMLButtonElement
+  ) => {
+    setActiveCategory(sheet.id);
+    const rect = cardEl.getBoundingClientRect();
+    setVideoGallerySession({
+      category: sheet.id,
+      categoryTitle: sheet.title,
+      categoryLabel: `${sheet.indexCode} / ${sheet.tag}`,
+      coverImage: sheet.image,
+      originRect: {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      },
+      savedScrollY: window.scrollY,
+      nonce: Date.now(),
     });
   };
 
@@ -802,7 +815,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => handleSelectCategoryCard(sheet.id)}
+                  onClick={(e) => handleSelectCategoryCard(sheet, e.currentTarget)}
                   style={{ '--sheet-grow': isActive ? 2.45 : sheet.restGrow } as CSSProperties}
                   className={`group relative flex w-full flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
                     isActive
@@ -887,11 +900,17 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             INTERACTIVE 3D QUARTO-INSPIRED CATEGORY BOOK EXPERIENCE
            =================================================================== */}
         <TaitonCategoryBook
-          session={bookSession}
+          session={null}
           onRequestReturnToCategories={() => {
             categoryCardsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
-          onDismiss={() => setBookSession(null)}
+          onDismiss={() => {}}
+        />
+
+        {/* Full-Screen Parapet-Inspired Category Video Gallery */}
+        <TaitonCategoryVideoGallery
+          session={videoGallerySession}
+          onCloseComplete={() => setVideoGallerySession(null)}
         />
 
         {/* ===================================================================
