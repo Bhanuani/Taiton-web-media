@@ -428,9 +428,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               <img
                 src={taitonLogoImg}
                 alt="TAITON Architectural Hardware"
-                className={`h-8 w-auto object-contain transition-all duration-300 sm:h-10 ${
-                  headerScrolled ? '' : 'rounded-[2px] bg-[#FFFFFF]/95 px-1.5 py-0.5 shadow-sm'
-                }`}
+                className="h-8 w-auto object-contain sm:h-10"
               />
             </button>
           </div>
