@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import * as THREE from 'three';
-import { ArrowUp, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, Pause, Play } from 'lucide-react';
 import type { HomepageCategory } from '../data/homepageCatalog';
-
-gsap.registerPlugin(ScrollTrigger);
 
 export interface VideoGalleryOriginRect {
   left: number;
@@ -214,56 +211,9 @@ const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   },
 ];
 
-const DIVE_END_PROGRESS = 0.24;
-const ROW_SPACING_Z = 10.5;
+type GalleryMode = 'entering-3d' | 'gallery-2d' | 'exiting-3d';
 
-const PARAPET_SKY_VERT = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const PARAPET_SKY_FRAG = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vec3 d = normalize(vDir);
-    float y = clamp(d.y, -0.2, 1.0);
-    vec3 abyss = vec3(0.024, 0.026, 0.044);
-    vec3 twilight = vec3(0.095, 0.068, 0.165);
-    vec3 horizonGlow = vec3(0.16, 0.11, 0.21);
-
-    vec3 col = mix(horizonGlow, twilight, smoothstep(-0.05, 0.28, y));
-    col = mix(col, abyss, smoothstep(0.24, 0.72, y));
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-function wrapCanvasLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines: number
-): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-  for (const w of words) {
-    const next = current ? `${current} ${w}` : w;
-    if (ctx.measureText(next).width <= maxWidth) {
-      current = next;
-    } else {
-      if (current) lines.push(current);
-      current = w;
-      if (lines.length === maxLines) break;
-    }
-  }
-  if (current && lines.length < maxLines) lines.push(current);
-  return lines;
-}
-
-function createCategoryPlaqueTexture(
+function createTaitonPlaqueTexture(
   code: string,
   label: string,
   isSelected: boolean
@@ -273,18 +223,18 @@ function createCategoryPlaqueTexture(
   canvas.height = 360;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = isSelected ? '#14367D' : '#12151E';
+  ctx.fillStyle = isSelected ? '#14367D' : '#FFFFFF';
   ctx.fillRect(0, 0, 512, 360);
 
-  ctx.strokeStyle = isSelected ? '#87CEEB' : 'rgba(255,255,255,0.16)';
-  ctx.lineWidth = isSelected ? 6 : 3;
+  ctx.strokeStyle = isSelected ? '#87CEEB' : '#D5E8F5';
+  ctx.lineWidth = isSelected ? 8 : 4;
   ctx.strokeRect(8, 8, 496, 344);
 
-  ctx.fillStyle = isSelected ? '#87CEEB' : 'rgba(255,255,255,0.55)';
+  ctx.fillStyle = isSelected ? '#87CEEB' : '#476277';
   ctx.font = '600 22px "JetBrains Mono", monospace';
   ctx.fillText(`${code} // CATEGORY`, 34, 58);
 
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = isSelected ? '#FFFFFF' : '#14367D';
   ctx.font = '600 38px Inter, system-ui, sans-serif';
   const words = label.split(' ');
   words.slice(0, 3).forEach((word, i) => {
@@ -297,487 +247,150 @@ function createCategoryPlaqueTexture(
   return tex;
 }
 
-function createCardMetadataTexture(
-  item: CategoryVideoItem,
-  isPlaying: boolean
-): THREE.CanvasTexture {
+function createArchitecturalGridTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 380;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-
-  // Dark card lower body matching supplied screenshot
-  ctx.fillStyle = '#0B0D11';
-  ctx.fillRect(0, 0, 768, 380);
-
-  // Title row + filename badge
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '600 28px Inter, system-ui, sans-serif';
-  const titleLines = wrapCanvasLines(ctx, item.title, 540, 1);
-  ctx.fillText(titleLines[0] ?? item.title, 26, 46);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.font = '500 18px "JetBrains Mono", monospace';
-  ctx.textAlign = 'right';
-  ctx.fillText(item.filename, 742, 44);
-  ctx.textAlign = 'left';
-
-  // Dark inset monospace description container
-  ctx.fillStyle = '#12151C';
-  ctx.fillRect(26, 74, 716, 198);
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.fillStyle = '#F7FBFF';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#D5E8F5';
   ctx.lineWidth = 2;
-  ctx.strokeRect(26, 74, 716, 198);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.font = '400 21px "JetBrains Mono", monospace';
-  const descLines = wrapCanvasLines(ctx, item.description, 668, 4);
-  descLines.forEach((line, idx) => {
-    ctx.fillText(line, 48, 120 + idx * 38);
-  });
-
-  // Bottom-right Play / Pause CTA pill matching supplied screenshot's "Generate" button
-  const btnX = 548;
-  const btnY = 298;
-  const btnW = 194;
-  const btnH = 54;
-  ctx.fillStyle = isPlaying ? '#FFFFFF' : '#12151C';
-  ctx.fillRect(btnX, btnY, btnW, btnH);
-  ctx.strokeStyle = isPlaying ? '#FFFFFF' : 'rgba(255,255,255,0.32)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(btnX, btnY, btnW, btnH);
-
-  ctx.fillStyle = isPlaying ? '#07080B' : '#FFFFFF';
-  ctx.font = '600 21px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(isPlaying ? 'Pause Video' : 'Play Video', btnX + btnW / 2, btnY + 34);
-  ctx.textAlign = 'left';
-
+  for (let i = 0; i <= 4; i++) {
+    const p = (i * 512) / 4;
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, 512);
+    ctx.moveTo(0, p);
+    ctx.lineTo(512, p);
+    ctx.stroke();
+  }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 22);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
   return tex;
 }
 
-interface VideoCard3DMeshProps {
-  item: CategoryVideoItem;
-  position: [number, number, number];
-  rowIdx: number;
-  colIdx: number;
-  totalCols: number;
-  isPlaying: boolean;
-  shouldActivateVideo: boolean;
-  progressRef: React.MutableRefObject<number>;
-  totalRows: number;
-  onTogglePlay: (id: string) => void;
-  onVideoEnded: (id: string) => void;
-  registerVideoEl: (id: string, el: HTMLVideoElement | null) => void;
-}
-
-function VideoCard3DMesh({
-  item,
-  position,
-  rowIdx,
-  colIdx,
-  totalCols,
-  isPlaying,
-  shouldActivateVideo,
-  progressRef,
-  totalRows,
-  onTogglePlay,
-  onVideoEnded,
-  registerVideoEl,
-}: VideoCard3DMeshProps) {
-  const groupRef = useRef<THREE.Group>(null);
-  const borderMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const [hovered, setHovered] = useState(false);
-  const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null);
-  const [fallbackPosterTex, setFallbackPosterTex] = useState<THREE.CanvasTexture | null>(null);
-
-  const infoTex = useMemo(() => createCardMetadataTexture(item, isPlaying), [item, isPlaying]);
-
-  useEffect(() => {
-    return () => {
-      infoTex.dispose();
-    };
-  }, [infoTex]);
-
-  // Subtle dark poster texture while video first frame decodes
-  useEffect(() => {
-    const c = document.createElement('canvas');
-    c.width = 640;
-    c.height = 360;
-    const ctx = c.getContext('2d')!;
-    const g = ctx.createLinearGradient(0, 0, 640, 360);
-    g.addColorStop(0, '#0D1322');
-    g.addColorStop(1, '#07090E');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 640, 360);
-    ctx.fillStyle = 'rgba(135,206,235,0.6)';
-    ctx.font = '500 18px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(item.filename.toUpperCase(), 320, 186);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    setFallbackPosterTex(t);
-    return () => t.dispose();
-  }, [item.filename]);
-
-  // Create actual HTML5 <video> + THREE.VideoTexture when near active camera rows
-  useEffect(() => {
-    if (!shouldActivateVideo) {
-      registerVideoEl(item.id, null);
-      setVideoTexture(null);
-      return;
-    }
-
-    const vid = document.createElement('video');
-    vid.src = `${item.videoSrc}#t=${item.previewTime}`;
-    vid.crossOrigin = 'anonymous';
-    vid.muted = true;
-    vid.playsInline = true;
-    vid.preload = 'auto';
-    vid.setAttribute('playsinline', '');
-
-    const tex = new THREE.VideoTexture(vid);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-
-    const handleFrameReady = () => {
-      tex.needsUpdate = true;
-    };
-    const handleEnded = () => {
-      onVideoEnded(item.id);
-    };
-
-    vid.addEventListener('loadeddata', handleFrameReady);
-    vid.addEventListener('seeked', handleFrameReady);
-    vid.addEventListener('ended', handleEnded);
-    registerVideoEl(item.id, vid);
-    setVideoTexture(tex);
-
-    return () => {
-      vid.removeEventListener('loadeddata', handleFrameReady);
-      vid.removeEventListener('seeked', handleFrameReady);
-      vid.removeEventListener('ended', handleEnded);
-      vid.pause();
-      vid.removeAttribute('src');
-      vid.load();
-      registerVideoEl(item.id, null);
-      tex.dispose();
-    };
-  }, [shouldActivateVideo, item.id, item.videoSrc, item.previewTime, onVideoEnded, registerVideoEl]);
-
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const p = progressRef.current;
-
-    if (videoTexture && isPlaying) {
-      videoTexture.needsUpdate = true;
-    }
-
-    if (groupRef.current) {
-      // Coordinated 3D Parapet motion: cards start reclined (-72 deg) when overhead & pivot upright as dive lands
-      const diveT = THREE.MathUtils.smoothstep(p, 0.04, DIVE_END_PROGRESS);
-      const scrollAfterDive = Math.max(0, (p - DIVE_END_PROGRESS) / Math.max(1 - DIVE_END_PROGRESS, 0.01));
-      const focusRow = scrollAfterDive * Math.max(totalRows - 1, 0);
-      const rowProximity = THREE.MathUtils.clamp(1.25 - Math.abs(rowIdx - focusRow) * 0.42, 0, 1);
-
-      const basePitch = THREE.MathUtils.lerp(-1.22, 0, diveT);
-      const hoverLift = hovered ? 0.16 : 0;
-      const targetY =
-        position[1] + THREE.MathUtils.lerp(-0.9, 0, diveT) + hoverLift + (isPlaying ? 0.12 : 0);
-
-      // Subtle curved amphitheater inward yaw on outer columns
-      const centerOffset = colIdx - (totalCols - 1) / 2;
-      const targetYaw = -centerOffset * 0.055 * diveT;
-
-      groupRef.current.position.y = THREE.MathUtils.damp(groupRef.current.position.y, targetY, 8, dt);
-      groupRef.current.rotation.x = THREE.MathUtils.damp(
-        groupRef.current.rotation.x,
-        basePitch - (1 - rowProximity) * 0.08 * diveT + (hovered ? 0.04 : 0),
-        7,
-        dt
-      );
-      groupRef.current.rotation.y = THREE.MathUtils.damp(groupRef.current.rotation.y, targetYaw, 7, dt);
-      const s = isPlaying ? 1.045 : hovered ? 1.025 : 1.0;
-      groupRef.current.scale.setScalar(THREE.MathUtils.damp(groupRef.current.scale.x, s, 8, dt));
-    }
-
-    if (borderMatRef.current) {
-      const glowTarget = isPlaying ? 0.65 : hovered ? 0.35 : 0.06;
-      borderMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
-        borderMatRef.current.emissiveIntensity,
-        glowTarget,
-        8,
-        dt
-      );
-    }
-  });
-
-  return (
-    <group
-      ref={groupRef}
-      position={position}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        document.body.style.cursor = 'pointer';
-        setHovered(true);
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = 'auto';
-        setHovered(false);
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onTogglePlay(item.id);
-      }}
-    >
-      {/* 3D Extruded Obsidian Architectural Card Frame */}
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[3.48, 3.62, 0.14]} />
-        <meshStandardMaterial
-          ref={borderMatRef}
-          color="#0F1219"
-          roughness={0.38}
-          metalness={0.62}
-          emissive={isPlaying ? '#87CEEB' : '#3B82F6'}
-          emissiveIntensity={0.06}
-        />
-      </mesh>
-
-      {/* Thin Silver Rim Bevel */}
-      <mesh position={[0, 0, -0.01]}>
-        <boxGeometry args={[3.52, 3.66, 0.1]} />
-        <meshStandardMaterial color="#2C3547" metalness={0.85} roughness={0.28} />
-      </mesh>
-
-      {/* Upper 16:9 Actual Uploaded Video Screen (Uncropped & Zero Distortion) */}
-      <mesh position={[0, 0.78, 0.078]}>
-        <planeGeometry args={[3.24, 1.8225]} />
-        <meshBasicMaterial
-          map={videoTexture ?? fallbackPosterTex ?? undefined}
-          toneMapped={false}
-        />
-      </mesh>
-
-      {/* Lower Metadata Sheet (Title, Filename, Monospace Description, Play CTA) */}
-      <mesh position={[0, -0.94, 0.078]}>
-        <planeGeometry args={[3.24, 1.6]} />
-        <meshBasicMaterial map={infoTex} toneMapped={false} />
-      </mesh>
-
-      {/* Subtle Ground Reflection Glow Disc under Card */}
-      <mesh position={[0, -1.86, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[3.4, 1.1]} />
-        <meshBasicMaterial
-          color={isPlaying ? '#87CEEB' : '#14367D'}
-          transparent
-          opacity={isPlaying ? 0.22 : 0.08}
-          depthWrite={false}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-function ParapetGalleryScene({
-  session,
-  videos,
+/**
+ * Clean TAITON-themed 3D Parapet-style Transition Scene:
+ * Used ONLY while entering (overhead category plaque -> swoop down to gallery hall)
+ * and exiting in reverse back to the category cards section.
+ */
+function TaitonParapetTransitionScene({
+  selectedCategory,
   isMobile,
-  playingId,
-  progressRef,
-  onTogglePlay,
-  onVideoEnded,
-  registerVideoEl,
+  diveProgressRef,
 }: {
-  session: VideoGallerySession;
-  videos: CategoryVideoItem[];
+  selectedCategory: HomepageCategory;
   isMobile: boolean;
-  playingId: string | null;
-  progressRef: React.MutableRefObject<number>;
-  onTogglePlay: (id: string) => void;
-  onVideoEnded: (id: string) => void;
-  registerVideoEl: (id: string, el: HTMLVideoElement | null) => void;
+  diveProgressRef: React.MutableRefObject<number>;
 }) {
   const { camera } = useThree();
-  const skyMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: PARAPET_SKY_VERT,
-        fragmentShader: PARAPET_SKY_FRAG,
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-      }),
-    []
-  );
+  const cardsGroupRef = useRef<THREE.Group>(null);
 
-  const selectedDeckMeta = useMemo(
-    () => CATEGORY_DECK_META.find((d) => d.id === session.category) ?? CATEGORY_DECK_META[0],
-    [session.category]
+  const selectedDeck = useMemo(
+    () => CATEGORY_DECK_META.find((d) => d.id === selectedCategory) ?? CATEGORY_DECK_META[0],
+    [selectedCategory]
   );
 
   const plaqueTextures = useMemo(
     () =>
       CATEGORY_DECK_META.map((d) =>
-        createCategoryPlaqueTexture(d.code, d.label, d.id === session.category)
+        createTaitonPlaqueTexture(d.code, d.label, d.id === selectedCategory)
       ),
-    [session.category]
+    [selectedCategory]
   );
+
+  const floorGridTex = useMemo(() => createArchitecturalGridTexture(), []);
 
   useEffect(() => {
     return () => {
-      skyMat.dispose();
       plaqueTextures.forEach((t) => t.dispose());
+      floorGridTex.dispose();
     };
-  }, [skyMat, plaqueTextures]);
+  }, [plaqueTextures, floorGridTex]);
 
-  const cols = isMobile ? 1 : 4;
-  const rowCount = Math.max(1, Math.ceil(videos.length / cols));
-  const cardLayout = useMemo(() => {
-    const colSpacing = isMobile ? 0 : 3.85;
-    return videos.map((item, idx) => {
-      const row = Math.floor(idx / cols);
-      const col = idx % cols;
-      const itemsInRow = Math.min(cols, videos.length - row * cols);
-      const x = (col - (itemsInRow - 1) / 2) * colSpacing;
-      const z = -6.5 - row * ROW_SPACING_Z;
-      return {
-        item,
-        row,
-        col,
-        itemsInRow,
-        position: [x, 1.92, z] as [number, number, number],
-      };
-    });
-  }, [videos, cols, isMobile]);
-
-  // Overhead catenary string-light bulbs matching Parapet reference sky
-  const catenaryBulbs = useMemo(() => {
-    const bulbs: Array<{ pos: [number, number, number]; spanIdx: number }> = [];
-    const spanCount = Math.max(4, rowCount + 2);
-    for (let s = 0; s < spanCount; s++) {
-      const zCenter = 2.0 - s * 10.2;
-      const slant = s % 2 === 0 ? 1.8 : -1.8;
-      for (let b = 0; b <= 10; b++) {
-        const t = b / 10;
-        const x = THREE.MathUtils.lerp(-11, 11, t);
-        const sag = -Math.sin(t * Math.PI) * 1.15;
-        const y = (isMobile ? 6.8 : 7.4) + sag;
-        const z = zCenter + (t - 0.5) * slant;
-        bulbs.push({ pos: [x, y, z], spanIdx: s });
-      }
-    }
-    return bulbs;
-  }, [rowCount, isMobile]);
-
-  const [activeRowWindow, setActiveRowWindow] = useState(0);
-
-  const camTarget = useMemo(() => new THREE.Vector3(), []);
   const camPos = useMemo(() => new THREE.Vector3(), []);
+  const camTarget = useMemo(() => new THREE.Vector3(), []);
 
-  // Synchronize Three.js camera directly with GSAP ScrollTrigger progress [0..1]
   useFrame(() => {
-    const p = progressRef.current;
+    const t = THREE.MathUtils.clamp(diveProgressRef.current, 0, 1);
+    const ease = t * t * (3 - 2 * t);
 
-    // 1. Parapet dive segment [0 .. DIVE_END_PROGRESS]: 86-deg top-down over clicked category plaque -> swoops down into gallery
-    const diveT = THREE.MathUtils.clamp(p / DIVE_END_PROGRESS, 0, 1);
-    const diveEase = diveT * diveT * (3 - 2 * diveT);
+    // Parapet camera dive: overhead 86° above clicked category plaque -> swoop down to eye-level white/ice-blue hall
+    const startX = selectedDeck.x * 0.75;
+    const startY = isMobile ? 20.5 : 18.8;
+    const startZ = 4.5;
 
-    // 2. Gallery corridor scroll [DIVE_END_PROGRESS .. 1]: advance forward down -Z rows
-    const corridorT = THREE.MathUtils.clamp((p - DIVE_END_PROGRESS) / (1 - DIVE_END_PROGRESS), 0, 1);
-    const maxCorridorAdvance = Math.max(0, (rowCount - 1) * ROW_SPACING_Z + 1.5);
-    const corridorZ = corridorT * maxCorridorAdvance;
+    const endX = 0;
+    const endY = isMobile ? 2.4 : 2.85;
+    const endZ = isMobile ? 1.6 : 3.2;
 
-    // Start overhead above clicked category bay
-    const startX = selectedDeckMeta.x * 0.72;
-    const startY = isMobile ? 21.0 : 19.5;
-    const startZ = 4.6;
-
-    // Landed gallery camera eye-level looking slightly downward across 3D cards & horizon
-    const landedX = 0;
-    const landedY = isMobile ? 2.55 : 2.95;
-    const landedZ = (isMobile ? 1.8 : 4.2) - corridorZ;
-
-    // Curved mid-swoop arc (Parapet signature swoop down + forward)
-    const arcLiftY = Math.sin(diveEase * Math.PI) * 1.4;
+    const arcDip = Math.sin(ease * Math.PI) * 1.3;
     camPos.set(
-      THREE.MathUtils.lerp(startX, landedX, diveEase),
-      THREE.MathUtils.lerp(startY, landedY, diveEase) - arcLiftY * (1 - diveEase),
-      THREE.MathUtils.lerp(startZ, landedZ, diveEase)
+      THREE.MathUtils.lerp(startX, endX, ease),
+      THREE.MathUtils.lerp(startY, endY, ease) - arcDip * (1 - ease),
+      THREE.MathUtils.lerp(startZ, endZ, ease)
     );
 
-    const startTargetX = selectedDeckMeta.x;
-    const startTargetY = 0;
-    const startTargetZ = 3.8;
-
-    const landedTargetX = 0;
-    const landedTargetY = 1.95;
-    const landedTargetZ = -8.0 - corridorZ;
-
     camTarget.set(
-      THREE.MathUtils.lerp(startTargetX, landedTargetX, diveEase),
-      THREE.MathUtils.lerp(startTargetY, landedTargetY, diveEase),
-      THREE.MathUtils.lerp(startTargetZ, landedTargetZ, diveEase)
+      THREE.MathUtils.lerp(selectedDeck.x, 0, ease),
+      THREE.MathUtils.lerp(0, 1.8, ease),
+      THREE.MathUtils.lerp(3.8, -10.0, ease)
     );
 
     camera.position.copy(camPos);
     camera.lookAt(camTarget);
 
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = THREE.MathUtils.lerp(isMobile ? 46 : 36, isMobile ? 54 : 43, diveEase);
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = targetFov;
+      const fov = THREE.MathUtils.lerp(isMobile ? 46 : 36, isMobile ? 54 : 44, ease);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
         camera.updateProjectionMatrix();
       }
     }
 
-    const approxRow = Math.round(corridorT * Math.max(rowCount - 1, 0));
-    if (approxRow !== activeRowWindow) {
-      setActiveRowWindow(approxRow);
+    // Pivot foreground architectural gallery frames upright cleanly during the dive
+    if (cardsGroupRef.current) {
+      cardsGroupRef.current.rotation.x = THREE.MathUtils.lerp(-1.2, 0, ease);
+      cardsGroupRef.current.position.y = THREE.MathUtils.lerp(-0.9, 0, ease);
     }
   });
 
+  const frameXPositions = isMobile ? [0] : [-5.6, -1.88, 1.88, 5.6];
+
   return (
     <>
-      <color attach="background" args={['#07080D']} />
-      <fogExp2 attach="fog" args={['#080910', 0.015]} />
+      <color attach="background" args={['#FFFFFF']} />
+      <fogExp2 attach="fog" args={['#EAF6FF', 0.014]} />
 
-      {/* Twilight Purple-to-Obsidian Parapet Sky Dome */}
-      <mesh position={[0, 0, -16]} material={skyMat}>
-        <sphereGeometry args={[120, 32, 24]} />
+      <ambientLight intensity={0.95} color="#FFFFFF" />
+      <directionalLight position={[8, 16, 10]} intensity={1.15} color="#FFFFFF" />
+      <directionalLight position={[-6, 10, -14]} intensity={0.45} color="#87CEEB" />
+
+      {/* Clean TAITON White & Ice-Blue Architectural Floor Deck */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -16]}>
+        <planeGeometry args={[56, 84]} />
+        <meshStandardMaterial map={floorGridTex} roughness={0.65} metalness={0.08} />
       </mesh>
 
-      {/* Studio & Warm String-Light Illumination */}
-      <ambientLight intensity={0.45} color="#B8C4E0" />
-      <directionalLight position={[6, 14, 8]} intensity={1.35} color="#EEF3FF" />
-      <directionalLight position={[-8, 9, -20]} intensity={0.95} color="#87CEEB" />
-      <pointLight position={[0, 7, -6]} intensity={42} distance={36} color="#FFD7A3" />
-
-      {/* Architectural Rooftop Deck Floor & Parapet Edging */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -24]} receiveShadow>
-        <planeGeometry args={[46, 110]} />
-        <meshStandardMaterial color="#0D0F16" roughness={0.55} metalness={0.38} />
-      </mesh>
-
-      {/* Low Architectural Parapet Boundary Rails along Left & Right Terrace Edges */}
-      {[-10.2, 10.2].map((x) => (
-        <mesh key={x} position={[x, 0.35, -20]}>
-          <boxGeometry args={[0.28, 0.7, 92]} />
-          <meshStandardMaterial color="#181C26" roughness={0.45} metalness={0.5} />
+      {/* Low Architectural Parapet Terrace Trim */}
+      {[-10.4, 10.4].map((x) => (
+        <mesh key={x} position={[x, 0.3, -14]}>
+          <boxGeometry args={[0.24, 0.6, 68]} />
+          <meshStandardMaterial color="#EAF6FF" roughness={0.5} />
         </mesh>
       ))}
-      <mesh position={[0, 0.32, 6.8]}>
-        <boxGeometry args={[20.6, 0.64, 0.32]} />
-        <meshStandardMaterial color="#181C26" roughness={0.45} metalness={0.5} />
+      <mesh position={[0, 0.28, 6.8]}>
+        <boxGeometry args={[21, 0.56, 0.28]} />
+        <meshStandardMaterial color="#D5E8F5" roughness={0.5} />
       </mesh>
 
-      {/* Foreground Category Deck Plaques (2D-to-3D Extruded Launch Row matching Parapet Map) */}
+      {/* Foreground Category Launch Plaques on Deck */}
       {CATEGORY_DECK_META.map((cat, idx) => {
-        const isSelected = cat.id === session.category;
+        const isSelected = cat.id === selectedCategory;
         return (
           <mesh
             key={cat.id}
@@ -787,41 +400,34 @@ function ParapetGalleryScene({
             <boxGeometry args={[2.55, 1.8, isSelected ? 0.24 : 0.1]} />
             <meshStandardMaterial
               map={plaqueTextures[idx]}
-              roughness={0.35}
-              metalness={0.25}
-              emissive={isSelected ? '#1E4EA8' : '#000000'}
-              emissiveIntensity={isSelected ? 0.38 : 0}
+              roughness={0.4}
+              metalness={0.08}
             />
           </mesh>
         );
       })}
 
-      {/* Overhead Catenary Warm String Lights across Twilight Sky */}
-      {catenaryBulbs.map((bulb, i) => (
-        <mesh key={i} position={bulb.pos}>
-          <sphereGeometry args={[0.095, 10, 10]} />
-          <meshBasicMaterial color="#FFE1A8" toneMapped={false} />
-        </mesh>
-      ))}
-
-      {/* Uploaded Category Video 3D Showcase Cards */}
-      {cardLayout.map(({ item, row, col, itemsInRow, position }) => (
-        <VideoCard3DMesh
-          key={`${session.category}-${item.id}`}
-          item={item}
-          position={position}
-          rowIdx={row}
-          colIdx={col}
-          totalCols={itemsInRow}
-          isPlaying={playingId === item.id}
-          shouldActivateVideo={Math.abs(row - activeRowWindow) <= 2 || playingId === item.id}
-          progressRef={progressRef}
-          totalRows={rowCount}
-          onTogglePlay={onTogglePlay}
-          onVideoEnded={onVideoEnded}
-          registerVideoEl={registerVideoEl}
-        />
-      ))}
+      {/* 3D Extruded Gallery Preview Frames that Pivot Upright Into the 2D Gallery */}
+      <group ref={cardsGroupRef}>
+        {[-6.5, -16.5].map((z, rowIdx) =>
+          frameXPositions.map((x, colIdx) => (
+            <group key={`${rowIdx}-${colIdx}`} position={[x, 1.95, z]}>
+              <mesh>
+                <boxGeometry args={[3.4, 3.55, 0.12]} />
+                <meshStandardMaterial color="#EAF6FF" roughness={0.45} metalness={0.06} />
+              </mesh>
+              <mesh position={[0, 0.72, 0.065]}>
+                <planeGeometry args={[3.14, 1.76]} />
+                <meshBasicMaterial color="#14367D" />
+              </mesh>
+              <mesh position={[0, -0.96, 0.065]}>
+                <planeGeometry args={[3.14, 1.38]} />
+                <meshBasicMaterial color="#FFFFFF" />
+              </mesh>
+            </group>
+          ))
+        )}
+      </group>
     </>
   );
 }
@@ -830,26 +436,25 @@ export function TaitonCategoryVideoGallery({
   session,
   onCloseComplete,
 }: TaitonCategoryVideoGalleryProps) {
+  const [mode, setMode] = useState<GalleryMode>('entering-3d');
+  const [canvasOpacity, setCanvasOpacity] = useState(1);
+  const [gallery2DOpacity, setGallery2DOpacity] = useState(0);
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const [mutedAudio, setMutedAudio] = useState(false);
+  const [videoErrors, setVideoErrors] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
-  const [diveSettled, setDiveSettled] = useState(false);
-  const [exitingVisual, setExitingVisual] = useState(false);
-  const [scrollContainerNode, setScrollContainerNode] = useState<HTMLDivElement | null>(null);
 
-  const scrollElRef = useRef<HTMLDivElement | null>(null);
-  const setScrollRefs = useCallback((node: HTMLDivElement | null) => {
-    scrollElRef.current = node;
-    setScrollContainerNode(node);
-  }, []);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef(0);
-  const videoElementsRef = useRef<Record<string, HTMLVideoElement | null>>({});
-  const introTweenRef = useRef<gsap.core.Tween | null>(null);
-  const hasEnteredDiveRef = useRef(false);
-  const isClosingRef = useRef(false);
+  const diveProgressRef = useRef(0);
+  const activeTweenRef = useRef<gsap.core.Tween | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const isExitingRef = useRef(false);
+  const wheelUpAccumRef = useRef(0);
+  const wheelDecayTimerRef = useRef<number | null>(null);
+  const lastNonTopScrollMsRef = useRef(0);
+  const touchStartYRef = useRef<number | null>(null);
+  const touchPullAccumRef = useRef(0);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -863,319 +468,414 @@ export function TaitonCategoryVideoGallery({
     return UPLOADED_CATEGORY_VIDEOS.filter((v) => v.category === session.category);
   }, [session]);
 
-  const cols = isMobile ? 1 : 4;
-  const rowCount = Math.max(1, Math.ceil(categoryVideos.length / cols));
-  const trackHeightVh = 180 + rowCount * 115;
-
-  const registerVideoEl = useCallback((id: string, el: HTMLVideoElement | null) => {
-    videoElementsRef.current[id] = el;
-  }, []);
-
   const pauseAllVideos = useCallback(() => {
-    Object.values(videoElementsRef.current).forEach((el) => {
+    Object.values(videoRefs.current).forEach((el) => {
       if (el && !el.paused) el.pause();
     });
   }, []);
 
-  const finishReverseExit = useCallback(() => {
-    if (isClosingRef.current || !session) return;
-    isClosingRef.current = true;
-    pauseAllVideos();
-    setPlayingId(null);
-    setExitingVisual(true);
-
-    window.setTimeout(() => {
-      document.body.style.overflow = '';
-      window.scrollTo({ top: session.savedScrollY, behavior: 'auto' });
-      onCloseComplete();
-    }, 320);
-  }, [session, pauseAllVideos, onCloseComplete]);
-
-  const handleTriggerSmoothReverseReturn = useCallback(() => {
-    const scroller = scrollElRef.current;
-    if (!scroller || isClosingRef.current) return;
-    if (introTweenRef.current) {
-      introTweenRef.current.kill();
-      introTweenRef.current = null;
-    }
-    pauseAllVideos();
-    setPlayingId(null);
-    setDiveSettled(false);
-
-    gsap.to(scroller, {
-      scrollTop: 0,
-      duration: 1.05,
-      ease: 'power3.inOut',
-      onComplete: finishReverseExit,
-    });
-  }, [pauseAllVideos, finishReverseExit]);
-
-  // Synchronize GSAP ScrollTrigger inside internal gallery scroller + auto-run initial Parapet 3D dive
+  // Enter sequence: 3D Parapet dive (0 -> 1), then stop all 3D movement and settle into pure 2D gallery
   useEffect(() => {
     if (!session) return;
 
-    const scroller = scrollElRef.current;
-    const track = trackRef.current;
-    if (!scroller || !track) return;
-
-    isClosingRef.current = false;
-    hasEnteredDiveRef.current = false;
-    progressRef.current = 0;
-    setDiveSettled(false);
-    setExitingVisual(false);
+    isExitingRef.current = false;
+    wheelUpAccumRef.current = 0;
+    touchPullAccumRef.current = 0;
+    diveProgressRef.current = 0;
+    setMode('entering-3d');
+    setCanvasOpacity(1);
+    setGallery2DOpacity(0);
     setPlayingId(null);
+    setVideoErrors({});
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    scroller.scrollTop = 0;
 
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        scroller,
-        trigger: track,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.55,
-        onUpdate: (self) => {
-          progressRef.current = self.progress;
+    if (activeTweenRef.current) activeTweenRef.current.kill();
+    const animState = { p: 0 };
+    activeTweenRef.current = gsap.to(animState, {
+      p: 1,
+      duration: 1.05,
+      ease: 'power3.inOut',
+      onUpdate: () => {
+        diveProgressRef.current = animState.p;
+        // Cross-dissolve smoothly from landed 3D hall into crisp 2D gallery near end of dive
+        if (animState.p >= 0.72) {
+          const blend = (animState.p - 0.72) / 0.28;
+          setGallery2DOpacity(Math.min(1, blend));
+          setCanvasOpacity(Math.max(0, 1 - blend));
+        }
+      },
+      onComplete: () => {
+        diveProgressRef.current = 1;
+        setGallery2DOpacity(1);
+        setCanvasOpacity(0);
+        setMode('gallery-2d');
+        activeTweenRef.current = null;
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollTop = 0;
+        }
+      },
+    });
 
-          if (self.progress >= DIVE_END_PROGRESS - 0.03) {
-            hasEnteredDiveRef.current = true;
-            setDiveSettled(true);
-          } else if (self.progress < DIVE_END_PROGRESS - 0.08) {
-            setDiveSettled(false);
-          }
+    return () => {
+      if (activeTweenRef.current) activeTweenRef.current.kill();
+      if (wheelDecayTimerRef.current) window.clearTimeout(wheelDecayTimerRef.current);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [session]);
 
-          // Reverse return when user scrolls back to top (p -> 0) after entering gallery
-          if (
-            hasEnteredDiveRef.current &&
-            self.direction === -1 &&
-            self.progress <= 0.02 &&
-            !isClosingRef.current
-          ) {
-            finishReverseExit();
-          }
-        },
-      });
-    }, track);
+  // Reverse 3D exit sequence: triggers when user scrolls back to top (scrollTop <= 2) and scrolls up
+  const triggerReverse3DExit = useCallback(() => {
+    if (isExitingRef.current || !session) return;
+    isExitingRef.current = true;
 
-    // Launch Parapet 3D camera dive automatically from top-down overhead into landed gallery row
-    const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
-    const diveTargetScroll = maxScroll * DIVE_END_PROGRESS;
+    pauseAllVideos();
+    setPlayingId(null);
+    setMode('exiting-3d');
+    diveProgressRef.current = 1;
+    setCanvasOpacity(0.25);
+    setGallery2DOpacity(1);
 
-    const diveTimer = window.setTimeout(() => {
-      introTweenRef.current = gsap.to(scroller, {
-        scrollTop: diveTargetScroll,
-        duration: 1.35,
-        ease: 'power3.inOut',
-        onComplete: () => {
-          hasEnteredDiveRef.current = true;
-          setDiveSettled(true);
-          introTweenRef.current = null;
-        },
-      });
-    }, 60);
+    if (activeTweenRef.current) activeTweenRef.current.kill();
+    const animState = { p: 1 };
+    activeTweenRef.current = gsap.to(animState, {
+      p: 0,
+      duration: 0.98,
+      ease: 'power3.inOut',
+      onUpdate: () => {
+        diveProgressRef.current = animState.p;
+        if (animState.p >= 0.74) {
+          const blend = (1 - animState.p) / 0.26;
+          setGallery2DOpacity(Math.max(0, 1 - blend));
+          setCanvasOpacity(Math.min(1, 0.25 + blend * 0.75));
+        } else {
+          setGallery2DOpacity(0);
+          setCanvasOpacity(animState.p < 0.14 ? animState.p / 0.14 : 1);
+        }
+      },
+      onComplete: () => {
+        activeTweenRef.current = null;
+        document.body.style.overflow = '';
+        window.scrollTo({ top: session.savedScrollY, behavior: 'auto' });
+        onCloseComplete();
+      },
+    });
+  }, [session, pauseAllVideos, onCloseComplete]);
 
-    const cancelIntroOnUserInput = () => {
-      if (introTweenRef.current) {
-        introTweenRef.current.kill();
-        introTweenRef.current = null;
-        hasEnteredDiveRef.current = true;
+  // Normal 2D gallery scroll listener: ONLY checks boundary scroll-up at top (zero scroll-jacking!)
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!session || mode !== 'gallery-2d' || !el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      if (isExitingRef.current) return;
+
+      if (el.scrollTop > 4) {
+        lastNonTopScrollMsRef.current = performance.now();
+        wheelUpAccumRef.current = 0;
+        return;
+      }
+
+      // Guard briefly against inertial momentum tail right after reaching top from below
+      if (performance.now() - lastNonTopScrollMsRef.current < 180) {
+        return;
+      }
+
+      if (el.scrollTop <= 2 && e.deltaY < 0) {
+        e.preventDefault();
+        if (wheelDecayTimerRef.current) {
+          window.clearTimeout(wheelDecayTimerRef.current);
+        }
+
+        wheelUpAccumRef.current += Math.min(Math.abs(e.deltaY), 90);
+        if (wheelUpAccumRef.current >= 70) {
+          triggerReverse3DExit();
+          return;
+        }
+
+        wheelDecayTimerRef.current = window.setTimeout(() => {
+          wheelUpAccumRef.current = 0;
+        }, 200);
       }
     };
 
-    scroller.addEventListener('wheel', cancelIntroOnUserInput, { passive: true });
-    scroller.addEventListener('touchstart', cancelIntroOnUserInput, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [session, mode, triggerReverse3DExit]);
 
-    return () => {
-      window.clearTimeout(diveTimer);
-      if (introTweenRef.current) introTweenRef.current.kill();
-      scroller.removeEventListener('wheel', cancelIntroOnUserInput);
-      scroller.removeEventListener('touchstart', cancelIntroOnUserInput);
-      ctx.revert();
-      document.body.style.overflow = prevOverflow;
-      document.body.style.cursor = 'auto';
-    };
-  }, [session, finishReverseExit, trackHeightVh]);
-
-  const handleTogglePlay = useCallback(
-    (id: string) => {
-      setPlayingId((prev) => {
-        const next = prev === id ? null : id;
-        Object.entries(videoElementsRef.current).forEach(([vidId, el]) => {
-          if (!el) return;
-          if (vidId === next) {
-            el.muted = mutedAudio;
-            const p = el.play();
-            if (p && typeof p.catch === 'function') {
-              p.catch(() => {
-                el.muted = true;
-                setMutedAudio(true);
-                el.play().catch(() => {});
-              });
-            }
-          } else if (!el.paused) {
-            el.pause();
-          }
-        });
-        return next;
-      });
-    },
-    [mutedAudio]
-  );
-
-  const handleVideoEnded = useCallback((id: string) => {
-    setPlayingId((curr) => (curr === id ? null : curr));
-  }, []);
-
-  const handleToggleMute = () => {
-    const nextMuted = !mutedAudio;
-    setMutedAudio(nextMuted);
-    if (playingId && videoElementsRef.current[playingId]) {
-      videoElementsRef.current[playingId]!.muted = nextMuted;
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const el = scrollContainerRef.current;
+    if (!el || mode !== 'gallery-2d') return;
+    if (el.scrollTop <= 2) {
+      touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    } else {
+      touchStartYRef.current = null;
     }
+    touchPullAccumRef.current = 0;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const el = scrollContainerRef.current;
+    if (!el || mode !== 'gallery-2d' || touchStartYRef.current === null || isExitingRef.current) return;
+
+    const currentY = e.touches[0]?.clientY ?? touchStartYRef.current;
+    const dy = currentY - touchStartYRef.current;
+    if (el.scrollTop <= 2 && dy > 0) {
+      touchPullAccumRef.current = dy;
+    } else {
+      touchPullAccumRef.current = 0;
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (mode === 'gallery-2d' && touchPullAccumRef.current >= 58) {
+      triggerReverse3DExit();
+    }
+    touchStartYRef.current = null;
+    touchPullAccumRef.current = 0;
+  };
+
+  // Toggle video playback strictly when user clicks Play / Pause
+  const handleTogglePlay = (id: string) => {
+    setPlayingId((prev) => {
+      const next = prev === id ? null : id;
+      Object.entries(videoRefs.current).forEach(([vidKey, el]) => {
+        if (!el) return;
+        if (vidKey === next) {
+          el.muted = false;
+          const p = el.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              el.muted = true;
+              el.play().catch(() => {});
+            });
+          }
+        } else if (!el.paused) {
+          el.pause();
+        }
+      });
+      return next;
+    });
   };
 
   if (!session) return null;
 
-  const activeVideoMeta = playingId
-    ? categoryVideos.find((v) => v.id === playingId) ?? null
-    : null;
+  const show3DCanvas = mode === 'entering-3d' || mode === 'exiting-3d';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${session.categoryTitle} 3D Video Gallery`}
-      className={`fixed inset-0 z-50 bg-[#07080D] transition-opacity duration-300 ${
-        exitingVisual ? 'opacity-0' : 'opacity-100'
-      }`}
+      aria-label={`${session.categoryTitle} Video Gallery`}
+      className="fixed inset-0 z-50 bg-[#FFFFFF] text-[#172B3A]"
     >
-      {/* Full-Screen WebGL 3D Parapet Stage */}
-      <div className="pointer-events-auto absolute inset-0">
-        <Canvas
-          shadows
-          eventSource={scrollContainerNode ?? undefined}
-          eventPrefix="client"
-          dpr={[1, 1.75]}
-          camera={{ position: [0, 19.5, 4.6], fov: 38, near: 0.1, far: 160 }}
-          gl={{
-            antialias: true,
-            powerPreference: 'high-performance',
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
-          }}
+      {/* 3D Transition Layer — Mounted ONLY during Enter & Exit */}
+      {show3DCanvas && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-20"
+          style={{ opacity: canvasOpacity }}
         >
-          <ParapetGalleryScene
-            session={session}
-            videos={categoryVideos}
-            isMobile={isMobile}
-            playingId={playingId}
-            progressRef={progressRef}
-            onTogglePlay={handleTogglePlay}
-            onVideoEnded={handleVideoEnded}
-            registerVideoEl={registerVideoEl}
-          />
-        </Canvas>
-      </div>
-
-      {/* Scrollable GSAP ScrollTrigger Overlay (Drives Real-Time 3D Camera Trajectory) */}
-      <div
-        ref={setScrollRefs}
-        className="relative z-10 h-full w-full overflow-y-auto overscroll-contain"
-      >
-        <div ref={trackRef} className="w-full" style={{ height: `${trackHeightVh}vh` }} />
-      </div>
-
-      {/* Minimal Parapet-Inspired Floating Top HUD (Fades in after dive settles) */}
-      <div
-        className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-4 transition-all duration-500 sm:px-8 ${
-          diveSettled ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={handleTriggerSmoothReverseReturn}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/55 px-4 py-2 font-mono text-[10px] tracking-[0.2em] text-white backdrop-blur-md transition-colors hover:border-white hover:bg-white hover:text-[#07080D]"
-        >
-          <ArrowUp className="h-3.5 w-3.5" />
-          <span>SCROLL UP TO RETURN</span>
-        </button>
-
-        <div className="pointer-events-none flex items-center gap-2.5 rounded-full border border-white/15 bg-black/55 px-4 py-2 font-mono text-[10px] tracking-[0.2em] text-white backdrop-blur-md">
-          <span className="h-2 w-2 rounded-full bg-[#87CEEB]" />
-          <span>
-            {session.categoryTitle.toUpperCase()} · {categoryVideos.length} VIDEOS
-          </span>
+          <Canvas
+            dpr={[1, 1.75]}
+            camera={{ position: [0, 18.8, 4.5], fov: 38, near: 0.1, far: 140 }}
+            gl={{
+              antialias: true,
+              powerPreference: 'high-performance',
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.0,
+            }}
+          >
+            <TaitonParapetTransitionScene
+              selectedCategory={session.category}
+              isMobile={isMobile}
+              diveProgressRef={diveProgressRef}
+            />
+          </Canvas>
         </div>
-      </div>
+      )}
 
-      {/* Accessible Interactive Video Selector Strip & Active Player Controls */}
+      {/* Normal 2D Scrollable Video Gallery Layer (TAITON Theme + AIShotStudio Vertical Scroll) */}
       <div
-        className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-3 px-4 pb-5 transition-all duration-500 sm:px-8 ${
-          diveSettled ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
+        ref={scrollContainerRef}
+        onScroll={(e) => {
+          if (e.currentTarget.scrollTop > 4) {
+            lastNonTopScrollMsRef.current = performance.now();
+          }
+        }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        className={`relative z-10 h-full w-full overflow-x-hidden overflow-y-auto bg-[#FFFFFF] ${
+          mode !== 'gallery-2d' ? 'pointer-events-none' : 'pointer-events-auto'
         }`}
+        style={{ opacity: gallery2DOpacity }}
       >
-        {activeVideoMeta && (
-          <div className="pointer-events-auto flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-white/20 bg-[#0D1018]/90 px-4 py-3 text-white shadow-2xl backdrop-blur-lg">
-            <div className="min-w-0">
-              <div className="truncate text-xs font-semibold text-white">
-                {activeVideoMeta.title}
-              </div>
-              <div className="truncate font-mono text-[10px] text-[#87CEEB]">
-                {activeVideoMeta.filename} · NOW PLAYING
-              </div>
+        {/* Clean Sticky TAITON Gallery Header */}
+        <header className="sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/95 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1460px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+            <div className="flex items-center gap-3">
+              <span className="border border-[#D5E8F5] bg-[#EAF6FF] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#14367D]">
+                {session.categoryLabel}
+              </span>
+              <span className="font-display text-base font-medium tracking-[0.04em] text-[#14367D] sm:text-lg">
+                {session.categoryTitle}
+              </span>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                aria-label={mutedAudio ? 'Unmute video' : 'Mute video'}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white hover:text-black"
-              >
-                {mutedAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTogglePlay(activeVideoMeta.id)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#07080D] hover:bg-[#87CEEB]"
-              >
-                <Pause className="h-3 w-3" />
-                <span>PAUSE</span>
-              </button>
-            </div>
-          </div>
-        )}
 
-        {/* Quick Chapter Pills to Jump/Play Any Uploaded Video in the Category */}
-        {categoryVideos.length > 0 ? (
-          <div className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-white/15 bg-black/65 px-3 py-2 backdrop-blur-md">
-            {categoryVideos.map((vid, idx) => {
-              const isPlaying = playingId === vid.id;
-              return (
-                <button
-                  key={vid.id}
-                  type="button"
-                  onClick={() => handleTogglePlay(vid.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] tracking-[0.14em] transition-colors ${
-                    isPlaying
-                      ? 'border-[#87CEEB] bg-[#87CEEB] font-semibold text-[#07080D]'
-                      : 'border-white/15 bg-white/5 text-white/80 hover:border-white/40 hover:text-white'
-                  }`}
-                >
-                  {isPlaying ? <Pause className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
-                  <span>
-                    {String(idx + 1).padStart(2, '0')} · {vid.title}
-                  </span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={triggerReverse3DExit}
+              className="inline-flex items-center gap-2 border border-[#D5E8F5] bg-[#EAF6FF] px-3.5 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#14367D] transition-colors hover:border-[#14367D] hover:bg-[#14367D] hover:text-[#FFFFFF]"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              <span>SCROLL UP TO RETURN</span>
+            </button>
           </div>
-        ) : (
-          <div className="pointer-events-auto rounded-full border border-white/15 bg-black/70 px-5 py-2 font-mono text-[10px] tracking-[0.2em] text-white/75 backdrop-blur-md">
-            NO UPLOADED VIDEOS IN THIS CATEGORY · SCROLL UP TO RETURN
+        </header>
+
+        {/* Category Intro Band */}
+        <section className="border-b border-[#D5E8F5] bg-[#EAF6FF]/55 px-5 py-8 sm:px-8 sm:py-10">
+          <div className="mx-auto flex max-w-[1460px] flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <div className="font-mono text-[10px] font-medium tracking-[0.28em] text-[#14367D]">
+                TAITON VIDEO GALLERY // {session.categoryLabel}
+              </div>
+              <h2 className="mt-1.5 font-display text-3xl font-normal tracking-[0.04em] text-[#14367D] sm:text-4xl">
+                {session.categoryTitle}
+              </h2>
+            </div>
+            <div className="font-mono text-[11px] tracking-[0.18em] text-[#476277]">
+              {categoryVideos.length} {categoryVideos.length === 1 ? 'VIDEO' : 'VIDEOS'} · SCROLL DOWN
+              TO EXPLORE
+            </div>
           </div>
-        )}
+        </section>
+
+        {/* Stable, Flat 2D Video Grid (AIShotStudio Layout in TAITON Colours) */}
+        <main className="mx-auto max-w-[1460px] px-5 py-8 sm:px-8 sm:py-12">
+          {categoryVideos.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {categoryVideos.map((video) => {
+                const isPlaying = playingId === video.id;
+                const hasError = Boolean(videoErrors[video.id]);
+
+                return (
+                  <article
+                    key={`${session.category}-${video.id}`}
+                    className="flex flex-col border border-[#D5E8F5] bg-[#EAF6FF]/65 p-4 transition-colors duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF]"
+                  >
+                    {/* 16:9 Actual Uploaded Video Preview — Zero Cropping / Zero Distortion */}
+                    <div
+                      onClick={() => {
+                        if (!hasError && !isPlaying) handleTogglePlay(video.id);
+                      }}
+                      className={`relative aspect-video w-full overflow-hidden border border-[#D5E8F5] bg-[#0B1526] ${
+                        !isPlaying && !hasError ? 'cursor-pointer' : ''
+                      }`}
+                    >
+                      {!hasError ? (
+                        <video
+                          ref={(el) => {
+                            videoRefs.current[video.id] = el;
+                          }}
+                          src={`${video.videoSrc}#t=${video.previewTime}`}
+                          preload="metadata"
+                          muted={!isPlaying}
+                          playsInline
+                          controls={isPlaying}
+                          disablePictureInPicture
+                          onEnded={() => {
+                            setPlayingId((curr) => (curr === video.id ? null : curr));
+                          }}
+                          onError={() => {
+                            setVideoErrors((prev) => ({ ...prev, [video.id]: true }));
+                          }}
+                          className="h-full w-full object-contain object-center"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center font-mono text-[10px] tracking-[0.2em] text-white/75">
+                          VIDEO UNAVAILABLE
+                        </div>
+                      )}
+
+                      {!isPlaying && !hasError && (
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#14367D]/10 transition-colors hover:bg-[#14367D]/20">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#FFFFFF]/90 text-[#14367D] shadow-md">
+                            <Play className="ml-0.5 h-4 w-4" />
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Video Title & Uploaded Filename */}
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <h3 className="truncate font-display text-sm font-medium tracking-[0.02em] text-[#14367D]">
+                        {video.title}
+                      </h3>
+                      <span className="shrink-0 font-mono text-[10px] text-[#476277]">
+                        {video.filename}
+                      </span>
+                    </div>
+
+                    {/* Clean White Inset Description Box */}
+                    <div className="mt-2.5 min-h-[78px] flex-1 border border-[#D5E8F5] bg-[#FFFFFF] p-3 font-mono text-[11px] leading-relaxed text-[#476277]">
+                      {video.description}
+                    </div>
+
+                    {/* Bottom-Right Play Video Button */}
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePlay(video.id)}
+                        disabled={hasError}
+                        className={`inline-flex items-center gap-1.5 border px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                          isPlaying
+                            ? 'border-[#14367D] bg-[#87CEEB] text-[#14367D]'
+                            : 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] hover:bg-[#0F2A63]'
+                        }`}
+                      >
+                        {isPlaying ? (
+                          <>
+                            <Pause className="h-3 w-3" />
+                            <span>Pause</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-3 w-3" />
+                            <span>Play Video</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="border border-[#D5E8F5] bg-[#EAF6FF]/60 px-6 py-16 text-center">
+              <div className="font-mono text-xs tracking-[0.22em] text-[#14367D]">
+                NO UPLOADED VIDEOS IN THIS CATEGORY
+              </div>
+              <p className="mt-2 text-xs text-[#476277]">
+                Scroll up to return to the category cards section.
+              </p>
+            </div>
+          )}
+
+          {/* Bottom Footer Return Strip */}
+          <div className="mt-14 flex items-center justify-between border-t border-[#D5E8F5] pt-6 font-mono text-[10px] tracking-[0.2em] text-[#476277]">
+            <span>TAITON // {session.categoryTitle.toUpperCase()}</span>
+            <button
+              type="button"
+              onClick={triggerReverse3DExit}
+              className="font-semibold text-[#14367D] transition-colors hover:text-[#87CEEB]"
+            >
+              ↑ RETURN TO CATEGORIES
+            </button>
+          </div>
+        </main>
       </div>
     </div>
   );
