@@ -402,6 +402,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
+  const sheetCardRefs = useRef<Partial<Record<HomepageCategory, HTMLDivElement | null>>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
@@ -464,12 +465,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     }
   };
 
-  const handleSelectCategoryCard = (
-    sheet: CategorySheetMeta,
-    cardEl: HTMLButtonElement
-  ) => {
-    setActiveCategory(sheet.id);
-    const rect = cardEl.getBoundingClientRect();
+  const handleOpenCategoryVideos = (sheet: CategorySheetMeta) => {
+    const cardEl = sheetCardRefs.current[sheet.id];
+    const rect = cardEl
+      ? cardEl.getBoundingClientRect()
+      : { left: 0, top: 0, width: window.innerWidth, height: 360 };
     setVideoGallerySession({
       category: sheet.id,
       categoryTitle: sheet.title,
@@ -810,14 +810,23 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             {CATEGORY_SHEETS.map((sheet) => {
               const isActive = activeCategory === sheet.id;
               return (
-                <button
+                <div
                   key={sheet.id}
-                  type="button"
+                  ref={(el) => {
+                    sheetCardRefs.current[sheet.id] = el;
+                  }}
                   role="tab"
+                  tabIndex={0}
                   aria-selected={isActive}
-                  onClick={(e) => handleSelectCategoryCard(sheet, e.currentTarget)}
+                  onClick={() => setActiveCategory(sheet.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveCategory(sheet.id);
+                    }
+                  }}
                   style={{ '--sheet-grow': isActive ? 2.45 : sheet.restGrow } as CSSProperties}
-                  className={`group relative flex w-full flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
+                  className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
                     isActive
                       ? 'h-[248px] shadow-[0_24px_54px_-18px_rgba(16,28,48,0.48)] ring-1 ring-white/25 lg:h-full'
                       : 'h-[168px] shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-black/10 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.38)] lg:h-full'
@@ -869,28 +878,47 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                     </span>
                   </div>
 
-                  {/* Bottom-Left Editorial Title & Smoothly Revealed Subtitle */}
-                  <div className="relative z-10 w-full px-4 pb-4 sm:px-5 sm:pb-5">
-                    <div
-                      className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isActive
-                          ? 'text-2xl leading-[1.08] lg:text-[26px] xl:text-[28px]'
-                          : 'text-lg leading-[1.14] lg:text-[19px] xl:text-[21px]'
-                      }`}
-                    >
-                      {sheet.title}
+                  {/* Bottom-Left Editorial Title & Subtitle + Bottom-Right EXPLORE Action (Expanded Only) */}
+                  <div className="relative z-10 flex w-full items-end justify-between gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isActive
+                            ? 'text-2xl leading-[1.08] lg:text-[26px] xl:text-[28px]'
+                            : 'text-lg leading-[1.14] lg:text-[19px] xl:text-[21px]'
+                        }`}
+                      >
+                        {sheet.title}
+                      </div>
+                      <div
+                        className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isActive ? 'mt-1.5 max-h-12 opacity-90' : 'mt-0 max-h-0 opacity-0'
+                        }`}
+                      >
+                        <p className="line-clamp-2 text-xs font-normal leading-relaxed text-white/80">
+                          {sheet.subtitle}
+                        </p>
+                      </div>
                     </div>
-                    <div
-                      className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isActive ? 'mt-1.5 max-h-12 opacity-90' : 'mt-0 max-h-0 opacity-0'
-                      }`}
-                    >
-                      <p className="line-clamp-2 text-xs font-normal leading-relaxed text-white/80">
-                        {sheet.subtitle}
-                      </p>
-                    </div>
+
+                    {isActive && (
+                      <motion.button
+                        type="button"
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.42, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenCategoryVideos(sheet);
+                        }}
+                        className="group/explore inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/30 bg-[#0A1324]/55 px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white shadow-[0_8px_24px_-6px_rgba(135,206,235,0.45),0_0_14px_rgba(20,54,125,0.38)] backdrop-blur-md transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#14367D]/80 hover:shadow-[0_10px_28px_-4px_rgba(135,206,235,0.68)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87CEEB] sm:px-4 sm:py-2 sm:text-[11px]"
+                      >
+                        <span>EXPLORE</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#87CEEB] transition-transform duration-300 group-hover/explore:-translate-y-0.5 group-hover/explore:translate-x-0.5" />
+                      </motion.button>
+                    )}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
