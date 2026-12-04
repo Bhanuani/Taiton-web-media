@@ -5,6 +5,7 @@ import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
 import {
   TaitonCategoryVideoGallery,
+  UPLOADED_CATEGORY_VIDEOS,
   type VideoGallerySession,
 } from './TaitonCategoryVideoGallery';
 import catAllSystemsImg from '../assets/categories/all-systems.jpg';
@@ -18,6 +19,8 @@ import {
   Compass,
   Layers,
   Menu,
+  Pause,
+  Play,
   Plus,
   Search,
   X,
@@ -41,6 +44,13 @@ const HIDDEN_CATEGORY_TITLES = new Set([
   'Automatic Sensor Doors',
   'Acoustic Movable Partition',
 ]);
+
+const VIDEO_CATEGORY_GROUP_LABELS: Record<Exclude<HomepageCategory, 'all'>, string> = {
+  'doors-pivots': 'Doors & Pivots',
+  'shower-enclosures': 'Shower Enclosures',
+  'profiles-glass': 'Profiles & Glass',
+  partitions: 'Partitions',
+};
 
 interface CategorySheetMeta {
   id: string;
@@ -453,7 +463,9 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
   const sheetCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const searchVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
+  const [playingSearchVideoId, setPlayingSearchVideoId] = useState<string | null>(null);
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
@@ -518,6 +530,75 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     () => SIGNATURE_DOORS_CATALOG.filter(filterMatches),
     [activeCategory, searchQuery]
   );
+
+  const trimmedSearchQuery = searchQuery.trim();
+
+  const matchingVideos = useMemo(() => {
+    const q = trimmedSearchQuery.toLowerCase();
+    if (!q) return [];
+    const terms = q.split(/\s+/).filter(Boolean);
+
+    return UPLOADED_CATEGORY_VIDEOS.filter((video) => {
+      const sheetTitles = CATEGORY_SHEETS.filter(
+        (sheet) => sheet.filterCategory === video.category
+      ).map((sheet) => sheet.title);
+
+      const searchableText = [
+        video.title,
+        video.description,
+        video.filename,
+        video.id,
+        video.category,
+        VIDEO_CATEGORY_GROUP_LABELS[video.category],
+        ...sheetTitles,
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      return terms.every((term) => searchableText.includes(term));
+    });
+  }, [trimmedSearchQuery]);
+
+  useEffect(() => {
+    if (!trimmedSearchQuery) {
+      Object.values(searchVideoRefs.current).forEach((el) => {
+        if (el && !el.paused) el.pause();
+      });
+      setPlayingSearchVideoId(null);
+      return;
+    }
+
+    if (
+      playingSearchVideoId &&
+      !matchingVideos.some((video) => video.id === playingSearchVideoId)
+    ) {
+      const activeEl = searchVideoRefs.current[playingSearchVideoId];
+      if (activeEl && !activeEl.paused) activeEl.pause();
+      setPlayingSearchVideoId(null);
+    }
+  }, [trimmedSearchQuery, matchingVideos, playingSearchVideoId]);
+
+  const handleToggleSearchVideoPlay = (id: string) => {
+    setPlayingSearchVideoId((prev) => {
+      const next = prev === id ? null : id;
+      Object.entries(searchVideoRefs.current).forEach(([vidKey, el]) => {
+        if (!el) return;
+        if (vidKey === next) {
+          el.muted = false;
+          const playPromise = el.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+              el.muted = true;
+              el.play().catch(() => {});
+            });
+          }
+        } else if (!el.paused) {
+          el.pause();
+        }
+      });
+      return next;
+    });
+  };
 
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
@@ -777,23 +858,32 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
          ===================================================================== */}
       <main className="mx-auto max-w-[1800px] border-x border-[#D5E8F5] bg-[#FFFFFF]">
         <section id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5] bg-[#FFFFFF] px-5 py-8 sm:px-8 sm:py-11">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="max-w-3xl">
-              <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
-                ARCHITECTURAL HARDWARE GALLERY // EDITION 2026
-              </div>
-              <h2 className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl">
-                Precision Systems for Contemporary Architecture
-              </h2>
+          <div className="max-w-3xl">
+            <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
+              ARCHITECTURAL HARDWARE GALLERY // EDITION 2026
             </div>
+            <h2 className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl">
+              Precision Systems for Contemporary Architecture
+            </h2>
 
-            <div className="w-full sm:w-80 lg:w-96">
+            <div className="mt-5 w-full sm:w-80 lg:w-96">
               <BorderBeam
                 size="md"
                 colorVariant="colorful"
-                strength={0.7}
+                strength={1}
+                brightness={2.15}
+                saturation={1.65}
+                glowSize={1.35}
                 theme="dark"
                 borderRadius={24}
+                css={'[data-beam="{id}"]::after, [data-beam="{id}"] [data-beam-bloom] { padding: 2px; }'}
+                style={
+                  {
+                    '--beam-stroke-opacity': 3.5,
+                    '--beam-inner-opacity': 1.5,
+                    '--beam-bloom-opacity': 2.5,
+                  } as CSSProperties
+                }
                 className="w-full"
               >
                 <div className="flex h-12 w-full items-center gap-3 rounded-full border border-white/10 bg-[#15161A] px-4 shadow-[0_10px_28px_-10px_rgba(12,18,30,0.45)]">
@@ -811,12 +901,121 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           </div>
 
+          {trimmedSearchQuery.length > 0 && (
+            <div className="mt-8" aria-live="polite">
+              <div className="mb-4 flex items-center justify-between border-b border-[#D5E8F5] pb-2.5 font-mono text-[11px] tracking-[0.2em] text-[#476277]">
+                <span>
+                  VIDEO SEARCH RESULTS // {matchingVideos.length}{' '}
+                  {matchingVideos.length === 1 ? 'MATCH' : 'MATCHES'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-[#14367D] transition-colors hover:underline"
+                >
+                  CLEAR SEARCH
+                </button>
+              </div>
+
+              {matchingVideos.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {matchingVideos.map((video) => {
+                    const isPlaying = playingSearchVideoId === video.id;
+                    const categoryDisplayLabel = VIDEO_CATEGORY_GROUP_LABELS[video.category];
+                    return (
+                      <article
+                        key={video.id}
+                        className="group flex flex-col overflow-hidden rounded-2xl border border-[#303034] bg-[#141416] text-[#F5F5F5] shadow-[0_16px_38px_-16px_rgba(11,11,13,0.45)] transition-colors hover:border-[#C9A66B]/60"
+                      >
+                        <div className="relative aspect-video w-full overflow-hidden bg-[#0B0B0D]">
+                          <video
+                            ref={(el) => {
+                              searchVideoRefs.current[video.id] = el;
+                            }}
+                            src={video.videoSrc}
+                            preload="metadata"
+                            muted={!isPlaying}
+                            playsInline
+                            controls={isPlaying}
+                            disablePictureInPicture
+                            onLoadedData={(e) => {
+                              const el = e.currentTarget;
+                              if (!isPlaying && el.duration > 0) {
+                                el.currentTime = Math.min(
+                                  video.previewTime,
+                                  Math.max(0.05, el.duration - 0.15)
+                                );
+                              }
+                            }}
+                            onEnded={() => {
+                              setPlayingSearchVideoId((curr) =>
+                                curr === video.id ? null : curr
+                              );
+                            }}
+                            className="h-full w-full object-cover object-center"
+                          />
+                        </div>
+
+                        <div className="flex flex-1 flex-col justify-between p-4">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#C9A66B]">
+                                {categoryDisplayLabel}
+                              </span>
+                              <span className="truncate font-mono text-[10px] text-[#A3A3A8]">
+                                {video.filename}
+                              </span>
+                            </div>
+                            <h3 className="mt-1.5 font-display text-base font-medium leading-snug text-[#F5F5F5]">
+                              {video.title}
+                            </h3>
+                            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#A3A3A8]">
+                              {video.description}
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSearchVideoPlay(video.id)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#303034] bg-[#1B1B1E] px-3.5 py-1.5 text-[11px] font-medium text-[#F5F5F5] transition-colors hover:border-[#C9A66B] hover:text-[#C9A66B]"
+                            >
+                              {isPlaying ? (
+                                <>
+                                  <Pause className="h-3 w-3" />
+                                  <span>Pause</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="h-3 w-3" />
+                                  <span>Play Video</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-[#303034] bg-[#141416] px-6 py-12 text-center">
+                  <p className="text-sm font-medium text-[#F5F5F5]">No videos found</p>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Scrolltide-Inspired Expandable Photographic Category Cards (11 Main PDF Categories) */}
           <div
             ref={categoryCardsRef}
             role="tablist"
             aria-label="Product Category Sheets"
-            className="mt-8 flex flex-col gap-3.5 scroll-mt-28"
+            className={
+              trimmedSearchQuery.length > 0
+                ? 'hidden'
+                : 'mt-8 flex flex-col gap-3.5 scroll-mt-28'
+            }
           >
             {CATEGORY_SHEET_ROWS.map((rowSheets, rowIdx) => (
               <div

@@ -22,7 +22,7 @@ export interface VideoGallerySession {
   nonce: number;
 }
 
-interface CategoryVideoItem {
+export interface CategoryVideoItem {
   id: string;
   category: Exclude<HomepageCategory, 'all'>;
   title: string;
@@ -48,7 +48,7 @@ const CATEGORY_DECK_META: Array<{ id: HomepageCategory; code: string; label: str
   { id: 'shower-enclosures', code: '05', label: 'SHOWER ENCLOSURES', x: 6.2 },
 ];
 
-const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
+export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-se-01',
     category: 'shower-enclosures',
