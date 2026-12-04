@@ -5,7 +5,7 @@ import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
 import { DynamicCategoryBackground } from './DynamicCategoryBackground';
 import { ScaleYHeading } from './ScaleYHeading';
-import { LiquidGlassCircleCarousel } from './LiquidGlassCircleCarousel';
+import { CategoryShowcaseCarousel } from './CategoryShowcaseCarousel';
 import { CategoryVideoGallerySection } from './CategoryVideoGallerySection';
 import {
   TaitonCategoryVideoGallery,
@@ -132,8 +132,8 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
 export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const { videos: allCategoryVideos } = useCategoryVideoStore();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<HomepageCategory>(CATEGORY_SHEETS[0].filterCategory);
-  const [activeSheetId, setActiveSheetId] = useState<string | null>(CATEGORY_SHEETS[0].id);
+  const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
+  const [activeSheetId, setActiveSheetId] = useState<string>(CATEGORY_SHEETS[0].id);
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
   const galleryIntroRef = useRef<HTMLElement>(null);
@@ -273,7 +273,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       : { left: 0, top: 0, width: window.innerWidth, height: 320 };
     setVideoGallerySession({
       category: sheet.filterCategory,
-      sheetId: sheet.id,
       categoryTitle: sheet.title,
       categoryLabel: sheet.indexCode,
       coverImage: sheet.image,
@@ -685,19 +684,24 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           )}
 
-          {/* Liquid Glass Circle Carousel (Existing Categories & Images Preserved) */}
+          {/* Dynamic Category Studio Showcase (Matches Uploaded Reference Video Layout & Transitions) */}
           <div
             ref={categoryCardsRef}
             className={trimmedSearchQuery.length > 0 ? 'hidden' : 'scroll-mt-28'}
           >
-            <LiquidGlassCircleCarousel
+            <CategoryShowcaseCarousel
               items={CATEGORY_SHEETS}
               activeSheetId={activeSheetId}
-              onSelectItem={(item) => {
+              onSelectCategory={(item) => {
                 setActiveSheetId(item.id);
                 setActiveCategory(item.filterCategory);
               }}
-              onDoubleClickItem={(item) => handleOpenCategoryVideos(item)}
+              onExploreCategoryVideos={(item) => {
+                setActiveSheetId(item.id);
+                setActiveCategory(item.filterCategory);
+                scrollToSection('category-video-gallery');
+              }}
+              onDoubleClickCategory={(item) => handleOpenCategoryVideos(item)}
               registerCardRef={(id, el) => {
                 sheetCardRefs.current[id] = el;
               }}
@@ -706,22 +710,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         </section>
 
         {/* ===================================================================
-            INLINE CATEGORY-WISE VIDEO GALLERY (Over Continuous 3D Wave)
+            INLINE CATEGORY-WISE BENTO VIDEO GALLERY (Restored Original Design)
            =================================================================== */}
         <CategoryVideoGallerySection
           activeCategory={activeCategory}
           activeSheetId={activeSheetId}
           categorySheets={CATEGORY_SHEETS}
           onSelectCategory={setActiveCategory}
-          onSelectSheet={(sheetId) => {
-            setActiveSheetId(sheetId);
-            if (!sheetId) {
-              setActiveCategory('all');
-              return;
-            }
-            const found = CATEGORY_SHEETS.find((s) => s.id === sheetId);
-            setActiveCategory(found ? found.filterCategory : 'all');
-          }}
         />
 
         {/* ===================================================================
@@ -738,7 +733,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* Full-Screen Parapet-Inspired Category Video Gallery */}
         <TaitonCategoryVideoGallery
           session={videoGallerySession}
-          videos={allCategoryVideos}
           onCloseComplete={() => setVideoGallerySession(null)}
         />
 
