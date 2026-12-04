@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import waveArtworkUrl from '../assets/wave-backdrop.jpg';
 
@@ -69,6 +69,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uPlaneAspect;
   uniform float uTexAspect;
   uniform float uActivity;
+  uniform float uEntryReveal;
 
   varying vec2 vUv;
   varying vec3 vNormal;
@@ -106,14 +107,33 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     vec3 shaded = clamp(texColor.rgb * (1.0 + lightingDelta) + vec3(spec) + vElevation * 0.14 * uActivity, 0.0, 1.0);
 
-    gl_FragColor = vec4(shaded, texColor.a);
+    // During hero-to-3D forward camera entry, feather perimeter into deep backdrop so no edges clip;
+    // at settled resting position (uEntryReveal == 1.0), edgeMask evaluates to 1.0 (zero modification).
+    float borderFade =
+      smoothstep(0.0, 0.14, vUv.x) *
+      smoothstep(1.0, 0.86, vUv.x) *
+      smoothstep(0.0, 0.14, vUv.y) *
+      smoothstep(1.0, 0.86, vUv.y);
+    float perimeterBlend = mix(borderFade, 1.0, uEntryReveal);
+    vec3 finalRgb = mix(vec3(0.027, 0.043, 0.063), shaded, perimeterBlend);
+
+    gl_FragColor = vec4(finalRgb, texColor.a);
     #include <colorspace_fragment>
   }
 `;
 
-export function InteractiveWaveSection() {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
+interface InteractiveWaveSectionProps {
+  heroRef: RefObject<HTMLElement | null>;
+}
+
+function getHeroTransitionProgress(heroEl: HTMLElement | null): number {
+  if (typeof window === 'undefined') return 0;
+  const heroHeight = heroEl ? Math.max(heroEl.offsetHeight, 380) : Math.max(window.innerHeight * 0.75, 380);
+  return THREE.MathUtils.clamp(window.scrollY / heroHeight, 0, 1);
+}
+
+export function InteractiveWaveSection({ heroRef }: InteractiveWaveSectionProps) {
+  const layerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [useStaticFallback, setUseStaticFallback] = useState(false);
 
@@ -126,10 +146,9 @@ export function InteractiveWaveSection() {
       return;
     }
 
-    const trackEl = trackRef.current;
-    const viewportEl = viewportRef.current;
+    const layerEl = layerRef.current;
     const canvasEl = canvasRef.current;
-    if (!trackEl || !viewportEl || !canvasEl) return;
+    if (!layerEl || !canvasEl) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -149,12 +168,17 @@ export function InteractiveWaveSection() {
     renderer.toneMapping = THREE.NoToneMapping;
 
     const scene = new THREE.Scene();
-    const fov = 32;
-    const camZ = 2.8;
-    const initialW = Math.max(viewportEl.clientWidth, 1);
-    const initialH = Math.max(viewportEl.clientHeight, 1);
-    const camera = new THREE.PerspectiveCamera(fov, initialW / initialH, 0.1, 10);
-    camera.position.z = camZ;
+    scene.background = new THREE.Color('#070B10');
+
+    const finalFov = 32;
+    const startFov = 36;
+    const finalCamZ = 2.8;
+    const startCamZ = 3.55;
+
+    const initialW = Math.max(layerEl.clientWidth, 1);
+    const initialH = Math.max(layerEl.clientHeight, 1);
+    const camera = new THREE.PerspectiveCamera(startFov, initialW / initialH, 0.1, 12);
+    camera.position.set(0, -0.12, startCamZ);
 
     const isNarrow = initialW < 768;
     const geometry = new THREE.PlaneGeometry(1, 1, isNarrow ? 96 : 160, isNarrow ? 64 : 96);
@@ -168,6 +192,7 @@ export function InteractiveWaveSection() {
       uActivity: { value: 0 },
       uPlaneAspect: { value: initialW / initialH },
       uTexAspect: { value: 1024 / 573 },
+      uEntryReveal: { value: 0 },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -180,8 +205,8 @@ export function InteractiveWaveSection() {
     scene.add(mesh);
 
     const updateSize = () => {
-      const w = Math.max(viewportEl.clientWidth, 1);
-      const h = Math.max(viewportEl.clientHeight, 1);
+      const w = Math.max(layerEl.clientWidth, 1);
+      const h = Math.max(layerEl.clientHeight, 1);
       const aspect = w / h;
 
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -190,7 +215,8 @@ export function InteractiveWaveSection() {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
 
-      const frustumH = 2 * Math.tan(THREE.MathUtils.degToRad(fov) * 0.5) * camZ;
+      // Size plane to match exact final settled camera view (finalCamZ / finalFov)
+      const frustumH = 2 * Math.tan(THREE.MathUtils.degToRad(finalFov) * 0.5) * finalCamZ;
       const frustumW = frustumH * aspect;
       mesh.scale.set(frustumW, frustumH, 1);
       uniforms.uPlaneAspect.value = aspect;
@@ -198,13 +224,39 @@ export function InteractiveWaveSection() {
 
     updateSize();
 
+    let targetScrollProgress = getHeroTransitionProgress(heroRef.current);
+    let currentScrollProgress = targetScrollProgress;
+
+    const applyCameraFromProgress = (rawProgress: number) => {
+      const p = THREE.MathUtils.clamp(rawProgress, 0, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+
+      camera.position.z = THREE.MathUtils.lerp(startCamZ, finalCamZ, eased);
+      camera.position.y = THREE.MathUtils.lerp(-0.12, 0, eased);
+      camera.rotation.x = THREE.MathUtils.lerp(0.045, 0, eased);
+
+      const nextFov = THREE.MathUtils.lerp(startFov, finalFov, eased);
+      if (Math.abs(camera.fov - nextFov) > 0.005) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+
+      uniforms.uEntryReveal.value = eased;
+
+      // Gradually reveal the fixed 3D wave layer as the user scrolls down out of the hero
+      const layerOpacity = THREE.MathUtils.smoothstep(p, 0.02, 0.52);
+      layerEl.style.opacity = layerOpacity.toFixed(4);
+      layerEl.style.visibility = layerOpacity > 0.002 ? 'visible' : 'hidden';
+    };
+
+    applyCameraFromProgress(currentScrollProgress);
+
     const targetMouse = new THREE.Vector2(0.5, 0.5);
     const prevMouse = new THREE.Vector2(0.5, 0.5);
     const targetVelocity = new THREE.Vector2(0, 0);
     let targetActivity = 0;
     let isPointerInside = false;
     let lastMoveTime = 0;
-    let isVisible = true;
     let rafId: number | null = null;
     let lastFrameTime = performance.now();
 
@@ -214,11 +266,18 @@ export function InteractiveWaveSection() {
 
     const animate = (now: number) => {
       rafId = null;
-      if (!isVisible) return;
 
       const dt = Math.min((now - lastFrameTime) * 0.001, 0.05);
       lastFrameTime = now;
       uniforms.uTime.value += dt;
+
+      // Smooth damped hero-to-3D forward camera travel; stops once at 1.0
+      const scrollLerp = 1 - Math.exp(-dt * 8.5);
+      currentScrollProgress += (targetScrollProgress - currentScrollProgress) * scrollLerp;
+      if (Math.abs(targetScrollProgress - currentScrollProgress) < 0.0004) {
+        currentScrollProgress = targetScrollProgress;
+      }
+      applyCameraFromProgress(currentScrollProgress);
 
       const timeSinceMove = now - lastMoveTime;
       if (!isPointerInside || timeSinceMove > 140) {
@@ -246,18 +305,18 @@ export function InteractiveWaveSection() {
 
       renderer.render(scene, camera);
 
-      const stillSettling =
+      const cameraSettling = Math.abs(targetScrollProgress - currentScrollProgress) > 0.0004;
+      const surfaceSettling =
         uniforms.uActivity.value > 0.0008 ||
         uniforms.uVelocity.value.lengthSq() > 0.00001 ||
         targetActivity > 0;
 
-      if (stillSettling && isVisible) {
+      if (cameraSettling || surfaceSettling) {
         rafId = window.requestAnimationFrame(animate);
       }
     };
 
     const scheduleRender = () => {
-      if (!isVisible) return;
       if (rafId === null) {
         lastFrameTime = performance.now();
         rafId = window.requestAnimationFrame(animate);
@@ -278,17 +337,28 @@ export function InteractiveWaveSection() {
     texture.magFilter = THREE.LinearFilter;
     uniforms.uTexture.value = texture;
 
+    const onScroll = () => {
+      const next = getHeroTransitionProgress(heroRef.current);
+      if (Math.abs(next - targetScrollProgress) > 0.0002) {
+        targetScrollProgress = next;
+        scheduleRender();
+      }
+    };
+
     const updatePointerFromClient = (clientX: number, clientY: number) => {
-      const rect = viewportEl.getBoundingClientRect();
+      const heroRect = heroRef.current?.getBoundingClientRect();
+      // Only deform background wave once cursor is below hero banner (or after camera entered 3D background)
+      const waveTopBound = heroRect ? Math.max(0, heroRect.bottom) : 0;
+      const rect = layerEl.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      const insideViewportLayer =
+      const insideWaveView =
         clientX >= rect.left &&
         clientX <= rect.right &&
-        clientY >= rect.top &&
+        clientY >= Math.max(rect.top, waveTopBound) &&
         clientY <= rect.bottom;
 
-      if (!insideViewportLayer) {
+      if (!insideWaveView) {
         if (isPointerInside) {
           isPointerInside = false;
           targetActivity = 0;
@@ -355,26 +425,10 @@ export function InteractiveWaveSection() {
 
     const resizeObserver = new ResizeObserver(() => {
       updateSize();
+      targetScrollProgress = getHeroTransitionProgress(heroRef.current);
       renderSingleFrame();
     });
-    resizeObserver.observe(viewportEl);
-
-    const intersectionObserver = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = entry.isIntersecting;
-        if (isVisible) {
-          renderSingleFrame();
-          if (uniforms.uActivity.value > 0.0008 || targetActivity > 0) {
-            scheduleRender();
-          }
-        } else if (rafId !== null) {
-          window.cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      },
-      { threshold: 0.01 }
-    );
-    intersectionObserver.observe(trackEl);
+    resizeObserver.observe(layerEl);
 
     const onReducedMotionChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
@@ -382,6 +436,7 @@ export function InteractiveWaveSection() {
       }
     };
 
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -394,7 +449,7 @@ export function InteractiveWaveSection() {
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
-      intersectionObserver.disconnect();
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('touchstart', onTouchStart);
@@ -406,29 +461,46 @@ export function InteractiveWaveSection() {
       texture.dispose();
       renderer.dispose();
     };
-  }, [useStaticFallback]);
+  }, [heroRef, useStaticFallback]);
+
+  useEffect(() => {
+    if (!useStaticFallback || typeof window === 'undefined') return;
+    const layerEl = layerRef.current;
+    if (!layerEl) return;
+
+    const syncStaticOpacity = () => {
+      const p = getHeroTransitionProgress(heroRef.current);
+      const opacity = THREE.MathUtils.smoothstep(p, 0.02, 0.52);
+      layerEl.style.opacity = opacity.toFixed(4);
+      layerEl.style.visibility = opacity > 0.002 ? 'visible' : 'hidden';
+    };
+
+    syncStaticOpacity();
+    window.addEventListener('scroll', syncStaticOpacity, { passive: true });
+    window.addEventListener('resize', syncStaticOpacity, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', syncStaticOpacity);
+      window.removeEventListener('resize', syncStaticOpacity);
+    };
+  }, [heroRef, useStaticFallback]);
 
   return (
     <div
-      ref={trackRef}
+      ref={layerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#070B10]"
+      style={{ opacity: 0, visibility: 'hidden' }}
     >
-      <div
-        ref={viewportRef}
-        className="sticky top-0 h-screen w-full overflow-hidden bg-[#070B10]"
-      >
-        {useStaticFallback ? (
-          <img
-            src={waveArtworkUrl}
-            alt=""
-            className="h-full w-full select-none object-cover object-center"
-            draggable={false}
-          />
-        ) : (
-          <canvas ref={canvasRef} className="block h-full w-full" />
-        )}
-      </div>
+      {useStaticFallback ? (
+        <img
+          src={waveArtworkUrl}
+          alt=""
+          className="h-full w-full select-none object-cover object-center"
+          draggable={false}
+        />
+      ) : (
+        <canvas ref={canvasRef} className="block h-full w-full" />
+      )}
     </div>
   );
 }

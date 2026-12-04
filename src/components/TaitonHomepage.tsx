@@ -383,7 +383,7 @@ function ArchitecturalGridCard({
       : 'bg-[#14367D] text-[#FFFFFF] border-b-2 border-[#87CEEB] hover:bg-[#87CEEB] hover:text-[#14367D]';
 
   return (
-    <article className="group flex flex-col border-b border-r border-[#D5E8F5]/70 bg-[#EAF6FF]/45 p-5 backdrop-blur-[2px] transition-colors duration-300 hover:bg-[#EAF6FF]/65 sm:p-7">
+    <article className="group flex flex-col border-b border-r border-[#D5E8F5]/65 bg-[#EAF6FF]/35 p-5 backdrop-blur-[1px] transition-colors duration-300 hover:bg-[#EAF6FF]/50 sm:p-7">
       {/* 1. Standalone Bordered Title Box */}
       <div className="mb-3 flex items-center justify-between border border-[#D5E8F5] bg-[#FFFFFF]/88 px-4 py-2.5 backdrop-blur-sm">
         <div>
@@ -832,7 +832,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       <section
         ref={heroSectionRef}
         aria-label="TAITON Architectural Showcase Hero"
-        className="relative flex min-h-[540px] w-full items-end overflow-hidden border-b border-[#D5E8F5] bg-[#14367D] lg:min-h-0 lg:aspect-video"
+        className="relative z-10 flex min-h-[540px] w-full items-end overflow-hidden border-b border-[#D5E8F5] bg-[#14367D] lg:min-h-0 lg:aspect-video"
       >
         <motion.div
           aria-hidden="true"
@@ -927,14 +927,14 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         </div>
       </section>
 
-      <div className="relative overflow-x-clip bg-[#070B10]">
-        <InteractiveWaveSection />
+      {/* Fixed 3D Wave Background Layer (Enters with forward camera push-in on scroll past hero) */}
+      <InteractiveWaveSection heroRef={heroSectionRef} />
 
-        {/* =====================================================================
-            GALLERY INTRO & FILTER BAR (Layered over continuous 3D wave background)
-           ===================================================================== */}
-        <main className="relative z-10 mx-auto max-w-[1800px] border-x border-[#D5E8F5]/45 bg-transparent">
-          <section ref={galleryIntroRef} id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5]/60 bg-[#FFFFFF]/55 px-5 py-8 backdrop-blur-[2px] sm:px-8 sm:py-11">
+      {/* =====================================================================
+          GALLERY INTRO & FILTER BAR (Layered over fixed 3D wave background)
+         ===================================================================== */}
+      <main className="relative z-10 mx-auto max-w-[1800px] border-x border-[#D5E8F5]/45 bg-transparent">
+        <section ref={galleryIntroRef} id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5]/60 bg-[#FFFFFF]/58 px-5 py-8 backdrop-blur-[2px] sm:px-8 sm:py-11">
           <div className="max-w-3xl">
             <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
               ARCHITECTURAL HARDWARE GALLERY // EDITION 2026
@@ -1260,7 +1260,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION III — ENGINEERING BENCHMARKS & SPECIFICATION DESK
            =================================================================== */}
-        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5]/65 bg-[#FFFFFF]/62 backdrop-blur-[2px] lg:grid-cols-12">
+        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5]/65 bg-[#FFFFFF]/58 backdrop-blur-[2px] lg:grid-cols-12">
           <div className="border-b border-[#D5E8F5] p-6 sm:p-10 lg:col-span-7 lg:border-b-0 lg:border-r">
             <span className="font-mono text-[10px] font-medium tracking-[0.28em] text-[#14367D]">
               03 // ARCHITECTURAL ENGINEERING STANDARDS
@@ -1359,7 +1359,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       {/* =====================================================================
           3-COLUMN ARCHITECTURAL FOOTER
          ===================================================================== */}
-      <footer className="relative z-10 overflow-hidden border-t border-[#D5E8F5]/60 bg-[#EAF6FF]/55 backdrop-blur-[2px]">
+      <footer className="relative z-10 overflow-hidden border-t border-[#D5E8F5]/60 bg-[#EAF6FF]/50 backdrop-blur-[1px]">
         {/* Decorative sky-blue atmospheric gradient + architectural grid */}
         <div
           aria-hidden="true"
@@ -1465,7 +1465,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           © 2026 TAITON Architectural Hardware · Precision Extrusions · Marine 316L Hardware · BIM & CAD Specification
         </div>
       </footer>
-      </div>
 
       {/* =====================================================================
           SYSTEM SPECIFICATION MODAL (Opened by '+' tile or visual frame)
