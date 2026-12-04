@@ -15,102 +15,162 @@ const EXTRUSION_LENGTH = 2.4;
 
 /**
  * Builds the custom architectural gold anodized C-channel extrusion cross-section
- * with hollow internal base chambers, asymmetrical interlocking top lips,
- * longitudinal flange groove, central internal circular screw-port with T-wings,
- * and 4 beveled mounting feet.
+ * matching the 2 mm uniform wall thickness reference design: asymmetrical interlocking
+ * top hook sections, longitudinal upper-left retention groove, central internal
+ * circular screw-port with dual T-wings, and 4 beveled mounting feet.
  */
 function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
 
-  // Outer silhouette traced counter-clockwise with uniform slim 2mm-proportioned wall thickness (0.014 + 0.003 bevel = 0.017)
-  shape.moveTo(-0.64, -0.345);
-  // Foot 1 (far left)
-  shape.lineTo(-0.57, -0.345);
-  shape.lineTo(-0.535, -0.305);
-  shape.lineTo(-0.535, -0.285);
-  // Underside web 1
-  shape.lineTo(-0.35, -0.285);
-  // Foot 2 (inner left)
-  shape.lineTo(-0.35, -0.345);
-  shape.lineTo(-0.275, -0.345);
-  shape.lineTo(-0.255, -0.312);
-  shape.lineTo(-0.255, -0.285);
-  // Underside web 2
-  shape.lineTo(0.11, -0.285);
-  // Foot 3 (inner right)
-  shape.lineTo(0.11, -0.345);
-  shape.lineTo(0.185, -0.345);
-  shape.lineTo(0.205, -0.312);
-  shape.lineTo(0.205, -0.285);
-  // Underside web 3
-  shape.lineTo(0.53, -0.285);
-  // Foot 4 (far right)
-  shape.lineTo(0.53, -0.312);
-  shape.lineTo(0.565, -0.348);
-  shape.lineTo(0.64, -0.348);
+  // Reference cross-section: 50 mm wide x 28 mm tall with uniform 2.0 mm wall thickness.
+  // Scale: 1 mm = 0.0256 scene units (50 mm = 1.280 width, preserving existing pivot & scale).
+  const MM = 0.0256;
+  const BEVEL_SIZE = 0.0015;
+  const BEVEL_THICKNESS = 0.0025;
+  const BEVEL_MM = BEVEL_SIZE / MM; // ~0.0586 mm outward expansion per side
 
-  // Outer right vertical wall -> top-right flange
-  shape.lineTo(0.64, 0.34);
-  shape.lineTo(0.12, 0.34);
+  // Offset coordinates so final extruded wall thickness (shape + 2 * bevelSize) is exactly 2.00 mm
+  const T = 2.0 - 2 * BEVEL_MM; // ~1.883 mm shape wall thickness -> 2.000 mm rendered
+  const HALF_W = 25.0 - BEVEL_MM;
+  const HALF_H = 14.0;
 
-  // Top-right overhanging locking lip & inward bevel nib (slim 2mm wall)
-  shape.lineTo(0.12, 0.225);
-  shape.lineTo(0.065, 0.17);
-  shape.lineTo(0.075, 0.16);
-  shape.lineTo(0.134, 0.219);
-  shape.lineTo(0.134, 0.326);
-  shape.lineTo(0.626, 0.326);
+  const pt = (xMm: number, yMm: number): [number, number] => [
+    (xMm - 25.0) * MM,
+    (yMm - HALF_H) * MM,
+  ];
+  const move = (xMm: number, yMm: number) => {
+    const [x, y] = pt(xMm, yMm);
+    shape.moveTo(x, y);
+  };
+  const line = (xMm: number, yMm: number) => {
+    const [x, y] = pt(xMm, yMm);
+    shape.lineTo(x, y);
+  };
 
-  // Inner right vertical wall down to slim 2mm inner channel floor (-0.271)
-  shape.lineTo(0.626, -0.271);
+  const xL = 25.0 - HALF_W;
+  const xR = 25.0 + HALF_W;
+  const xLIn = xL + T;
+  const xRIn = xR - T;
 
-  // Inner floor -> central screw-port boss with slim 2mm dual horizontal T-wings
-  shape.lineTo(-0.049, -0.271);
-  shape.lineTo(-0.049, -0.228);
-  shape.lineTo(0.034, -0.228);
-  shape.lineTo(0.034, -0.214);
-  shape.lineTo(-0.065, -0.214);
+  const yBot = BEVEL_MM;
+  const yFloorBot = 4.0 + BEVEL_MM;
+  const yFloorTop = yFloorBot + T; // exact 2.0 mm floor web (4.0 .. 6.0 mm rendered)
+  const yTopL = 28.0 - BEVEL_MM;
+  const yCeilL = yTopL - T; // exact 2.0 mm top-left flange
+  const yTopR = 26.2 - BEVEL_MM;
+  const yCeilR = yTopR - T; // exact 2.0 mm top-right flange
 
-  // Semi-circular internal screw-port groove (center [-0.095, -0.237], radius 0.032)
-  const cx = -0.095;
-  const cy = -0.237;
-  const r = 0.032;
-  const segments = 12;
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const angle = 0.42 - t * (Math.PI + 0.84);
-    shape.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+  // Foot 1 (far left, outer wall straight down -> beveled toe -> inner catch)
+  move(xL, 1.45);
+  line(xL + 0.72, yBot);
+  line(xL + 1.45, yBot);
+  line(xLIn + 0.78, 1.85);
+  line(xLIn, yFloorBot);
+
+  // Underside web 1 -> Foot 2 (inner left, 2.0 mm vertical stem + right catch)
+  const f2L = 11.7 + BEVEL_MM;
+  const f2R = f2L + T;
+  line(f2L, yFloorBot);
+  line(f2L, 0.55);
+  line(f2L + 0.5, yBot);
+  line(f2R, yBot);
+  line(f2R + 0.65, 0.85);
+  line(f2R, 1.75);
+  line(f2R, yFloorBot);
+
+  // Underside web 2 -> Foot 3 (inner right, 2.0 mm vertical stem + right catch)
+  const f3L = 31.0 + BEVEL_MM;
+  const f3R = f3L + T;
+  line(f3L, yFloorBot);
+  line(f3L, 0.55);
+  line(f3L + 0.5, yBot);
+  line(f3R, yBot);
+  line(f3R + 0.65, 0.85);
+  line(f3R, 1.75);
+  line(f3R, yFloorBot);
+
+  // Underside web 3 -> Foot 4 (far right, mirror of Foot 1)
+  line(xRIn, yFloorBot);
+  line(xRIn - 0.78, 1.85);
+  line(xR - 1.45, yBot);
+  line(xR - 0.72, yBot);
+  line(xR, 1.45);
+
+  // Outer right vertical wall -> top-right horizontal flange
+  line(xR, yTopR);
+  const hookROuterX = 33.85 + BEVEL_MM;
+  const hookRInnerX = hookROuterX + T; // exact 2.0 mm vertical neck
+  line(hookROuterX, yTopR);
+
+  // Top-right interlocking hook (2.0 mm vertical neck + 45 deg inward-downward 2.0 mm barb + retention nib)
+  line(hookROuterX, yCeilR - 0.55);
+  line(31.65 + BEVEL_MM, 21.45);
+  line(32.15 + BEVEL_MM, 20.15);
+  line(34.45, 21.35 - BEVEL_MM);
+  line(35.25, 20.75 - BEVEL_MM);
+  line(hookRInnerX, 21.25 - BEVEL_MM);
+  line(hookRInnerX, yCeilR);
+
+  // Inner right ceiling -> inner right vertical wall -> inner right floor
+  line(xRIn, yCeilR);
+  line(xRIn, yFloorTop);
+
+  // Central screw-port boss & dual 2.0 mm horizontal T-wings
+  const cx = 23.6;
+  const boreR = 1.6 + BEVEL_MM;
+  const bossHalfW = 1.6 + T + BEVEL_MM; // 1.6 mm bore radius + 2.0 mm boss wall
+  const wingHalfW = 7.4;
+  const wingBotY = yFloorTop + 1.5 + 2 * BEVEL_MM; // 1.5 mm clear undercut above inner floor
+  const wingTopY = wingBotY + T; // exact 2.0 mm T-wing thickness
+  const slotHalfW = 1.15;
+  const slotShapeHalfW = slotHalfW + BEVEL_MM;
+
+  line(cx + bossHalfW, yFloorTop);
+  line(cx + bossHalfW, wingBotY);
+  line(cx + wingHalfW, wingBotY);
+  line(cx + wingHalfW, wingTopY);
+  line(cx + slotShapeHalfW, wingTopY);
+
+  // Circular internal screw-port bore (radius 1.6 mm tangent to inner floor at yFloorTop)
+  const boreCy = yFloorTop + boreR;
+  const startAngle = Math.asin(Math.min(0.99, slotShapeHalfW / boreR));
+  const arcSegments = 16;
+  for (let i = 0; i <= arcSegments; i++) {
+    const t = i / arcSegments;
+    const angle = (Math.PI / 2 - startAngle) - t * (Math.PI * 2 - 2 * startAngle);
+    line(cx + Math.cos(angle) * boreR, boreCy + Math.sin(angle) * boreR);
   }
 
-  // Left T-wing & drop to left inner floor
-  shape.lineTo(-0.224, -0.214);
-  shape.lineTo(-0.224, -0.228);
-  shape.lineTo(-0.141, -0.228);
-  shape.lineTo(-0.141, -0.271);
-  shape.lineTo(-0.626, -0.271);
+  // Left T-wing -> left boss wall -> inner left floor
+  line(cx - slotShapeHalfW, wingTopY);
+  line(cx - wingHalfW, wingTopY);
+  line(cx - wingHalfW, wingBotY);
+  line(cx - bossHalfW, wingBotY);
+  line(cx - bossHalfW, yFloorTop);
+  line(xLIn, yFloorTop);
 
-  // Inner left vertical wall up to top-left ceiling & angled tooth (slim 2mm wall)
-  shape.lineTo(-0.626, 0.326);
-  shape.lineTo(-0.324, 0.326);
-  shape.lineTo(-0.312, 0.302);
-  shape.lineTo(-0.258, 0.302);
-  shape.lineTo(-0.258, 0.244);
-  shape.lineTo(-0.194, 0.18);
-  shape.lineTo(-0.184, 0.19);
-  shape.lineTo(-0.244, 0.25);
+  // Inner left vertical wall -> inner left ceiling -> left interlocking hook (consistent 2.0 mm wall)
+  const hookLOuterX = 14.75 - BEVEL_MM;
+  const hookLInnerX = 12.45 + BEVEL_MM; // 2.0 mm wall even across the recessed groove
+  line(xLIn, yCeilL);
+  line(hookLInnerX, yCeilL);
+  line(hookLInnerX, 23.8);
+  line(15.35 - BEVEL_MM, 21.3);
+  line(16.15 - BEVEL_MM, 21.75);
+  line(15.55 - BEVEL_MM, 24.7);
 
-  // Top-left longitudinal step groove -> outer corner
-  shape.lineTo(-0.244, 0.316);
-  shape.lineTo(-0.304, 0.316);
-  shape.lineTo(-0.316, 0.34);
-  shape.lineTo(-0.64, 0.34);
+  // Longitudinal step groove on upper-right edge of left flange -> top-left corner
+  line(14.45 - BEVEL_MM, 25.4);
+  line(hookLOuterX, 25.85);
+  line(hookLOuterX, yTopL);
+  line(xL, yTopL);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: EXTRUSION_LENGTH,
     bevelEnabled: true,
-    bevelThickness: 0.0025,
-    bevelSize: 0.0015,
+    bevelThickness: BEVEL_THICKNESS,
+    bevelSize: BEVEL_SIZE,
     bevelSegments: 3,
     curveSegments: 16,
     steps: 1,
@@ -232,9 +292,9 @@ export function AluminiumProfileShowcase({
   // [1] = longitudinal champagne/anodized gold brushed extrusion body & bevels
   const profileMaterials = useMemo(() => {
     const cutEndSilver = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#D4DCE3'),
-      metalness: 0.82,
-      roughness: 0.56,
+      color: new THREE.Color('#DCE2E8'),
+      metalness: 0.86,
+      roughness: 0.42,
       roughnessMap: textures.brushedRoughness,
       bumpMap: textures.brushedBump,
       bumpScale: 0.0018,
@@ -242,19 +302,19 @@ export function AluminiumProfileShowcase({
       clearcoatRoughness: 0.28,
       emissive: new THREE.Color('#1E2328'),
       emissiveIntensity: 0.06,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.45,
     });
 
     const goldAnodizedBody = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#C9933B'),
-      metalness: 0.88,
-      roughness: 0.68,
+      color: new THREE.Color('#CFA252'),
+      metalness: 0.9,
+      roughness: 0.48,
       roughnessMap: textures.goldExtrusionRoughness,
       bumpMap: textures.goldExtrusionBump,
-      bumpScale: 0.0026,
-      clearcoat: 0.06,
-      clearcoatRoughness: 0.28,
-      envMapIntensity: 1.38,
+      bumpScale: 0.0024,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 1.55,
     });
 
     return [cutEndSilver, goldAnodizedBody];
