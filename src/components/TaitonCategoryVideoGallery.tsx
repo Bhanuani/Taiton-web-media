@@ -254,18 +254,18 @@ function createTaitonPlaqueTexture(
   canvas.height = 360;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = isSelected ? '#14367D' : '#FFFFFF';
+  ctx.fillStyle = isSelected ? '#1B1B1E' : '#141416';
   ctx.fillRect(0, 0, 512, 360);
 
-  ctx.strokeStyle = isSelected ? '#87CEEB' : '#D5E8F5';
+  ctx.strokeStyle = isSelected ? '#C9A66B' : '#303034';
   ctx.lineWidth = isSelected ? 8 : 4;
   ctx.strokeRect(8, 8, 496, 344);
 
-  ctx.fillStyle = isSelected ? '#87CEEB' : '#476277';
+  ctx.fillStyle = isSelected ? '#C9A66B' : '#A3A3A8';
   ctx.font = '600 22px "JetBrains Mono", monospace';
   ctx.fillText(`${code} // CATEGORY`, 34, 58);
 
-  ctx.fillStyle = isSelected ? '#FFFFFF' : '#14367D';
+  ctx.fillStyle = '#F5F5F5';
   ctx.font = '600 38px Inter, system-ui, sans-serif';
   const words = label.split(' ');
   words.slice(0, 3).forEach((word, i) => {
@@ -283,9 +283,9 @@ function createArchitecturalGridTexture(): THREE.CanvasTexture {
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#F7FBFF';
+  ctx.fillStyle = '#0B0B0D';
   ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = '#D5E8F5';
+  ctx.strokeStyle = '#303034';
   ctx.lineWidth = 2;
   for (let i = 0; i <= 4; i++) {
     const p = (i * 512) / 4;
@@ -394,14 +394,14 @@ function TaitonParapetTransitionScene({
 
   return (
     <>
-      <color attach="background" args={['#FFFFFF']} />
-      <fogExp2 attach="fog" args={['#EAF6FF', 0.014]} />
+      <color attach="background" args={['#0B0B0D']} />
+      <fogExp2 attach="fog" args={['#0B0B0D', 0.014]} />
 
-      <ambientLight intensity={0.95} color="#FFFFFF" />
-      <directionalLight position={[8, 16, 10]} intensity={1.15} color="#FFFFFF" />
-      <directionalLight position={[-6, 10, -14]} intensity={0.45} color="#87CEEB" />
+      <ambientLight intensity={0.85} color="#F5F5F5" />
+      <directionalLight position={[8, 16, 10]} intensity={1.05} color="#F5F5F5" />
+      <directionalLight position={[-6, 10, -14]} intensity={0.45} color="#C9A66B" />
 
-      {/* Clean TAITON White & Ice-Blue Architectural Floor Deck */}
+      {/* Clean TAITON Deep Charcoal Architectural Floor Deck */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -16]}>
         <planeGeometry args={[56, 84]} />
         <meshStandardMaterial map={floorGridTex} roughness={0.65} metalness={0.08} />
@@ -411,12 +411,12 @@ function TaitonParapetTransitionScene({
       {[-10.4, 10.4].map((x) => (
         <mesh key={x} position={[x, 0.3, -14]}>
           <boxGeometry args={[0.24, 0.6, 68]} />
-          <meshStandardMaterial color="#EAF6FF" roughness={0.5} />
+          <meshStandardMaterial color="#141416" roughness={0.5} />
         </mesh>
       ))}
       <mesh position={[0, 0.28, 6.8]}>
         <boxGeometry args={[21, 0.56, 0.28]} />
-        <meshStandardMaterial color="#D5E8F5" roughness={0.5} />
+        <meshStandardMaterial color="#303034" roughness={0.5} />
       </mesh>
 
       {/* Foreground Category Launch Plaques on Deck */}
@@ -445,15 +445,15 @@ function TaitonParapetTransitionScene({
             <group key={`${rowIdx}-${colIdx}`} position={[x, 1.95, z]}>
               <mesh>
                 <boxGeometry args={[3.4, 3.55, 0.12]} />
-                <meshStandardMaterial color="#EAF6FF" roughness={0.45} metalness={0.06} />
+                <meshStandardMaterial color="#303034" roughness={0.45} metalness={0.06} />
               </mesh>
               <mesh position={[0, 0.72, 0.065]}>
                 <planeGeometry args={[3.14, 1.76]} />
-                <meshBasicMaterial color="#14367D" />
+                <meshBasicMaterial color="#141416" />
               </mesh>
               <mesh position={[0, -0.96, 0.065]}>
                 <planeGeometry args={[3.14, 1.38]} />
-                <meshBasicMaterial color="#FFFFFF" />
+                <meshBasicMaterial color="#1B1B1E" />
               </mesh>
             </group>
           ))
@@ -783,7 +783,7 @@ export function TaitonCategoryVideoGallery({
       {show3DCanvas && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-20"
+          className="pointer-events-none fixed inset-0 z-20 bg-[#0B0B0D]"
           style={{ opacity: canvasOpacity }}
         >
           <Canvas
