@@ -410,6 +410,10 @@ export function LuxuryHouseEnvironment({ isMobile }: LuxuryHouseEnvironmentProps
       <ArchitecturalTree position={[-12.4, 0, -14.0]} scale={1.2} variant="cypress" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
       <ArchitecturalTree position={[13.0, 0, -9.5]} scale={1.15} variant="olive" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
       <ArchitecturalTree position={[-11.2, 0, -24.0]} scale={1.1} variant="olive" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
+      <ArchitecturalTree position={[-9.6, 0, -49.5]} scale={1.15} variant="olive" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
+      <ArchitecturalTree position={[-9.8, 0, -57.5]} scale={1.2} variant="cypress" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
+      <ArchitecturalTree position={[-3.4, 0, -66.5]} scale={1.25} variant="olive" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
+      <ArchitecturalTree position={[3.6, 0, -67.0]} scale={1.3} variant="cypress" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
 
       {/* =====================================================================
           2. CONTEMPORARY 2-STORY LUXURY VILLA EXTERIOR FACADE (z = 0)
@@ -711,42 +715,207 @@ export function LuxuryHouseEnvironment({ isMobile }: LuxuryHouseEnvironmentProps
       ))}
 
       {/* =====================================================================
-          6. INTERIOR ZONE 4 (z = -45..-58): DOOR GALLERY FOYER & CORRIDOR
-             Frames Scene 07 TaitonFinale 5-Door Gallery at z = -54.1
+          6. INTERIOR ZONE 4 (z = -45..-63): PHOTOREALISTIC LUXURY HOUSE
+             DOOR GALLERY HALLWAY & SUNLIT REAR LIVING LOUNGE (Scene 07)
+             Frames all 5 doors installed at z = -53.94 with individual wall openings
          ===================================================================== */}
-      {/* Continuous Travertine & Oak Threshold Floor through Finale */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, -52.0]} material={mats.travertineFloor} receiveShadow>
-        <planeGeometry args={[18.8, 15.0]} />
+      {/* Architectural Portal Transition from Studio Hall (z = -45) */}
+      <mesh position={[-7.6, 3.05, -45.0]} material={mats.warmPlaster} receiveShadow>
+        <boxGeometry args={[3.4, 6.1, 0.4]} />
       </mesh>
-      <mesh position={[0, 5.2, -52.0]} material={mats.warmPlaster}>
-        <boxGeometry args={[19.0, 0.25, 15.0]} />
+      <mesh position={[7.6, 3.05, -45.0]} material={mats.warmPlaster} receiveShadow>
+        <boxGeometry args={[3.4, 6.1, 0.4]} />
       </mesh>
-      {/* Foyer Left & Right Architectural Walnut Slat & Stone Walls */}
-      <mesh position={[-8.4, 2.6, -52.0]} material={mats.warmPlaster} receiveShadow>
-        <boxGeometry args={[0.5, 5.2, 15.0]} />
+      <mesh position={[0, 5.1, -45.0]} material={mats.warmPlaster}>
+        <boxGeometry args={[12.4, 2.04, 0.4]} />
       </mesh>
-      <mesh position={[8.4, 2.6, -52.0]} material={mats.warmPlaster} receiveShadow>
-        <boxGeometry args={[0.5, 5.2, 15.0]} />
+
+      {/* Polished Calacatta / Travertine Marble Hallway & Rear Lounge Floor */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.003, -54.0]} material={mats.travertineFloor} receiveShadow>
+        <planeGeometry args={[12.8, 18.6]} />
       </mesh>
-      {[-8.08, 8.08].map((wx) => (
-        <mesh key={wx} position={[wx, 2.4, -52.0]} material={mats.cedarSoffit} receiveShadow>
-          <boxGeometry args={[0.14, 4.6, 10.8]} />
+      {/* Warm Oak Architectural Floor Inlay Strip framing the 5-door gallery */}
+      <mesh position={[0, 0.002, -49.5]} rotation={[-Math.PI / 2, 0, 0]} material={mats.oakFloor} receiveShadow>
+        <planeGeometry args={[7.4, 5.8]} />
+      </mesh>
+
+      {/* Coffered Hallway & Lounge Ceiling (y = 4.08) with Recessed Cove & Downlights */}
+      <mesh position={[0, 4.18, -54.0]} material={mats.whiteStucco}>
+        <boxGeometry args={[13.2, 0.22, 18.6]} />
+      </mesh>
+      {/* Warm cedar architectural ceiling beams */}
+      {[-47.5, -50.8, -53.94, -57.2, -60.4].map((cz) => (
+        <mesh key={cz} position={[0, 4.02, cz]} material={mats.cedarSoffit} castShadow={castShadow}>
+          <boxGeometry args={[12.2, 0.12, 0.22]} />
         </mesh>
       ))}
+      {/* Recessed warm ceiling downlights positioned cleanly in front of the 5 doors */}
+      {[-2.96, -1.48, 0, 1.48, 2.96].map((dx) => (
+        <group key={dx} position={[dx, 4.06, -52.1]}>
+          <mesh material={mats.bronzeFrame}>
+            <cylinderGeometry args={[0.11, 0.11, 0.03, 16]} />
+          </mesh>
+          <mesh position={[0, -0.012, 0]} material={mats.warmGlow}>
+            <cylinderGeometry args={[0.075, 0.075, 0.015, 16]} />
+          </mesh>
+        </group>
+      ))}
 
-      {/* Architectural Backdrop Framing Walls behind Scene 07 5-Door Gallery (clear of 360° door rotation) */}
-      <mesh position={[-6.3, 2.6, -54.1]} material={mats.warmPlaster} receiveShadow>
-        <boxGeometry args={[4.4, 5.2, 0.35]} />
+      {/* Left Hallway & Lounge Wall (x = -6.0) with Two Large Daylight Picture Windows */}
+      <mesh position={[-6.0, 2.05, -46.1]} material={mats.warmPlaster} receiveShadow>
+        <boxGeometry args={[0.35, 4.1, 2.2]} />
       </mesh>
-      <mesh position={[6.3, 2.6, -54.1]} material={mats.warmPlaster} receiveShadow>
-        <boxGeometry args={[4.4, 5.2, 0.35]} />
+      <mesh position={[-6.0, 2.05, -54.0]} material={mats.warmPlaster} receiveShadow>
+        <boxGeometry args={[0.35, 4.1, 2.8]} />
       </mesh>
-      <mesh position={[0, 4.15, -54.1]} material={mats.warmPlaster}>
-        <boxGeometry args={[8.4, 2.1, 0.35]} />
+      <mesh position={[-6.0, 2.05, -61.8]} material={mats.warmPlaster} receiveShadow>
+        <boxGeometry args={[0.35, 4.1, 2.4]} />
       </mesh>
-      <mesh position={[0, 2.6, -57.3]} material={mats.warmPlaster}>
-        <boxGeometry args={[17.2, 5.2, 0.35]} />
+      {/* Daylight window bays along left wall */}
+      {[-49.9, -58.0].map((wz) => (
+        <group key={wz} position={[-6.0, 2.05, wz]}>
+          <mesh position={[0, 1.92, 0]} material={mats.bronzeFrame}>
+            <boxGeometry args={[0.18, 0.28, 5.4]} />
+          </mesh>
+          <mesh position={[0, -1.85, 0]} material={mats.bronzeFrame}>
+            <boxGeometry args={[0.18, 0.42, 5.4]} />
+          </mesh>
+          {[-1.7, 0, 1.7].map((mz) => (
+            <mesh key={mz} position={[0, 0, mz]} material={mats.bronzeFrame}>
+              <boxGeometry args={[0.12, 3.6, 0.07]} />
+            </mesh>
+          ))}
+          <mesh material={mats.architecturalGlass}>
+            <boxGeometry args={[0.03, 3.55, 5.3]} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Right Hallway & Lounge Wall (x = +6.0): Plaster + Walnut Paneling + Console Vignette */}
+      <mesh position={[6.0, 2.05, -54.0]} material={mats.warmPlaster} receiveShadow>
+        <boxGeometry args={[0.35, 4.1, 18.2]} />
       </mesh>
+      <mesh position={[5.76, 2.05, -49.2]} material={mats.darkWalnut} receiveShadow>
+        <boxGeometry args={[0.12, 3.85, 4.8]} />
+      </mesh>
+      {/* Hallway travertine console & sculptural vessel on right flank */}
+      <group position={[5.35, 0, -49.2]}>
+        <mesh position={[0, 0.42, 0]} material={mats.naturalStone} castShadow={castShadow} receiveShadow>
+          <boxGeometry args={[0.62, 0.84, 2.1]} />
+        </mesh>
+        <mesh position={[0, 1.04, -0.35]} material={mats.whiteStucco} castShadow={castShadow}>
+          <cylinderGeometry args={[0.13, 0.17, 0.4, 16]} />
+        </mesh>
+        <mesh position={[0, 0.96, 0.4]} material={mats.bronzeFrame} castShadow={castShadow}>
+          <cylinderGeometry args={[0.1, 0.12, 0.24, 16]} />
+        </mesh>
+      </group>
+
+      {/* =====================================================================
+          5-DOOR ARCHITECTURAL FEATURE WALL (z = -53.94)
+          Five punched wall openings matching DOORS[0..4] cleanly with zero floating
+         ===================================================================== */}
+      {/* Solid architectural piers between & flanking the 5 doorways */}
+      {[
+        { x: -4.835, w: 2.73 },
+        { x: -2.225, w: 0.45 },
+        { x: -0.75, w: 0.42 },
+        { x: 0.75, w: 0.42 },
+        { x: 2.225, w: 0.45 },
+        { x: 4.835, w: 2.73 },
+      ].map((pier, idx) => (
+        <group key={idx} position={[pier.x, 0, -53.94]}>
+          <mesh position={[0, 2.05, 0]} material={mats.warmPlaster} castShadow={castShadow} receiveShadow>
+            <boxGeometry args={[pier.w, 4.1, 0.22]} />
+          </mesh>
+          {/* Architectural stone baseboard skirting */}
+          <mesh position={[0, 0.055, 0]} material={mats.naturalStone} receiveShadow>
+            <boxGeometry args={[pier.w + 0.01, 0.11, 0.25]} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Custom-height wall lintel headers above each of the 5 door frames */}
+      {[
+        { x: -2.96, w: 1.02, bottomY: 2.49 },
+        { x: -1.48, w: 1.04, bottomY: 2.63 },
+        { x: 0.0, w: 1.08, bottomY: 2.77 },
+        { x: 1.48, w: 1.04, bottomY: 2.63 },
+        { x: 2.96, w: 1.02, bottomY: 2.49 },
+      ].map((lintel, idx) => {
+        const h = 4.1 - lintel.bottomY;
+        return (
+          <mesh
+            key={idx}
+            position={[lintel.x, lintel.bottomY + h / 2, -53.94]}
+            material={mats.warmPlaster}
+            castShadow={castShadow}
+            receiveShadow
+          >
+            <boxGeometry args={[lintel.w, h, 0.22]} />
+          </mesh>
+        );
+      })}
+
+      {/* =====================================================================
+          SUNLIT REAR LIVING LOUNGE BEHIND THE 5 DOORS (z = -54.2..-62.8)
+          Visible through Door 1/5 vision glass and when Center Door 3 swings open
+         ===================================================================== */}
+      {/* Full-width rear garden terrace glass wall (z = -62.6) */}
+      <group position={[0, 2.05, -62.6]}>
+        <mesh position={[-5.1, 0, 0]} material={mats.naturalStone}>
+          <boxGeometry args={[1.8, 4.1, 0.35]} />
+        </mesh>
+        <mesh position={[5.1, 0, 0]} material={mats.naturalStone}>
+          <boxGeometry args={[1.8, 4.1, 0.35]} />
+        </mesh>
+        <mesh position={[0, 1.9, 0]} material={mats.bronzeFrame}>
+          <boxGeometry args={[8.6, 0.3, 0.2]} />
+        </mesh>
+        <mesh position={[0, -1.96, 0]} material={mats.bronzeFrame}>
+          <boxGeometry args={[8.6, 0.18, 0.2]} />
+        </mesh>
+        {[-2.8, 0, 2.8].map((mx) => (
+          <mesh key={mx} position={[mx, 0, 0]} material={mats.bronzeFrame}>
+            <boxGeometry args={[0.07, 3.85, 0.14]} />
+          </mesh>
+        ))}
+        <mesh material={mats.architecturalGlass}>
+          <boxGeometry args={[8.4, 3.7, 0.03]} />
+        </mesh>
+      </group>
+
+      {/* Background Lounge Area Rug & Designer Furnishings (clear of center doorway walk path) */}
+      <mesh position={[0, 0.008, -59.0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.rugFabric} receiveShadow>
+        <planeGeometry args={[6.8, 4.2]} />
+      </mesh>
+      {/* Left Rear Lounge: Bouclé Armchair & Travertine Side Table */}
+      <group position={[-3.3, 0, -58.6]} rotation={[0, 0.45, 0]}>
+        <mesh position={[0, 0.26, 0]} material={mats.linenFabric} castShadow={castShadow} receiveShadow>
+          <boxGeometry args={[0.92, 0.48, 0.88]} />
+        </mesh>
+        <mesh position={[0, 0.56, -0.34]} material={mats.linenFabric} castShadow={castShadow}>
+          <boxGeometry args={[0.92, 0.52, 0.2]} />
+        </mesh>
+        <mesh position={[0.95, 0.25, 0.1]} material={mats.naturalStone} castShadow={castShadow}>
+          <cylinderGeometry args={[0.32, 0.28, 0.5, 16]} />
+        </mesh>
+      </group>
+      {/* Right Rear Lounge: Walnut Sideboard, Sculptural Vase & Indoor Olive Planter */}
+      <group position={[3.5, 0, -58.8]} rotation={[0, -0.35, 0]}>
+        <mesh position={[0, 0.38, 0]} material={mats.darkWalnut} castShadow={castShadow} receiveShadow>
+          <boxGeometry args={[1.95, 0.74, 0.62]} />
+        </mesh>
+        <mesh position={[-0.35, 0.94, 0]} material={mats.whiteStucco} castShadow={castShadow}>
+          <cylinderGeometry args={[0.14, 0.18, 0.38, 16]} />
+        </mesh>
+      </group>
+      <group position={[2.2, 0, -60.6]}>
+        <mesh position={[0, 0.28, 0]} material={mats.naturalStone} castShadow={castShadow}>
+          <cylinderGeometry args={[0.32, 0.26, 0.56, 16]} />
+        </mesh>
+        <ArchitecturalTree position={[0, 0.42, 0]} scale={0.58} variant="olive" canopyMat={mats.canopyA} altCanopyMat={mats.canopyB} trunkMat={mats.bark} castShadow={castShadow} />
+      </group>
     </group>
   );
 }
