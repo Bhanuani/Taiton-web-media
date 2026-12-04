@@ -19,6 +19,8 @@ import catShowerEnclosuresImg from '../assets/categories/shower-enclosures.jpg';
 import {
   ArrowUpRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Mail,
   MapPin,
   Menu,
@@ -136,6 +138,8 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [activeSheetId, setActiveSheetId] = useState<string>(CATEGORY_SHEETS[0].id);
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
+  const heroSlide2VideoRef = useRef<HTMLVideoElement | null>(null);
+  const [heroSlide, setHeroSlide] = useState<0 | 1>(0);
   const galleryIntroRef = useRef<HTMLElement>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
   const sheetCardRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -188,6 +192,23 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  useEffect(() => {
+    const slide2Video = heroSlide2VideoRef.current;
+    if (!slide2Video) return;
+
+    if (heroSlide === 1) {
+      slide2Video.muted = true;
+      slide2Video.currentTime = 0;
+      const playPromise = slide2Video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } else {
+      slide2Video.pause();
+      slide2Video.currentTime = 0;
+    }
+  }, [heroSlide]);
 
   const trimmedSearchQuery = searchQuery.trim();
 
@@ -460,98 +481,157 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       <section
         ref={heroSectionRef}
         aria-label="TAITON Architectural Showcase Hero"
-        className="relative z-10 flex min-h-[540px] w-full items-end overflow-hidden border-b border-[#D5E8F5] bg-[#14367D] lg:min-h-0 lg:aspect-video"
+        className="relative z-10 w-full overflow-hidden border-b border-[#D5E8F5] bg-[#14367D]"
       >
-        <motion.div
-          aria-hidden="true"
-          initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.035 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 will-change-transform"
+        <div
+          style={{ transform: `translateX(-${heroSlide * 100}%)` }}
+          className="flex w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
         >
-          <video
-            className="h-full w-full object-contain object-center"
-            src={`${import.meta.env.BASE_URL}videos/hero-banner.mp4`}
-            poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23172B3A'/%3E%3Cstop offset='55%25' stop-color='%2314367D'/%3E%3Cstop offset='100%25' stop-color='%230E224F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-          />
-        </motion.div>
-
-        {/* Subtle top gradient for transparent header legibility */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-36"
-          style={{
-            background:
-              'linear-gradient(to bottom, rgba(23,43,58,0.48) 0%, rgba(23,43,58,0.18) 55%, rgba(23,43,58,0) 100%)',
-          }}
-        />
-
-        {/* Localized lower-left readability vignette (preserves sunset & white facade) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 68% 58% at 18% 88%, rgba(20,54,125,0.62) 0%, rgba(23,43,58,0.28) 55%, rgba(23,43,58,0) 100%)',
-          }}
-        />
-
-        {/* Subtle bottom edge contrast gradient */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(to top, rgba(23,43,58,0.52) 0%, rgba(23,43,58,0.16) 24%, rgba(23,43,58,0) 48%)',
-          }}
-        />
-
-        {/* Lower-left Editorial Hero Content */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[1800px] items-end px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-32 lg:pb-16">
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-2xl"
-          >
-            <div className="mb-2.5 font-mono text-[10px] font-medium tracking-[0.32em] text-[#87CEEB] sm:text-[11px]">
-              TAITON // ARCHITECTURAL HARDWARE
-            </div>
-            <ScaleYHeading
-              tag="h1"
-              enabled={heroHeadingRevealed}
-              className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(20,54,125,0.6)] sm:text-4xl lg:text-5xl"
+          {/* Slide 1: Existing Hero Banner (Preserved Exactly) */}
+          <div className="relative flex min-h-[540px] w-full shrink-0 items-end overflow-hidden bg-[#14367D] lg:min-h-0 lg:aspect-video">
+            <motion.div
+              aria-hidden="true"
+              initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.035 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-0 will-change-transform"
             >
-              ENGINEERED FOR MODERN ARCHITECTURE
-            </ScaleYHeading>
-            <p className="mt-3 max-w-xl text-sm font-light leading-relaxed text-[#EAF6FF] drop-shadow-[0_1px_12px_rgba(23,43,58,0.75)] sm:mt-4 sm:text-base">
-              Precision architectural hardware. Designed for exceptional spaces.
-            </p>
+              <video
+                className="h-full w-full object-contain object-center"
+                src={`${import.meta.env.BASE_URL}videos/hero-banner.mp4`}
+                poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23172B3A'/%3E%3Cstop offset='55%25' stop-color='%2314367D'/%3E%3Cstop offset='100%25' stop-color='%230E224F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                disablePictureInPicture
+              />
+            </motion.div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
-              <button
-                type="button"
-                onClick={() => scrollToSection('gallery-intro')}
-                className="taiton-btn-3d taiton-btn-3d-gold rounded-b-[12px] px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] sm:px-6 sm:py-3 sm:text-[11px]"
+            {/* Subtle top gradient for transparent header legibility */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-36"
+              style={{
+                background:
+                  'linear-gradient(to bottom, rgba(23,43,58,0.48) 0%, rgba(23,43,58,0.18) 55%, rgba(23,43,58,0) 100%)',
+              }}
+            />
+
+            {/* Localized lower-left readability vignette (preserves sunset & white facade) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 68% 58% at 18% 88%, rgba(20,54,125,0.62) 0%, rgba(23,43,58,0.28) 55%, rgba(23,43,58,0) 100%)',
+              }}
+            />
+
+            {/* Subtle bottom edge contrast gradient */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(23,43,58,0.52) 0%, rgba(23,43,58,0.16) 24%, rgba(23,43,58,0) 48%)',
+              }}
+            />
+
+            {/* Lower-left Editorial Hero Content */}
+            <div className="relative z-10 mx-auto flex w-full max-w-[1800px] items-end px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-32 lg:pb-16">
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="max-w-2xl"
               >
-                EXPLORE COLLECTION
-              </button>
-              <button
-                type="button"
-                onClick={() => onReturnToShowroom(0)}
-                className="inline-flex items-center gap-2 rounded-b-[12px] border border-[#D5E8F5] bg-[#FFFFFF]/90 px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#14367D] backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF] sm:px-6 sm:py-3 sm:text-[11px]"
-              >
-                <span>ENTER 3D SHOWROOM</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#14367D]" />
-              </button>
+                <div className="mb-2.5 font-mono text-[10px] font-medium tracking-[0.32em] text-[#87CEEB] sm:text-[11px]">
+                  TAITON // ARCHITECTURAL HARDWARE
+                </div>
+                <ScaleYHeading
+                  tag="h1"
+                  enabled={heroHeadingRevealed}
+                  className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(20,54,125,0.6)] sm:text-4xl lg:text-5xl"
+                >
+                  ENGINEERED FOR MODERN ARCHITECTURE
+                </ScaleYHeading>
+                <p className="mt-3 max-w-xl text-sm font-light leading-relaxed text-[#EAF6FF] drop-shadow-[0_1px_12px_rgba(23,43,58,0.75)] sm:mt-4 sm:text-base">
+                  Precision architectural hardware. Designed for exceptional spaces.
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('gallery-intro')}
+                    className="taiton-btn-3d taiton-btn-3d-gold rounded-b-[12px] px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] sm:px-6 sm:py-3 sm:text-[11px]"
+                  >
+                    EXPLORE COLLECTION
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onReturnToShowroom(0)}
+                    className="inline-flex items-center gap-2 rounded-b-[12px] border border-[#D5E8F5] bg-[#FFFFFF]/90 px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#14367D] backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF] sm:px-6 sm:py-3 sm:text-[11px]"
+                  >
+                    <span>ENTER 3D SHOWROOM</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#14367D]" />
+                  </button>
+                </div>
+              </motion.div>
             </div>
-          </motion.div>
+          </div>
+
+          {/* Slide 2: Uploaded Doors Product Showcase Video */}
+          <div className="relative flex min-h-[540px] w-full shrink-0 items-center justify-center overflow-hidden bg-[#000000] lg:min-h-0 lg:aspect-video">
+            <video
+              ref={heroSlide2VideoRef}
+              className="h-full w-full object-cover object-center"
+              src={`${import.meta.env.BASE_URL}videos/Doors_forming_product_advertisement_0dd8362e_1080p_gwr_video_mvp.mp4`}
+              muted
+              loop
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+            />
+          </div>
+        </div>
+
+        {/* Hero Slider Navigation Arrows */}
+        <button
+          type="button"
+          onClick={() => setHeroSlide((prev) => (prev === 0 ? 1 : 0))}
+          aria-label="Previous hero slide"
+          className="absolute left-3 top-[38%] z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-[#172B3A]/45 text-white backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#14367D]/75 hover:text-[#87CEEB] sm:left-5 sm:top-1/2 sm:h-11 sm:w-11"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setHeroSlide((prev) => (prev === 1 ? 0 : 1))}
+          aria-label="Next hero slide"
+          className="absolute right-3 top-[38%] z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-[#172B3A]/45 text-white backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#14367D]/75 hover:text-[#87CEEB] sm:right-5 sm:top-1/2 sm:h-11 sm:w-11"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+
+        {/* Minimal Hero Slide Indicators */}
+        <div className="absolute bottom-5 right-5 z-20 flex items-center gap-2 sm:bottom-8 sm:right-8">
+          {[0, 1].map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setHeroSlide(idx as 0 | 1)}
+              aria-label={`Show hero slide ${idx + 1}`}
+              aria-current={heroSlide === idx ? 'true' : undefined}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                heroSlide === idx
+                  ? 'w-7 bg-[#87CEEB] shadow-[0_0_12px_rgba(135,206,235,0.65)]'
+                  : 'w-2 bg-white/45 hover:bg-white/75'
+              }`}
+            />
+          ))}
         </div>
       </section>
 
