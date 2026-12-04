@@ -15,27 +15,28 @@ const EXTRUSION_LENGTH = 2.4;
 
 /**
  * Builds the custom architectural gold anodized C-channel extrusion cross-section
- * matching the 2 mm uniform wall thickness reference design: asymmetrical interlocking
- * top hook sections, longitudinal upper-left retention groove, central internal
- * circular screw-port with dual T-wings, and 4 beveled mounting feet.
+ * matching the reference design with a sleek, uniform 2.0 mm wall thickness throughout
+ * (100 mm x 56 mm architectural section -> 1.280 x 0.717 scene units): asymmetrical
+ * interlocking top hook sections, longitudinal upper-left retention groove, central
+ * internal circular screw-port with dual T-wings, and 4 beveled mounting feet.
  */
 function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
 
-  // Reference cross-section: 50 mm wide x 28 mm tall with uniform 2.0 mm wall thickness.
-  // Scale: 1 mm = 0.0256 scene units (50 mm = 1.280 width, preserving existing pivot & scale).
-  const MM = 0.0256;
-  const BEVEL_SIZE = 0.0015;
-  const BEVEL_THICKNESS = 0.0025;
-  const BEVEL_MM = BEVEL_SIZE / MM; // ~0.0586 mm outward expansion per side
+  // Reference cross-section: 100 mm wide x 56 mm tall with uniform 2.0 mm wall thickness.
+  // Scale: 1 mm = 0.0128 scene units (100 mm = 1.280 width, preserving existing external dimensions, pivot & scale).
+  const MM = 0.0128;
+  const BEVEL_SIZE = 0.0012;
+  const BEVEL_THICKNESS = 0.0022;
+  const BEVEL_MM = BEVEL_SIZE / MM; // 0.09375 mm outward bevel offset per side
 
   // Offset coordinates so final extruded wall thickness (shape + 2 * bevelSize) is exactly 2.00 mm
-  const T = 2.0 - 2 * BEVEL_MM; // ~1.883 mm shape wall thickness -> 2.000 mm rendered
-  const HALF_W = 25.0 - BEVEL_MM;
-  const HALF_H = 14.0;
+  const T = 2.0 - 2 * BEVEL_MM; // 1.8125 mm shape wall thickness -> 2.000 mm rendered
+  const HALF_W = 50.0 - BEVEL_MM;
+  const HALF_H = 28.0;
 
   const pt = (xMm: number, yMm: number): [number, number] => [
-    (xMm - 25.0) * MM,
+    (xMm - 50.0) * MM,
     (yMm - HALF_H) * MM,
   ];
   const move = (xMm: number, yMm: number) => {
@@ -47,68 +48,68 @@ function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
     shape.lineTo(x, y);
   };
 
-  const xL = 25.0 - HALF_W;
-  const xR = 25.0 + HALF_W;
+  const xL = 50.0 - HALF_W;
+  const xR = 50.0 + HALF_W;
   const xLIn = xL + T;
   const xRIn = xR - T;
 
   const yBot = BEVEL_MM;
-  const yFloorBot = 4.0 + BEVEL_MM;
-  const yFloorTop = yFloorBot + T; // exact 2.0 mm floor web (4.0 .. 6.0 mm rendered)
-  const yTopL = 28.0 - BEVEL_MM;
+  const yFloorBot = 8.0 + BEVEL_MM;
+  const yFloorTop = yFloorBot + T; // exact 2.0 mm floor web (8.0 .. 10.0 mm rendered)
+  const yTopL = 56.0 - BEVEL_MM;
   const yCeilL = yTopL - T; // exact 2.0 mm top-left flange
-  const yTopR = 26.2 - BEVEL_MM;
+  const yTopR = 52.4 - BEVEL_MM;
   const yCeilR = yTopR - T; // exact 2.0 mm top-right flange
 
-  // Foot 1 (far left, outer wall straight down -> beveled toe -> inner catch)
-  move(xL, 1.45);
-  line(xL + 0.72, yBot);
-  line(xL + 1.45, yBot);
-  line(xLIn + 0.78, 1.85);
+  // Foot 1 (far left, 2.0 mm vertical wall -> beveled toe -> inner catch)
+  move(xL, 2.6);
+  line(xL + 1.0, yBot);
+  line(xL + 2.0, yBot);
+  line(xLIn + 1.1, 3.2);
   line(xLIn, yFloorBot);
 
   // Underside web 1 -> Foot 2 (inner left, 2.0 mm vertical stem + right catch)
-  const f2L = 11.7 + BEVEL_MM;
+  const f2L = 23.4 + BEVEL_MM;
   const f2R = f2L + T;
   line(f2L, yFloorBot);
-  line(f2L, 0.55);
-  line(f2L + 0.5, yBot);
+  line(f2L, 1.1);
+  line(f2L + 0.65, yBot);
   line(f2R, yBot);
-  line(f2R + 0.65, 0.85);
-  line(f2R, 1.75);
+  line(f2R + 0.95, 1.45);
+  line(f2R, 2.9);
   line(f2R, yFloorBot);
 
   // Underside web 2 -> Foot 3 (inner right, 2.0 mm vertical stem + right catch)
-  const f3L = 31.0 + BEVEL_MM;
+  const f3L = 62.0 + BEVEL_MM;
   const f3R = f3L + T;
   line(f3L, yFloorBot);
-  line(f3L, 0.55);
-  line(f3L + 0.5, yBot);
+  line(f3L, 1.1);
+  line(f3L + 0.65, yBot);
   line(f3R, yBot);
-  line(f3R + 0.65, 0.85);
-  line(f3R, 1.75);
+  line(f3R + 0.95, 1.45);
+  line(f3R, 2.9);
   line(f3R, yFloorBot);
 
   // Underside web 3 -> Foot 4 (far right, mirror of Foot 1)
   line(xRIn, yFloorBot);
-  line(xRIn - 0.78, 1.85);
-  line(xR - 1.45, yBot);
-  line(xR - 0.72, yBot);
-  line(xR, 1.45);
+  line(xRIn - 1.1, 3.2);
+  line(xR - 2.0, yBot);
+  line(xR - 1.0, yBot);
+  line(xR, 2.6);
 
   // Outer right vertical wall -> top-right horizontal flange
   line(xR, yTopR);
-  const hookROuterX = 33.85 + BEVEL_MM;
+  const hookROuterX = 67.7 + BEVEL_MM;
   const hookRInnerX = hookROuterX + T; // exact 2.0 mm vertical neck
   line(hookROuterX, yTopR);
 
   // Top-right interlocking hook (2.0 mm vertical neck + 45 deg inward-downward 2.0 mm barb + retention nib)
-  line(hookROuterX, yCeilR - 0.55);
-  line(31.65 + BEVEL_MM, 21.45);
-  line(32.15 + BEVEL_MM, 20.15);
-  line(34.45, 21.35 - BEVEL_MM);
-  line(35.25, 20.75 - BEVEL_MM);
-  line(hookRInnerX, 21.25 - BEVEL_MM);
+  line(hookROuterX, 47.2 + BEVEL_MM);
+  line(63.6 + BEVEL_MM, 43.1 + BEVEL_MM);
+  line(64.3 + BEVEL_MM, 41.6 - BEVEL_MM);
+  line(67.8, 44.1 - BEVEL_MM);
+  line(69.0, 43.2 - BEVEL_MM);
+  line(hookRInnerX, 44.0 - BEVEL_MM);
   line(hookRInnerX, yCeilR);
 
   // Inner right ceiling -> inner right vertical wall -> inner right floor
@@ -116,13 +117,13 @@ function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   line(xRIn, yFloorTop);
 
   // Central screw-port boss & dual 2.0 mm horizontal T-wings
-  const cx = 23.6;
-  const boreR = 1.6 + BEVEL_MM;
-  const bossHalfW = 1.6 + T + BEVEL_MM; // 1.6 mm bore radius + 2.0 mm boss wall
-  const wingHalfW = 7.4;
-  const wingBotY = yFloorTop + 1.5 + 2 * BEVEL_MM; // 1.5 mm clear undercut above inner floor
+  const cx = 47.2;
+  const boreR = 2.8 + BEVEL_MM;
+  const bossHalfW = 2.8 + T + BEVEL_MM; // 2.8 mm bore radius + 2.0 mm boss wall
+  const wingHalfW = 14.8;
+  const wingBotY = yFloorTop + 3.0 + 2 * BEVEL_MM; // 3.0 mm clear undercut above inner floor
   const wingTopY = wingBotY + T; // exact 2.0 mm T-wing thickness
-  const slotHalfW = 1.15;
+  const slotHalfW = 2.0;
   const slotShapeHalfW = slotHalfW + BEVEL_MM;
 
   line(cx + bossHalfW, yFloorTop);
@@ -131,7 +132,7 @@ function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   line(cx + wingHalfW, wingTopY);
   line(cx + slotShapeHalfW, wingTopY);
 
-  // Circular internal screw-port bore (radius 1.6 mm tangent to inner floor at yFloorTop)
+  // Circular internal screw-port bore (radius 2.8 mm tangent to inner floor at yFloorTop)
   const boreCy = yFloorTop + boreR;
   const startAngle = Math.asin(Math.min(0.99, slotShapeHalfW / boreR));
   const arcSegments = 16;
@@ -150,18 +151,18 @@ function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   line(xLIn, yFloorTop);
 
   // Inner left vertical wall -> inner left ceiling -> left interlocking hook (consistent 2.0 mm wall)
-  const hookLOuterX = 14.75 - BEVEL_MM;
-  const hookLInnerX = 12.45 + BEVEL_MM; // 2.0 mm wall even across the recessed groove
+  const hookLOuterX = 29.5 - BEVEL_MM;
+  const hookLInnerX = 27.0 + BEVEL_MM; // 2.0 mm wall across neck and recessed groove
   line(xLIn, yCeilL);
   line(hookLInnerX, yCeilL);
-  line(hookLInnerX, 23.8);
-  line(15.35 - BEVEL_MM, 21.3);
-  line(16.15 - BEVEL_MM, 21.75);
-  line(15.55 - BEVEL_MM, 24.7);
+  line(hookLInnerX, 48.8);
+  line(31.0 - BEVEL_MM, 44.2);
+  line(32.2 - BEVEL_MM, 45.2);
+  line(29.6 - BEVEL_MM, 49.2);
 
   // Longitudinal step groove on upper-right edge of left flange -> top-left corner
-  line(14.45 - BEVEL_MM, 25.4);
-  line(hookLOuterX, 25.85);
+  line(28.9 - BEVEL_MM, 50.6);
+  line(hookLOuterX, 51.4);
   line(hookLOuterX, yTopL);
   line(xL, yTopL);
   shape.closePath();
