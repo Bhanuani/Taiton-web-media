@@ -120,7 +120,7 @@ function createGoldProfileGeometry(): THREE.ExtrudeGeometry {
   const cx = 47.2;
   const boreR = 2.8 + BEVEL_MM;
   const bossHalfW = 2.8 + T + BEVEL_MM; // 2.8 mm bore radius + 2.0 mm boss wall
-  const wingHalfW = 14.8;
+  const wingHalfW = 11.2 - BEVEL_MM;
   const wingBotY = yFloorTop + 3.0 + 2 * BEVEL_MM; // 3.0 mm clear undercut above inner floor
   const wingTopY = wingBotY + T; // exact 2.0 mm T-wing thickness
   const slotHalfW = 2.0;
