@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import heroArchitectureImg from '../assets/hero-architecture.webp';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -333,6 +335,17 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const onScroll = () => {
+      setHeaderScrolled(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -380,9 +393,15 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   return (
     <div className="min-h-screen bg-[#030303] text-[#F4F1EB] selection:bg-[#C6A46A]/30 selection:text-[#FFFFFF]">
       {/* =====================================================================
-          3-ZONE UTILITY HEADER (Inspired by AIShotStudio's 25 / 50 / 25 layout)
+          3-ZONE UTILITY HEADER (Transparent over Hero, Solid Backdrop on Scroll)
          ===================================================================== */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.09] bg-[#030303]/95 backdrop-blur-md">
+      <header
+        className={`fixed inset-x-0 top-0 z-30 transition-all duration-300 ${
+          headerScrolled
+            ? 'border-b border-white/[0.09] bg-[#030303]/92 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md'
+            : 'border-b border-white/[0.08] bg-gradient-to-b from-[#030303]/68 via-[#030303]/34 to-transparent backdrop-blur-[2px]'
+        }`}
+      >
         <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-3 px-4 py-2.5 sm:px-7">
           {/* Left Zone: Oversized Menu Trigger + Brand Mark */}
           <div className="flex items-center gap-3.5">
@@ -390,7 +409,9 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-11 w-11 items-center justify-center border border-white/[0.12] bg-[#08090B] text-[#F4F1EB] transition-colors hover:border-[#C6A46A] hover:text-[#C6A46A]"
+              className={`flex h-11 w-11 items-center justify-center border border-white/[0.14] text-[#F4F1EB] transition-colors hover:border-[#C6A46A] hover:text-[#C6A46A] ${
+                headerScrolled ? 'bg-[#08090B]' : 'bg-[#08090B]/55 backdrop-blur-sm'
+              }`}
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -412,7 +433,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 <span className="block font-display text-sm font-semibold tracking-[0.34em] text-[#FFFFFF]">
                   TAITON
                 </span>
-                <span className="hidden font-mono text-[9px] tracking-[0.24em] text-[#A8ABB4] sm:block">
+                <span className="hidden font-mono text-[9px] tracking-[0.24em] text-[#D2D6DC] sm:block">
                   ARCHITECTURAL HARDWARE
                 </span>
               </div>
@@ -421,11 +442,15 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
 
           {/* Center Zone: Specification Bulletin Strip (desktop inline) */}
           <div className="hidden flex-1 justify-center px-4 lg:flex">
-            <div className="flex items-center gap-3 border border-white/[0.09] bg-[#090B0E] px-5 py-2 font-mono text-[10px] tracking-[0.22em] text-[#E2E2E2]">
+            <div
+              className={`flex items-center gap-3 border border-white/[0.12] px-5 py-2 font-mono text-[10px] tracking-[0.22em] text-[#E2E2E2] transition-colors ${
+                headerScrolled ? 'bg-[#090B0E]' : 'bg-[#090B0E]/60 backdrop-blur-md'
+              }`}
+            >
               <Sparkles className="h-3.5 w-3.5 text-[#C6A46A]" />
               <span>SERIES T-45 / T-80</span>
               <span className="text-white/25">·</span>
-              <span className="text-[#AEB6BF]">±0.05 MM CNC TOLERANCE</span>
+              <span className="text-[#CBD2DA]">±0.05 MM CNC TOLERANCE</span>
               <span className="text-white/25">·</span>
               <span className="text-[#C6A46A]">316L MARINE STEEL</span>
             </div>
@@ -451,7 +476,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         </div>
 
         {/* Mobile / Tablet Responsive Bulletin Strip */}
-        <div className="flex items-center justify-center gap-2 border-t border-white/[0.09] bg-[#08090C] px-4 py-1.5 font-mono text-[9px] tracking-[0.2em] text-[#AEB6BF] lg:hidden">
+        <div
+          className={`flex items-center justify-center gap-2 border-t border-white/[0.09] px-4 py-1.5 font-mono text-[9px] tracking-[0.2em] text-[#CBD2DA] lg:hidden ${
+            headerScrolled ? 'bg-[#08090C]' : 'bg-[#08090C]/55 backdrop-blur-md'
+          }`}
+        >
           <span className="text-[#C6A46A]">SERIES T-45 / T-80</span>
           <span className="text-white/25">·</span>
           <span>±0.05 MM CNC TOLERANCE</span>
@@ -525,18 +554,108 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       )}
 
       {/* =====================================================================
+          CINEMATIC ARCHITECTURAL HERO BANNER
+         ===================================================================== */}
+      <section
+        aria-label="TAITON Architectural Showcase Hero"
+        className="relative h-[78vh] max-h-[960px] min-h-[540px] w-full overflow-hidden border-b border-white/[0.09] bg-[#030303] sm:h-[84vh] lg:h-[88vh] lg:min-h-[660px]"
+      >
+        <motion.div
+          aria-hidden="true"
+          initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.035 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute inset-0 will-change-transform"
+          style={{
+            backgroundImage: `url(${heroArchitectureImg})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+          }}
+        />
+
+        {/* Subtle top gradient for transparent header legibility */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-36"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgba(3,3,3,0.58) 0%, rgba(3,3,3,0.22) 55%, rgba(3,3,3,0) 100%)',
+          }}
+        />
+
+        {/* Localized lower-left readability vignette (preserves sunset & white facade) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 58% at 18% 88%, rgba(3,3,3,0.62) 0%, rgba(3,3,3,0.24) 55%, rgba(3,3,3,0) 100%)',
+          }}
+        />
+
+        {/* Smooth bottom transition into the dark architectural gallery */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to top, #030303 0%, rgba(3,3,3,0.68) 12%, rgba(3,3,3,0.2) 32%, rgba(3,3,3,0) 54%)',
+          }}
+        />
+
+        {/* Lower-left Editorial Hero Content */}
+        <div className="relative z-10 mx-auto flex h-full max-w-[1800px] items-end px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-32 lg:pb-16">
+          <motion.div
+            initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-2xl"
+          >
+            <div className="mb-2.5 font-mono text-[10px] tracking-[0.32em] text-[#C6A46A] sm:text-[11px]">
+              TAITON // ARCHITECTURAL HARDWARE
+            </div>
+            <h1 className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)] sm:text-4xl lg:text-5xl">
+              ENGINEERED FOR MODERN ARCHITECTURE
+            </h1>
+            <p className="mt-3 max-w-xl text-sm font-light leading-relaxed text-[#F4F1EB]/90 drop-shadow-[0_1px_12px_rgba(0,0,0,0.75)] sm:mt-4 sm:text-base">
+              Precision architectural hardware. Designed for exceptional spaces.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+              <button
+                type="button"
+                onClick={() => scrollToSection('gallery-intro')}
+                className="taiton-btn-3d taiton-btn-3d-gold rounded-b-[12px] px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] sm:px-6 sm:py-3 sm:text-[11px]"
+              >
+                EXPLORE COLLECTION
+              </button>
+              <button
+                type="button"
+                onClick={() => onReturnToShowroom(0)}
+                className="inline-flex items-center gap-2 rounded-b-[12px] border border-white/30 bg-[#030303]/60 px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F4F1EB] backdrop-blur-md transition-all duration-200 hover:border-[#347EAE] hover:bg-[#347EAE]/25 hover:text-[#FFFFFF] sm:px-6 sm:py-3 sm:text-[11px]"
+              >
+                <span>ENTER 3D SHOWROOM</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#6CB3E2]" />
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* =====================================================================
           GALLERY INTRO & FILTER BAR (Direct entry into hardware grid)
          ===================================================================== */}
       <main className="mx-auto max-w-[1800px] border-x border-white/[0.09]">
-        <section className="border-b border-white/[0.09] px-5 py-8 sm:px-8 sm:py-11">
+        <section id="gallery-intro" className="scroll-mt-24 border-b border-white/[0.09] px-5 py-8 sm:px-8 sm:py-11">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
               <div className="font-mono text-[10px] tracking-[0.3em] text-[#C6A46A]">
                 ARCHITECTURAL HARDWARE GALLERY // EDITION 2026
               </div>
-              <h1 className="mt-2 font-display text-3xl font-light tracking-[0.06em] text-[#FFFFFF] sm:text-5xl">
+              <h2 className="mt-2 font-display text-3xl font-light tracking-[0.06em] text-[#FFFFFF] sm:text-5xl">
                 Precision Systems for Contemporary Architecture
-              </h1>
+              </h2>
               <p className="mt-3 text-sm font-light leading-relaxed text-[#A8ABB4] sm:text-base">
                 Anodized aluminium extrusions, frameless marine-steel pivot enclosures, acoustic partitions,
                 and architectural door assemblies engineered to ±0.05 mm tolerance.
@@ -581,7 +700,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION I — CORE ARCHITECTURAL SYSTEMS (3-Column Hairline Grid)
            =================================================================== */}
-        <section id="core-systems">
+        <section id="core-systems" className="scroll-mt-24">
           <div className="flex items-center justify-between border-b border-white/[0.09] bg-[#060709] px-5 py-3.5 sm:px-8">
             <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.24em] text-[#F4F1EB]">
               <Layers className="h-3.5 w-3.5 text-[#C6A46A]" />
@@ -613,7 +732,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION II — SIGNATURE DOOR COLLECTION (From Scene 07 Gallery)
            =================================================================== */}
-        <section id="door-collection">
+        <section id="door-collection" className="scroll-mt-24">
           <div className="flex items-center justify-between border-b border-white/[0.09] bg-[#060709] px-5 py-3.5 sm:px-8">
             <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.24em] text-[#F4F1EB]">
               <Compass className="h-3.5 w-3.5 text-[#347EAE]" />
@@ -645,7 +764,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION III — ENGINEERING BENCHMARKS & SPECIFICATION DESK
            =================================================================== */}
-        <section id="spec-desk" className="grid grid-cols-1 border-b border-white/[0.09] lg:grid-cols-12">
+        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-white/[0.09] lg:grid-cols-12">
           <div className="border-b border-white/[0.09] p-6 sm:p-10 lg:col-span-7 lg:border-b-0 lg:border-r">
             <span className="font-mono text-[10px] tracking-[0.28em] text-[#C6A46A]">
               03 // ARCHITECTURAL ENGINEERING STANDARDS
