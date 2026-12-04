@@ -41,61 +41,108 @@ const CATEGORY_TABS: Array<{ id: HomepageCategory; label: string }> = [
 ];
 
 interface CategorySheetMeta {
-  id: HomepageCategory;
+  id: string;
+  filterCategory: HomepageCategory;
   indexCode: string;
-  tag: string;
   title: string;
-  subtitle: string;
   image: string;
   restGrow: number;
 }
 
 const CATEGORY_SHEETS: CategorySheetMeta[] = [
   {
-    id: 'all',
+    id: 'glass-door-fittings',
+    filterCategory: 'doors-pivots',
     indexCode: '01',
-    tag: 'COLLECTION',
-    title: 'All Systems',
-    subtitle: 'Complete architectural hardware & signature doors.',
+    title: 'Glass Door Fittings',
     image: catAllSystemsImg,
     restGrow: 1.04,
   },
   {
-    id: 'doors-pivots',
+    id: 'shower-cubicle-fittings',
+    filterCategory: 'shower-enclosures',
     indexCode: '02',
-    tag: 'DOORS & PIVOTS',
-    title: 'Doors & Pivots',
-    subtitle: 'Sliding-folding, concealed pivot & timber slabs.',
-    image: catDoorsPivotsImg,
-    restGrow: 0.94,
-  },
-  {
-    id: 'profiles-glass',
-    indexCode: '03',
-    tag: 'PROFILES & GLASS',
-    title: 'Profiles & Glass',
-    subtitle: 'Series T-45 / T-80 thermal-break & glazing.',
-    image: catProfilesGlassImg,
-    restGrow: 1.12,
-  },
-  {
-    id: 'partitions',
-    indexCode: '04',
-    tag: 'PARTITIONS',
-    title: 'Partitions',
-    subtitle: 'Slimline modular walls & vision-slot doors.',
-    image: catPartitionsImg,
+    title: 'Shower Cubicle Fittings',
+    image: catShowerEnclosuresImg,
     restGrow: 0.98,
   },
   {
-    id: 'shower-enclosures',
-    indexCode: '05',
-    tag: 'SHOWER ENCLOSURES',
-    title: 'Shower Enclosures',
-    subtitle: 'Frameless 316L marine stainless glass enclosures.',
-    image: catShowerEnclosuresImg,
+    id: 'door-control-hardware',
+    filterCategory: 'doors-pivots',
+    indexCode: '03',
+    title: 'Door Control Hardware',
+    image: catDoorsPivotsImg,
     restGrow: 1.02,
   },
+  {
+    id: 'hinges',
+    filterCategory: 'doors-pivots',
+    indexCode: '04',
+    title: 'Hinges',
+    image: catShowerEnclosuresImg,
+    restGrow: 0.92,
+  },
+  {
+    id: 'automatic-sensor-doors',
+    filterCategory: 'doors-pivots',
+    indexCode: '05',
+    title: 'Automatic Sensor Doors',
+    image: catAllSystemsImg,
+    restGrow: 1.06,
+  },
+  {
+    id: 'acoustic-movable-partition',
+    filterCategory: 'partitions',
+    indexCode: '06',
+    title: 'Acoustic Movable Partition',
+    image: catPartitionsImg,
+    restGrow: 1.08,
+  },
+  {
+    id: 'rfid-card-locks-digital-locks',
+    filterCategory: 'doors-pivots',
+    indexCode: '07',
+    title: 'RFID Card Locks & Digital Locks',
+    image: catDoorsPivotsImg,
+    restGrow: 1.1,
+  },
+  {
+    id: 'tavic',
+    filterCategory: 'profiles-glass',
+    indexCode: '08',
+    title: 'TAVIC',
+    image: catAllSystemsImg,
+    restGrow: 0.94,
+  },
+  {
+    id: 'office-partition',
+    filterCategory: 'partitions',
+    indexCode: '09',
+    title: 'Office Partition',
+    image: catPartitionsImg,
+    restGrow: 1.0,
+  },
+  {
+    id: 'railing',
+    filterCategory: 'profiles-glass',
+    indexCode: '10',
+    title: 'Railing',
+    image: catProfilesGlassImg,
+    restGrow: 0.96,
+  },
+  {
+    id: '5d-embossed-glass-printing',
+    filterCategory: 'profiles-glass',
+    indexCode: '11',
+    title: '5D Embossed Glass Printing',
+    image: catProfilesGlassImg,
+    restGrow: 1.08,
+  },
+];
+
+const CATEGORY_SHEET_ROWS: CategorySheetMeta[][] = [
+  CATEGORY_SHEETS.slice(0, 6),
+  CATEGORY_SHEETS.slice(6, 11),
 ];
 
 /**
@@ -400,9 +447,10 @@ function ArchitecturalGridCard({
 export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
+  const [activeSheetId, setActiveSheetId] = useState<string>(CATEGORY_SHEETS[0].id);
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
-  const sheetCardRefs = useRef<Partial<Record<HomepageCategory, HTMLDivElement | null>>>({});
+  const sheetCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
@@ -469,11 +517,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     const cardEl = sheetCardRefs.current[sheet.id];
     const rect = cardEl
       ? cardEl.getBoundingClientRect()
-      : { left: 0, top: 0, width: window.innerWidth, height: 360 };
+      : { left: 0, top: 0, width: window.innerWidth, height: 320 };
     setVideoGallerySession({
-      category: sheet.id,
+      category: sheet.filterCategory,
       categoryTitle: sheet.title,
-      categoryLabel: `${sheet.indexCode} / ${sheet.tag}`,
+      categoryLabel: sheet.indexCode,
       coverImage: sheet.image,
       originRect: {
         left: rect.left,
@@ -800,127 +848,130 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           </div>
 
-          {/* Scrolltide-Inspired Expandable Photographic Category Cards */}
+          {/* Scrolltide-Inspired Expandable Photographic Category Cards (11 Main PDF Categories) */}
           <div
             ref={categoryCardsRef}
             role="tablist"
             aria-label="Product Category Sheets"
-            className="mt-8 flex flex-col gap-3 scroll-mt-28 lg:h-[348px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[372px]"
+            className="mt-8 flex flex-col gap-3.5 scroll-mt-28"
           >
-            {CATEGORY_SHEETS.map((sheet) => {
-              const isActive = activeCategory === sheet.id;
-              return (
-                <div
-                  key={sheet.id}
-                  ref={(el) => {
-                    sheetCardRefs.current[sheet.id] = el;
-                  }}
-                  role="tab"
-                  tabIndex={0}
-                  aria-selected={isActive}
-                  onClick={() => setActiveCategory(sheet.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setActiveCategory(sheet.id);
-                    }
-                  }}
-                  style={{ '--sheet-grow': isActive ? 2.45 : sheet.restGrow } as CSSProperties}
-                  className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
-                    isActive
-                      ? 'h-[248px] shadow-[0_24px_54px_-18px_rgba(16,28,48,0.48)] ring-1 ring-white/25 lg:h-full'
-                      : 'h-[168px] shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-black/10 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.38)] lg:h-full'
-                  }`}
-                >
-                  {/* Full-Bleed Architectural Hardware Photography */}
-                  <img
-                    src={sheet.image}
-                    alt={sheet.title}
-                    loading="eager"
-                    decoding="async"
-                    className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isActive
-                        ? 'scale-100 [filter:brightness(0.88)_contrast(1.06)_saturate(0.88)_sepia(0.06)] group-hover:scale-[1.03]'
-                        : 'scale-[1.06] [filter:brightness(0.78)_contrast(1.06)_saturate(0.8)_sepia(0.1)] group-hover:scale-[1.11] group-hover:[filter:brightness(0.86)_contrast(1.06)_saturate(0.86)_sepia(0.08)]'
-                    }`}
-                  />
+            {CATEGORY_SHEET_ROWS.map((rowSheets, rowIdx) => (
+              <div
+                key={rowIdx}
+                className="flex flex-col gap-3 lg:h-[300px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[320px]"
+              >
+                {rowSheets.map((sheet) => {
+                  const isActive = activeSheetId === sheet.id;
+                  const selectCard = () => {
+                    setActiveSheetId(sheet.id);
+                    setActiveCategory(sheet.filterCategory);
+                  };
 
-                  {/* Subtle Muted Top & Bottom Gradient Vignettes for Clean Typography */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/80 transition-opacity duration-500"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
-                      isActive ? 'bg-black/10 opacity-100' : 'bg-[#120F0C]/20 opacity-100 group-hover:opacity-60'
-                    }`}
-                  />
-
-                  {/* Top Row: Category Index + Label & Circular Plus/Close Control */}
-                  <div className="relative z-10 flex w-full items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-                    <span className="truncate font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
-                      {sheet.indexCode} / {sheet.tag}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  return (
+                    <div
+                      key={sheet.id}
+                      ref={(el) => {
+                        sheetCardRefs.current[sheet.id] = el;
+                      }}
+                      role="tab"
+                      tabIndex={0}
+                      aria-selected={isActive}
+                      onClick={selectCard}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          selectCard();
+                        }
+                      }}
+                      style={{ '--sheet-grow': isActive ? 2.45 : sheet.restGrow } as CSSProperties}
+                      className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
                         isActive
-                          ? 'border-white/55 bg-black/35 text-white'
-                          : 'border-white/35 bg-black/25 text-white/90 group-hover:border-white/70 group-hover:bg-black/45'
+                          ? 'h-[232px] shadow-[0_24px_54px_-18px_rgba(16,28,48,0.48)] ring-1 ring-white/25 lg:h-full'
+                          : 'h-[156px] shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-black/10 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.38)] lg:h-full'
                       }`}
                     >
-                      {isActive ? (
-                        <X className="h-3.5 w-3.5 transition-transform duration-500" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-90" />
-                      )}
-                    </span>
-                  </div>
-
-                  {/* Bottom-Left Editorial Title & Subtitle + Bottom-Right EXPLORE Action (Expanded Only) */}
-                  <div className="relative z-10 flex w-full items-end justify-between gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      {/* Full-Bleed Architectural Hardware Photography */}
+                      <img
+                        src={sheet.image}
+                        alt={sheet.title}
+                        loading="eager"
+                        decoding="async"
+                        className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isActive
-                            ? 'text-2xl leading-[1.08] lg:text-[26px] xl:text-[28px]'
-                            : 'text-lg leading-[1.14] lg:text-[19px] xl:text-[21px]'
+                            ? 'scale-100 [filter:brightness(0.88)_contrast(1.06)_saturate(0.88)_sepia(0.06)] group-hover:scale-[1.03]'
+                            : 'scale-[1.06] [filter:brightness(0.78)_contrast(1.06)_saturate(0.8)_sepia(0.1)] group-hover:scale-[1.11] group-hover:[filter:brightness(0.86)_contrast(1.06)_saturate(0.86)_sepia(0.08)]'
                         }`}
-                      >
-                        {sheet.title}
-                      </div>
+                      />
+
+                      {/* Subtle Muted Top & Bottom Gradient Vignettes for Clean Typography */}
                       <div
-                        className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isActive ? 'mt-1.5 max-h-12 opacity-90' : 'mt-0 max-h-0 opacity-0'
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/80 transition-opacity duration-500"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
+                          isActive ? 'bg-black/10 opacity-100' : 'bg-[#120F0C]/20 opacity-100 group-hover:opacity-60'
                         }`}
-                      >
-                        <p className="line-clamp-2 text-xs font-normal leading-relaxed text-white/80">
-                          {sheet.subtitle}
-                        </p>
+                      />
+
+                      {/* Top Row: Category Number & Circular Plus/Close Control */}
+                      <div className="relative z-10 flex w-full items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+                        <span className="truncate font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
+                          {sheet.indexCode}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isActive
+                              ? 'border-white/55 bg-black/35 text-white'
+                              : 'border-white/35 bg-black/25 text-white/90 group-hover:border-white/70 group-hover:bg-black/45'
+                          }`}
+                        >
+                          {isActive ? (
+                            <X className="h-3.5 w-3.5 transition-transform duration-500" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-90" />
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Bottom-Left Category Name + Bottom-Right EXPLORE Action (Expanded Only) */}
+                      <div className="relative z-10 flex w-full items-end justify-between gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              isActive
+                                ? 'text-xl leading-[1.1] lg:text-2xl xl:text-[26px]'
+                                : 'text-base leading-[1.16] lg:text-[17px] xl:text-[19px]'
+                            }`}
+                          >
+                            {sheet.title}
+                          </div>
+                        </div>
+
+                        {isActive && (
+                          <motion.button
+                            type="button"
+                            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ duration: 0.42, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenCategoryVideos(sheet);
+                            }}
+                            className="group/explore inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/30 bg-[#0A1324]/55 px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white shadow-[0_8px_24px_-6px_rgba(135,206,235,0.45),0_0_14px_rgba(20,54,125,0.38)] backdrop-blur-md transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#14367D]/80 hover:shadow-[0_10px_28px_-4px_rgba(135,206,235,0.68)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87CEEB] sm:px-4 sm:py-2 sm:text-[11px]"
+                          >
+                            <span>EXPLORE</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-[#87CEEB] transition-transform duration-300 group-hover/explore:-translate-y-0.5 group-hover/explore:translate-x-0.5" />
+                          </motion.button>
+                        )}
                       </div>
                     </div>
-
-                    {isActive && (
-                      <motion.button
-                        type="button"
-                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ duration: 0.42, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenCategoryVideos(sheet);
-                        }}
-                        className="group/explore inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/30 bg-[#0A1324]/55 px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white shadow-[0_8px_24px_-6px_rgba(135,206,235,0.45),0_0_14px_rgba(20,54,125,0.38)] backdrop-blur-md transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#14367D]/80 hover:shadow-[0_10px_28px_-4px_rgba(135,206,235,0.68)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87CEEB] sm:px-4 sm:py-2 sm:text-[11px]"
-                      >
-                        <span>EXPLORE</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 text-[#87CEEB] transition-transform duration-300 group-hover/explore:-translate-y-0.5 group-hover/explore:translate-x-0.5" />
-                      </motion.button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </section>
 
