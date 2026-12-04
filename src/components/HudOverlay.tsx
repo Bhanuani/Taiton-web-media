@@ -40,10 +40,8 @@ export function HudOverlay({
     activeScene.index === 5;
   const isCompactGalleryCard = activeScene.index === 6;
 
-  // Smooth fade-out for Scene 07 lower-left branding after brief overview visibility (0.88..0.908 -> fades 0.908..0.925)
-  const finaleFadeT = Math.min(1, Math.max(0, (scrollProgress - 0.908) / 0.017));
-  const finaleOpacity = 1 - finaleFadeT * finaleFadeT * (3 - 2 * finaleFadeT);
-  const showFinaleBrand = isFinale && scrollProgress < 0.925 && finaleOpacity > 0.01;
+  // Show Scene 07 lower-left branding strictly at the distant 5-door overview scroll window (Image 3: ~0.905)
+  const showFinaleBrand = isFinale && scrollProgress >= 0.892 && scrollProgress <= 0.911;
 
   useEffect(() => {
     if (!isMobile) {
@@ -259,26 +257,17 @@ export function HudOverlay({
           )}
         </AnimatePresence>
 
-        {/* Scene 07 Lower-Left Branding Overlay (fades smoothly after initial scroll in Scene 07) */}
-        <AnimatePresence>
-          {showFinaleBrand && (
-            <motion.div
-              key="finale-brand-banner"
-              initial={{ opacity: 0, x: -14 }}
-              animate={{ opacity: finaleOpacity, x: 0 }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.14, ease: 'easeOut' }}
-              className="sky-card pointer-events-none absolute bottom-3 left-0 z-10 w-fit max-w-[235px] rounded-sm px-3 py-2 backdrop-blur-md sm:bottom-8 sm:max-w-[280px] sm:px-3.5 sm:py-2.5"
-            >
-              <h2 className="font-display text-sm font-semibold leading-snug tracking-[0.14em] text-[#F4F1EB] sm:text-lg">
-                TRILLIONS-ALUMINIUM DOORS
-              </h2>
-              <p className="mt-1 font-mono text-[10px] font-medium tracking-[0.22em] text-[#C6A46A] sm:text-[11px]">
-                powered by TAITON
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Scene 07 Lower-Left Branding Overlay (strictly opaque and visible only at the distant overview position) */}
+        {showFinaleBrand && (
+          <div className="pointer-events-none absolute bottom-3 left-0 z-10 w-fit max-w-[235px] rounded-sm border border-[#AEB8C2]/25 bg-[#1B2229] px-3 py-2 opacity-100 shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)] sm:bottom-8 sm:max-w-[280px] sm:px-3.5 sm:py-2.5">
+            <h2 className="font-display text-sm font-semibold leading-snug tracking-[0.14em] text-[#F4F1EB] sm:text-lg">
+              TRILLIONS-ALUMINIUM DOORS
+            </h2>
+            <p className="mt-1 font-mono text-[10px] font-medium tracking-[0.22em] text-[#C6A46A] sm:text-[11px]">
+              powered by TAITON
+            </p>
+          </div>
+        )}
       </main>
 
       {/* Bottom Telemetry Bar: Section Indicator, Scroll Progress, Sound ON/OFF */}
