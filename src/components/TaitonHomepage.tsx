@@ -34,7 +34,7 @@ const CATEGORY_TABS: Array<{ id: HomepageCategory; label: string }> = [
  * Technical architectural elevation & cutaway preview rendered inside each 16:9 card frame.
  */
 function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
-  const accent = item.accentTone === 'gold' ? '#C6A46A' : '#347EAE';
+  const accent = item.accentTone === 'gold' ? '#14367D' : '#87CEEB';
 
   switch (item.visualType) {
     case 'sliding-folding':
@@ -42,13 +42,13 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
           <defs>
             <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#14181E" />
-              <stop offset="100%" stopColor="#07080A" />
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#EAF6FF" />
             </linearGradient>
           </defs>
           <rect width="480" height="270" fill={`url(#bg-${item.id})`} />
-          <line x1="48" y1="42" x2="432" y2="42" stroke="#AEB8C2" strokeWidth="3" strokeOpacity="0.65" />
-          <line x1="48" y1="226" x2="432" y2="226" stroke="#FFFFFF" strokeWidth="1" strokeOpacity="0.16" />
+          <line x1="48" y1="42" x2="432" y2="42" stroke="#14367D" strokeWidth="3" strokeOpacity="0.85" />
+          <line x1="48" y1="226" x2="432" y2="226" stroke="#172B3A" strokeWidth="1.2" strokeOpacity="0.35" />
           {/* 4 accordion-folded glass leaves */}
           {[
             { x: 96, w: 62, skew: -14 },
@@ -62,25 +62,25 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
                 y="46"
                 width={leaf.w}
                 height="178"
-                fill="rgba(174,184,194,0.08)"
-                stroke="#AEB8C2"
+                fill="rgba(234,246,255,0.65)"
+                stroke="#14367D"
                 strokeWidth="1.5"
-                strokeOpacity="0.7"
+                strokeOpacity="0.78"
               />
               <rect
                 x={leaf.x + 8}
                 y="56"
                 width={leaf.w - 16}
                 height="158"
-                fill="rgba(52,126,174,0.12)"
-                stroke="#FFFFFF"
-                strokeWidth="0.7"
-                strokeOpacity="0.22"
+                fill="rgba(135,206,235,0.22)"
+                stroke="#87CEEB"
+                strokeWidth="0.9"
+                strokeOpacity="0.7"
               />
               <circle cx={leaf.x + leaf.w / 2} cy="42" r="4.5" fill={accent} />
             </g>
           ))}
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             TOP-HUNG BI-FOLD · 160 KG / LEAF
           </text>
         </svg>
@@ -89,17 +89,17 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'shower-enclosure':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#090B0E" />
-          <ellipse cx="240" cy="222" rx="145" ry="18" fill="none" stroke="#FFFFFF" strokeOpacity="0.14" />
+          <rect width="480" height="270" fill="#F5FAFF" />
+          <ellipse cx="240" cy="222" rx="145" ry="18" fill="none" stroke="#14367D" strokeOpacity="0.22" />
           {/* Frameless glass enclosure panels */}
-          <rect x="135" y="42" width="120" height="178" fill="rgba(203,224,235,0.08)" stroke="#AEB8C2" strokeOpacity="0.55" />
-          <rect x="255" y="42" width="90" height="178" fill="rgba(52,126,174,0.12)" stroke="#347EAE" strokeOpacity="0.7" />
+          <rect x="135" y="42" width="120" height="178" fill="rgba(135,206,235,0.18)" stroke="#172B3A" strokeOpacity="0.55" />
+          <rect x="255" y="42" width="90" height="178" fill="rgba(20,54,125,0.08)" stroke="#14367D" strokeOpacity="0.75" />
           {/* Marine 316L pivot hinges */}
-          <rect x="250" y="72" width="12" height="20" fill="#C6A46A" />
-          <rect x="250" y="172" width="12" height="20" fill="#C6A46A" />
+          <rect x="250" y="72" width="12" height="20" fill="#14367D" />
+          <rect x="250" y="172" width="12" height="20" fill="#14367D" />
           {/* Vertical pull handle */}
-          <line x1="286" y1="102" x2="286" y2="164" stroke="#F4F1EB" strokeWidth="3" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <line x1="286" y1="102" x2="286" y2="164" stroke="#172B3A" strokeWidth="3" />
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             10 MM LOW-IRON · 316L PIVOT
           </text>
         </svg>
@@ -108,14 +108,14 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'office-partition':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#080A0D" />
-          <rect x="64" y="38" width="352" height="186" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="2" />
-          <rect x="76" y="48" width="102" height="166" fill="rgba(174,184,194,0.06)" stroke="#AEB8C2" strokeOpacity="0.3" />
-          <rect x="184" y="48" width="112" height="166" fill="rgba(198,164,106,0.08)" stroke={accent} strokeOpacity="0.85" />
-          <rect x="302" y="48" width="102" height="166" fill="rgba(174,184,194,0.06)" stroke="#AEB8C2" strokeOpacity="0.3" />
-          <line x1="64" y1="92" x2="416" y2="92" stroke="#FFFFFF" strokeOpacity="0.2" strokeWidth="1.5" />
-          <line x1="204" y1="120" x2="204" y2="168" stroke="#F4F1EB" strokeWidth="2.5" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <rect width="480" height="270" fill="#FFFFFF" />
+          <rect x="64" y="38" width="352" height="186" fill="#EAF6FF" fillOpacity="0.55" stroke="#172B3A" strokeOpacity="0.45" strokeWidth="2" />
+          <rect x="76" y="48" width="102" height="166" fill="rgba(135,206,235,0.16)" stroke="#D5E8F5" strokeWidth="1.5" />
+          <rect x="184" y="48" width="112" height="166" fill="rgba(20,54,125,0.07)" stroke={accent} strokeOpacity="0.9" strokeWidth="1.5" />
+          <rect x="302" y="48" width="102" height="166" fill="rgba(135,206,235,0.16)" stroke="#D5E8F5" strokeWidth="1.5" />
+          <line x1="64" y1="92" x2="416" y2="92" stroke="#14367D" strokeOpacity="0.35" strokeWidth="1.5" />
+          <line x1="204" y1="120" x2="204" y2="168" stroke="#14367D" strokeWidth="2.5" />
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             28 MM SIGHTLINE · STC 44 ACOUSTIC
           </text>
         </svg>
@@ -124,15 +124,15 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'pt-door':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#090B0E" />
-          <rect x="150" y="30" width="180" height="196" fill="none" stroke="#AEB8C2" strokeOpacity="0.45" strokeWidth="2" />
-          <rect x="164" y="36" width="152" height="186" fill="rgba(198,164,106,0.08)" stroke="#FFFFFF" strokeOpacity="0.2" />
-          {/* Integrated 2700K LED vertical channel */}
-          <line x1="176" y1="42" x2="176" y2="216" stroke="#FFE1A8" strokeWidth="3" />
-          <line x1="176" y1="42" x2="176" y2="216" stroke="#C6A46A" strokeWidth="9" strokeOpacity="0.22" />
+          <rect width="480" height="270" fill="#F5FAFF" />
+          <rect x="150" y="30" width="180" height="196" fill="none" stroke="#14367D" strokeOpacity="0.6" strokeWidth="2" />
+          <rect x="164" y="36" width="152" height="186" fill="rgba(135,206,235,0.18)" stroke="#172B3A" strokeOpacity="0.35" />
+          {/* Integrated architectural light channel */}
+          <line x1="176" y1="42" x2="176" y2="216" stroke="#14367D" strokeWidth="3" />
+          <line x1="176" y1="42" x2="176" y2="216" stroke="#87CEEB" strokeWidth="9" strokeOpacity="0.38" />
           {/* Pivot top & bottom axis */}
-          <line x1="298" y1="22" x2="298" y2="232" stroke="#347EAE" strokeDasharray="4 4" strokeOpacity="0.7" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <line x1="298" y1="22" x2="298" y2="232" stroke="#14367D" strokeDasharray="4 4" strokeOpacity="0.7" />
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             3,200 MM SPAN · CONCEALED PIVOT
           </text>
         </svg>
@@ -142,16 +142,16 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 't45-extrusion':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#080A0D" />
+          <rect width="480" height="270" fill="#FFFFFF" />
           {/* Multi-chamber anodized extrusion cross-section */}
           <g transform="translate(150, 48)">
-            <rect x="0" y="0" width="180" height="152" fill="none" stroke={accent} strokeWidth="2" />
-            <rect x="14" y="14" width="66" height="52" fill="rgba(255,255,255,0.04)" stroke="#AEB8C2" strokeOpacity="0.5" />
-            <rect x="100" y="14" width="66" height="52" fill="rgba(255,255,255,0.04)" stroke="#AEB8C2" strokeOpacity="0.5" />
-            <rect x="14" y="84" width="152" height="52" fill="rgba(52,126,174,0.12)" stroke="#347EAE" strokeOpacity="0.6" />
-            <rect x="74" y="66" width="32" height="18" fill="#C6A46A" fillOpacity="0.65" />
+            <rect x="0" y="0" width="180" height="152" fill="#EAF6FF" fillOpacity="0.45" stroke={accent} strokeWidth="2" />
+            <rect x="14" y="14" width="66" height="52" fill="#FFFFFF" stroke="#14367D" strokeOpacity="0.45" />
+            <rect x="100" y="14" width="66" height="52" fill="#FFFFFF" stroke="#14367D" strokeOpacity="0.45" />
+            <rect x="14" y="84" width="152" height="52" fill="rgba(135,206,235,0.28)" stroke="#14367D" strokeOpacity="0.65" />
+            <rect x="74" y="66" width="32" height="18" fill="#14367D" fillOpacity="0.85" />
           </g>
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             EN AW-6060 T66 · ±0.05 MM TOLERANCE
           </text>
         </svg>
@@ -160,14 +160,14 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'door-ash':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#090B0E" />
+          <rect width="480" height="270" fill="#F5FAFF" />
           <rect x="184" y="28" width="112" height="198" fill="#8C8074" stroke="#B5A89C" strokeWidth="4" />
-          <rect x="218" y="46" width="44" height="44" fill="#CBE0EB" fillOpacity="0.4" stroke="#F3F5F7" strokeWidth="3" />
+          <rect x="218" y="46" width="44" height="44" fill="#CBE0EB" fillOpacity="0.7" stroke="#F3F5F7" strokeWidth="3" />
           {[132, 144, 156, 168, 180, 192].map((y) => (
             <line key={y} x1="216" y1={y} x2="264" y2={y} stroke="#F3F5F7" strokeWidth="3" />
           ))}
           <rect x="196" y="122" width="18" height="4" fill="#14171C" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             ASH-TAUPE TIMBER · VISION & LOUVER
           </text>
         </svg>
@@ -176,12 +176,12 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'door-white':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#090B0E" />
-          <rect x="184" y="26" width="112" height="200" fill="#E8ECEF" stroke="#F4F1EB" strokeWidth="4" />
-          <line x1="212" y1="36" x2="212" y2="122" stroke="#15191E" strokeWidth="3" />
-          <line x1="212" y1="142" x2="212" y2="216" stroke="#15191E" strokeWidth="3" />
-          <rect x="196" y="124" width="18" height="4" fill="#14171C" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <rect width="480" height="270" fill="#EAF6FF" />
+          <rect x="184" y="26" width="112" height="200" fill="#FFFFFF" stroke="#D5E8F5" strokeWidth="4" />
+          <line x1="212" y1="36" x2="212" y2="122" stroke="#14367D" strokeWidth="3" />
+          <line x1="212" y1="142" x2="212" y2="216" stroke="#14367D" strokeWidth="3" />
+          <rect x="196" y="124" width="18" height="4" fill="#172B3A" />
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             SATIN PURE WHITE · LINEAR INLAY
           </text>
         </svg>
@@ -190,14 +190,14 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'door-teak':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#090B0E" />
-          <ellipse cx="240" cy="128" rx="115" ry="96" fill="rgba(213,122,40,0.16)" />
+          <rect width="480" height="270" fill="#F5FAFF" />
+          <ellipse cx="240" cy="128" rx="115" ry="96" fill="rgba(135,206,235,0.28)" />
           <rect x="180" y="24" width="120" height="204" fill="#C97124" stroke="#A65514" strokeWidth="5" />
           <line x1="218" y1="120" x2="294" y2="120" stroke="#14171C" strokeWidth="3" />
           <line x1="218" y1="130" x2="294" y2="130" stroke="#14171C" strokeWidth="3" />
           <line x1="218" y1="140" x2="294" y2="140" stroke="#14171C" strokeWidth="3" />
           <rect x="192" y="126" width="20" height="4" fill="#14171C" />
-          <text x="52" y="250" fill="#C6A46A" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <text x="52" y="250" fill="#14367D" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             SCENE 07 PORTAL · HONEY TEAK HERO
           </text>
         </svg>
@@ -206,12 +206,12 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'door-beige':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#090B0E" />
+          <rect width="480" height="270" fill="#F5FAFF" />
           <rect x="184" y="26" width="112" height="200" fill="#CFC6BC" stroke="#DED8D0" strokeWidth="4" />
-          <line x1="188" y1="158" x2="292" y2="158" stroke="#15191E" strokeWidth="2.5" />
-          <line x1="268" y1="30" x2="268" y2="222" stroke="#15191E" strokeWidth="2.5" />
-          <rect x="196" y="124" width="18" height="4" fill="#14171C" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <line x1="188" y1="158" x2="292" y2="158" stroke="#172B3A" strokeWidth="2.5" />
+          <line x1="268" y1="30" x2="268" y2="222" stroke="#172B3A" strokeWidth="2.5" />
+          <rect x="196" y="124" width="18" height="4" fill="#172B3A" />
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             WARM BEIGE SATIN · CROSS GROOVE
           </text>
         </svg>
@@ -220,11 +220,11 @@ function HardwareElevationArt({ item }: { item: HomepageHardwareItem }) {
     case 'door-obsidian':
       return (
         <svg viewBox="0 0 480 270" className="h-full w-full" aria-hidden="true">
-          <rect width="480" height="270" fill="#080A0D" />
+          <rect width="480" height="270" fill="#FFFFFF" />
           <rect x="184" y="28" width="112" height="198" fill="#22262C" stroke="#363D46" strokeWidth="4" />
-          <rect x="225" y="48" width="30" height="156" fill="rgba(203,224,235,0.22)" stroke="#14171C" strokeWidth="3" />
-          <rect x="196" y="124" width="18" height="4" fill="#C6A46A" />
-          <text x="52" y="250" fill="#AEB6BF" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
+          <rect x="225" y="48" width="30" height="156" fill="rgba(135,206,235,0.45)" stroke="#14171C" strokeWidth="3" />
+          <rect x="196" y="124" width="18" height="4" fill="#87CEEB" />
+          <text x="52" y="250" fill="#476277" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="3">
             OBSIDIAN CHARCOAL · VISION SLOT
           </text>
         </svg>
@@ -250,28 +250,28 @@ function ArchitecturalGridCard({
 }) {
   const accentBg =
     item.accentTone === 'gold'
-      ? 'bg-[#C6A46A] text-[#030303] hover:bg-[#D8BA84]'
-      : 'bg-[#347EAE] text-[#FFFFFF] hover:bg-[#4390C4]';
+      ? 'bg-[#14367D] text-[#FFFFFF] border-b-2 border-[#87CEEB] hover:bg-[#0F2A63]'
+      : 'bg-[#14367D] text-[#FFFFFF] border-b-2 border-[#87CEEB] hover:bg-[#87CEEB] hover:text-[#14367D]';
 
   return (
-    <article className="group flex flex-col border-b border-r border-white/[0.09] bg-[#030303] p-5 sm:p-7">
+    <article className="group flex flex-col border-b border-r border-[#D5E8F5] bg-[#EAF6FF] p-5 transition-colors duration-300 hover:bg-[#E1F1FD] sm:p-7">
       {/* 1. Standalone Bordered Title Box */}
-      <div className="mb-3 flex items-center justify-between border border-white/[0.09] bg-[#060709] px-4 py-2.5">
+      <div className="mb-3 flex items-center justify-between border border-[#D5E8F5] bg-[#FFFFFF] px-4 py-2.5">
         <div>
-          <span className="block font-mono text-[10px] tracking-[0.26em] text-[#C6A46A]">
+          <span className="block font-mono text-[10px] font-medium tracking-[0.26em] text-[#14367D]">
             {item.code}
           </span>
-          <h3 className="mt-0.5 font-display text-lg font-medium tracking-[0.04em] text-[#F4F1EB] sm:text-xl">
+          <h3 className="mt-0.5 font-display text-lg font-medium tracking-[0.04em] text-[#172B3A] sm:text-xl">
             {item.name}
           </h3>
         </div>
-        <span className="hidden font-mono text-[9px] tracking-[0.2em] text-[#AEB6BF] sm:inline">
+        <span className="hidden font-mono text-[9px] tracking-[0.2em] text-[#476277] sm:inline">
           {item.categoryLabel.split(' ')[0].toUpperCase()}
         </span>
       </div>
 
       {/* 2. Standalone Bordered 16:9 Primary Visual Frame */}
-      <div className="border border-white/[0.09] bg-[#050608] p-2">
+      <div className="border border-[#D5E8F5] bg-[#FFFFFF] p-2">
         <button
           type="button"
           onClick={() => onInspect(item)}
@@ -281,7 +281,7 @@ function ArchitecturalGridCard({
           <div className="h-full w-full transition-transform duration-1000 ease-out group-hover:scale-105">
             <HardwareElevationArt item={item} />
           </div>
-          <span className="pointer-events-none absolute right-2.5 top-2.5 border border-white/15 bg-[#030303]/85 px-2 py-0.5 font-mono text-[9px] tracking-[0.2em] text-[#F4F1EB] backdrop-blur-sm">
+          <span className="pointer-events-none absolute right-2.5 top-2.5 border border-[#D5E8F5] bg-[#FFFFFF]/90 px-2 py-0.5 font-mono text-[9px] font-medium tracking-[0.2em] text-[#14367D] backdrop-blur-sm">
             CAD // PBR
           </span>
         </button>
@@ -289,15 +289,15 @@ function ArchitecturalGridCard({
 
       {/* 3 & 4. Overlapping 70% Secondary Spec Frame + Floating '+' Action Tile */}
       <div className="mt-3 flex flex-col gap-3 md:mt-0 md:flex-row md:items-end md:justify-between">
-        <div className="relative z-10 border border-white/[0.11] bg-[#0A0C0F] p-3.5 shadow-[0_16px_32px_-12px_rgba(0,0,0,0.85)] md:-mt-11 md:ml-2 md:w-[74%]">
-          <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
-            <span className="truncate font-mono text-[10px] font-medium tracking-[0.16em] text-[#F4F1EB]">
+        <div className="relative z-10 border border-[#D5E8F5] bg-[#FFFFFF] p-3.5 shadow-[0_14px_30px_-12px_rgba(20,54,125,0.16)] md:-mt-11 md:ml-2 md:w-[74%]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#D5E8F5] pb-2">
+            <span className="truncate font-mono text-[10px] font-medium tracking-[0.16em] text-[#172B3A]">
               {item.alloy}
             </span>
             <button
               type="button"
               onClick={() => onInspect3D(item.sceneJumpProgress)}
-              className="inline-flex shrink-0 items-center gap-1 font-mono text-[9px] tracking-[0.18em] text-[#C6A46A] transition-colors hover:text-[#F4F1EB]"
+              className="inline-flex shrink-0 items-center gap-1 font-mono text-[9px] font-semibold tracking-[0.18em] text-[#14367D] transition-colors hover:text-[#87CEEB]"
             >
               <span>3D</span>
               <ArrowUpRight className="h-3 w-3" />
@@ -305,12 +305,12 @@ function ArchitecturalGridCard({
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
             <div>
-              <span className="block font-mono text-[8px] tracking-[0.22em] text-[#AEB6BF]">FINISH</span>
-              <span className="line-clamp-1 font-light text-[#E2E2E2]">{item.finish}</span>
+              <span className="block font-mono text-[8px] tracking-[0.22em] text-[#476277]">FINISH</span>
+              <span className="line-clamp-1 font-normal text-[#172B3A]">{item.finish}</span>
             </div>
             <div>
-              <span className="block font-mono text-[8px] tracking-[0.22em] text-[#AEB6BF]">RATING</span>
-              <span className="line-clamp-1 font-medium text-[#C6A46A]">{item.rating}</span>
+              <span className="block font-mono text-[8px] tracking-[0.22em] text-[#476277]">RATING</span>
+              <span className="line-clamp-1 font-semibold text-[#14367D]">{item.rating}</span>
             </div>
           </div>
         </div>
@@ -391,15 +391,15 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#030303] text-[#F4F1EB] selection:bg-[#C6A46A]/30 selection:text-[#FFFFFF]">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#172B3A] selection:bg-[#87CEEB]/40 selection:text-[#14367D]">
       {/* =====================================================================
-          3-ZONE UTILITY HEADER (Transparent over Hero, Solid Backdrop on Scroll)
+          3-ZONE UTILITY HEADER (Transparent over Hero, Solid White on Scroll)
          ===================================================================== */}
       <header
         className={`fixed inset-x-0 top-0 z-30 transition-all duration-300 ${
           headerScrolled
-            ? 'border-b border-white/[0.09] bg-[#030303]/92 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md'
-            : 'border-b border-white/[0.08] bg-gradient-to-b from-[#030303]/68 via-[#030303]/34 to-transparent backdrop-blur-[2px]'
+            ? 'border-b border-[#D5E8F5] bg-[#FFFFFF]/95 shadow-[0_12px_32px_-12px_rgba(20,54,125,0.14)] backdrop-blur-md'
+            : 'border-b border-white/25 bg-gradient-to-b from-[#172B3A]/55 via-[#172B3A]/25 to-transparent backdrop-blur-[2px]'
         }`}
       >
         <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-3 px-4 py-2.5 sm:px-7">
@@ -409,8 +409,10 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Open navigation menu"
-              className={`flex h-11 w-11 items-center justify-center border border-white/[0.14] text-[#F4F1EB] transition-colors hover:border-[#C6A46A] hover:text-[#C6A46A] ${
-                headerScrolled ? 'bg-[#08090B]' : 'bg-[#08090B]/55 backdrop-blur-sm'
+              className={`flex h-11 w-11 items-center justify-center border transition-colors ${
+                headerScrolled
+                  ? 'border-[#D5E8F5] bg-[#EAF6FF] text-[#14367D] hover:border-[#87CEEB] hover:bg-[#FFFFFF]'
+                  : 'border-white/30 bg-[#172B3A]/40 text-[#FFFFFF] backdrop-blur-sm hover:border-[#87CEEB] hover:text-[#87CEEB]'
               }`}
             >
               <Menu className="h-5 w-5" />
@@ -424,16 +426,28 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               <svg width="28" height="28" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <polygon
                   points="15,4 33,4 44,15 44,33 33,44 15,44 4,33 4,15"
-                  stroke="#C6A46A"
-                  strokeWidth="1.9"
+                  stroke={headerScrolled ? '#14367D' : '#87CEEB'}
+                  strokeWidth="2.0"
                 />
-                <path d="M14 17H34M24 17V34" stroke="#F4F1EB" strokeWidth="2.1" />
+                <path
+                  d="M14 17H34M24 17V34"
+                  stroke={headerScrolled ? '#172B3A' : '#FFFFFF'}
+                  strokeWidth="2.1"
+                />
               </svg>
               <div>
-                <span className="block font-display text-sm font-semibold tracking-[0.34em] text-[#FFFFFF]">
+                <span
+                  className={`block font-display text-sm font-semibold tracking-[0.34em] transition-colors ${
+                    headerScrolled ? 'text-[#14367D]' : 'text-[#FFFFFF]'
+                  }`}
+                >
                   TAITON
                 </span>
-                <span className="hidden font-mono text-[9px] tracking-[0.24em] text-[#D2D6DC] sm:block">
+                <span
+                  className={`hidden font-mono text-[9px] tracking-[0.24em] transition-colors sm:block ${
+                    headerScrolled ? 'text-[#476277]' : 'text-[#EAF6FF]'
+                  }`}
+                >
                   ARCHITECTURAL HARDWARE
                 </span>
               </div>
@@ -443,16 +457,22 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           {/* Center Zone: Specification Bulletin Strip (desktop inline) */}
           <div className="hidden flex-1 justify-center px-4 lg:flex">
             <div
-              className={`flex items-center gap-3 border border-white/[0.12] px-5 py-2 font-mono text-[10px] tracking-[0.22em] text-[#E2E2E2] transition-colors ${
-                headerScrolled ? 'bg-[#090B0E]' : 'bg-[#090B0E]/60 backdrop-blur-md'
+              className={`flex items-center gap-3 border px-5 py-2 font-mono text-[10px] tracking-[0.22em] transition-colors ${
+                headerScrolled
+                  ? 'border-[#D5E8F5] bg-[#EAF6FF] text-[#172B3A]'
+                  : 'border-white/25 bg-[#172B3A]/45 text-[#FFFFFF] backdrop-blur-md'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#C6A46A]" />
+              <Sparkles className={`h-3.5 w-3.5 ${headerScrolled ? 'text-[#14367D]' : 'text-[#87CEEB]'}`} />
               <span>SERIES T-45 / T-80</span>
-              <span className="text-white/25">·</span>
-              <span className="text-[#CBD2DA]">±0.05 MM CNC TOLERANCE</span>
-              <span className="text-white/25">·</span>
-              <span className="text-[#C6A46A]">316L MARINE STEEL</span>
+              <span className={headerScrolled ? 'text-[#D5E8F5]' : 'text-white/30'}>·</span>
+              <span className={headerScrolled ? 'text-[#476277]' : 'text-[#EAF6FF]'}>
+                ±0.05 MM CNC TOLERANCE
+              </span>
+              <span className={headerScrolled ? 'text-[#D5E8F5]' : 'text-white/30'}>·</span>
+              <span className={headerScrolled ? 'font-semibold text-[#14367D]' : 'text-[#87CEEB]'}>
+                316L MARINE STEEL
+              </span>
             </div>
           </div>
 
@@ -477,53 +497,57 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
 
         {/* Mobile / Tablet Responsive Bulletin Strip */}
         <div
-          className={`flex items-center justify-center gap-2 border-t border-white/[0.09] px-4 py-1.5 font-mono text-[9px] tracking-[0.2em] text-[#CBD2DA] lg:hidden ${
-            headerScrolled ? 'bg-[#08090C]' : 'bg-[#08090C]/55 backdrop-blur-md'
+          className={`flex items-center justify-center gap-2 border-t px-4 py-1.5 font-mono text-[9px] tracking-[0.2em] lg:hidden ${
+            headerScrolled
+              ? 'border-[#D5E8F5] bg-[#EAF6FF] text-[#476277]'
+              : 'border-white/20 bg-[#172B3A]/45 text-[#EAF6FF] backdrop-blur-md'
           }`}
         >
-          <span className="text-[#C6A46A]">SERIES T-45 / T-80</span>
-          <span className="text-white/25">·</span>
+          <span className={headerScrolled ? 'font-semibold text-[#14367D]' : 'text-[#87CEEB]'}>
+            SERIES T-45 / T-80
+          </span>
+          <span className={headerScrolled ? 'text-[#D5E8F5]' : 'text-white/30'}>·</span>
           <span>±0.05 MM CNC TOLERANCE</span>
         </div>
       </header>
 
       {/* =====================================================================
-          OFF-CANVAS FULL-SCREEN NAVIGATION DRAWER (High-contrast dark mode)
+          OFF-CANVAS FULL-SCREEN NAVIGATION DRAWER (Light Architectural Palette)
          ===================================================================== */}
       {menuOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="TAITON Navigation Drawer"
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#030303]/98 p-6 backdrop-blur-xl sm:p-10"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/98 p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
         >
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-white/[0.12] pb-5">
-            <span className="font-mono text-xs tracking-[0.3em] text-[#C6A46A]">
+          <div className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-[#D5E8F5] pb-5">
+            <span className="font-mono text-xs font-medium tracking-[0.3em] text-[#14367D]">
               TAITON // NAVIGATION INDEX
             </span>
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
               aria-label="Close navigation menu"
-              className="flex h-10 w-10 items-center justify-center border border-white/[0.15] text-[#F4F1EB] transition-colors hover:border-[#C6A46A] hover:text-[#C6A46A]"
+              className="flex h-10 w-10 items-center justify-center border border-[#D5E8F5] bg-[#EAF6FF] text-[#14367D] transition-colors hover:border-[#87CEEB] hover:bg-[#14367D] hover:text-[#FFFFFF]"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
           <div className="mx-auto my-auto w-full max-w-4xl space-y-6">
-            <div className="flex items-center gap-3 border border-white/[0.14] bg-[#0A0C0F] px-4 py-3">
-              <Search className="h-4 w-4 text-[#C6A46A]" />
+            <div className="flex items-center gap-3 border border-[#D5E8F5] bg-[#EAF6FF] px-4 py-3">
+              <Search className="h-4 w-4 text-[#14367D]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search architectural systems, alloys, or door finishes..."
-                className="w-full bg-transparent text-sm text-[#F4F1EB] placeholder-[#A8ABB4] focus:outline-none"
+                className="w-full bg-transparent text-sm text-[#172B3A] placeholder-[#476277] focus:outline-none"
               />
             </div>
 
-            <nav aria-label="Homepage sections" className="divide-y divide-white/[0.1] border-y border-white/[0.1]">
+            <nav aria-label="Homepage sections" className="divide-y divide-[#D5E8F5] border-y border-[#D5E8F5]">
               {[
                 { label: 'Core Hardware Systems', action: () => scrollToSection('core-systems') },
                 { label: 'Signature Door Collection', action: () => scrollToSection('door-collection') },
@@ -537,18 +561,18 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                   key={navItem.label}
                   type="button"
                   onClick={navItem.action}
-                  className="flex w-full items-center justify-between py-3.5 text-left font-display text-lg font-light tracking-[0.06em] text-[#F4F1EB] transition-colors hover:text-[#C6A46A] sm:text-2xl"
+                  className="flex w-full items-center justify-between py-3.5 text-left font-display text-lg font-normal tracking-[0.06em] text-[#172B3A] transition-colors hover:text-[#14367D] sm:text-2xl"
                 >
                   <span>{navItem.label}</span>
-                  <ArrowUpRight className="h-4 w-4 text-[#A8ABB4]" />
+                  <ArrowUpRight className="h-4 w-4 text-[#14367D]" />
                 </button>
               ))}
             </nav>
           </div>
 
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between font-mono text-[10px] tracking-[0.24em] text-[#A8ABB4]">
+          <div className="mx-auto flex w-full max-w-4xl items-center justify-between font-mono text-[10px] tracking-[0.24em] text-[#476277]">
             <span>ZÜRICH · MILAN · SINGAPORE</span>
-            <span>SPEC@TAITON-HARDWARE.COM</span>
+            <span className="text-[#14367D]">SPEC@TAITON-HARDWARE.COM</span>
           </div>
         </div>
       )}
@@ -558,7 +582,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
          ===================================================================== */}
       <section
         aria-label="TAITON Architectural Showcase Hero"
-        className="relative h-[78vh] max-h-[960px] min-h-[540px] w-full overflow-hidden border-b border-white/[0.09] bg-[#030303] sm:h-[84vh] lg:h-[88vh] lg:min-h-[660px]"
+        className="relative h-[78vh] max-h-[960px] min-h-[540px] w-full overflow-hidden border-b border-[#D5E8F5] bg-[#EAF6FF] sm:h-[84vh] lg:h-[88vh] lg:min-h-[660px]"
       >
         <motion.div
           aria-hidden="true"
@@ -580,7 +604,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           className="pointer-events-none absolute inset-x-0 top-0 h-36"
           style={{
             background:
-              'linear-gradient(to bottom, rgba(3,3,3,0.58) 0%, rgba(3,3,3,0.22) 55%, rgba(3,3,3,0) 100%)',
+              'linear-gradient(to bottom, rgba(23,43,58,0.48) 0%, rgba(23,43,58,0.18) 55%, rgba(23,43,58,0) 100%)',
           }}
         />
 
@@ -590,17 +614,17 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 68% 58% at 18% 88%, rgba(3,3,3,0.62) 0%, rgba(3,3,3,0.24) 55%, rgba(3,3,3,0) 100%)',
+              'radial-gradient(ellipse 68% 58% at 18% 88%, rgba(20,54,125,0.62) 0%, rgba(23,43,58,0.28) 55%, rgba(23,43,58,0) 100%)',
           }}
         />
 
-        {/* Smooth bottom transition into the dark architectural gallery */}
+        {/* Subtle bottom edge contrast gradient */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(to top, #030303 0%, rgba(3,3,3,0.68) 12%, rgba(3,3,3,0.2) 32%, rgba(3,3,3,0) 54%)',
+              'linear-gradient(to top, rgba(23,43,58,0.52) 0%, rgba(23,43,58,0.16) 24%, rgba(23,43,58,0) 48%)',
           }}
         />
 
@@ -612,13 +636,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-2xl"
           >
-            <div className="mb-2.5 font-mono text-[10px] tracking-[0.32em] text-[#C6A46A] sm:text-[11px]">
+            <div className="mb-2.5 font-mono text-[10px] font-medium tracking-[0.32em] text-[#87CEEB] sm:text-[11px]">
               TAITON // ARCHITECTURAL HARDWARE
             </div>
-            <h1 className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)] sm:text-4xl lg:text-5xl">
+            <h1 className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(20,54,125,0.6)] sm:text-4xl lg:text-5xl">
               ENGINEERED FOR MODERN ARCHITECTURE
             </h1>
-            <p className="mt-3 max-w-xl text-sm font-light leading-relaxed text-[#F4F1EB]/90 drop-shadow-[0_1px_12px_rgba(0,0,0,0.75)] sm:mt-4 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm font-light leading-relaxed text-[#EAF6FF] drop-shadow-[0_1px_12px_rgba(23,43,58,0.75)] sm:mt-4 sm:text-base">
               Precision architectural hardware. Designed for exceptional spaces.
             </p>
 
@@ -633,10 +657,10 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               <button
                 type="button"
                 onClick={() => onReturnToShowroom(0)}
-                className="inline-flex items-center gap-2 rounded-b-[12px] border border-white/30 bg-[#030303]/60 px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F4F1EB] backdrop-blur-md transition-all duration-200 hover:border-[#347EAE] hover:bg-[#347EAE]/25 hover:text-[#FFFFFF] sm:px-6 sm:py-3 sm:text-[11px]"
+                className="inline-flex items-center gap-2 rounded-b-[12px] border border-[#D5E8F5] bg-[#FFFFFF]/90 px-5 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#14367D] backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF] sm:px-6 sm:py-3 sm:text-[11px]"
               >
                 <span>ENTER 3D SHOWROOM</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#6CB3E2]" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#14367D]" />
               </button>
             </div>
           </motion.div>
@@ -646,17 +670,17 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       {/* =====================================================================
           GALLERY INTRO & FILTER BAR (Direct entry into hardware grid)
          ===================================================================== */}
-      <main className="mx-auto max-w-[1800px] border-x border-white/[0.09]">
-        <section id="gallery-intro" className="scroll-mt-24 border-b border-white/[0.09] px-5 py-8 sm:px-8 sm:py-11">
+      <main className="mx-auto max-w-[1800px] border-x border-[#D5E8F5] bg-[#FFFFFF]">
+        <section id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5] bg-[#FFFFFF] px-5 py-8 sm:px-8 sm:py-11">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
-              <div className="font-mono text-[10px] tracking-[0.3em] text-[#C6A46A]">
+              <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
                 ARCHITECTURAL HARDWARE GALLERY // EDITION 2026
               </div>
-              <h2 className="mt-2 font-display text-3xl font-light tracking-[0.06em] text-[#FFFFFF] sm:text-5xl">
+              <h2 className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl">
                 Precision Systems for Contemporary Architecture
               </h2>
-              <p className="mt-3 text-sm font-light leading-relaxed text-[#A8ABB4] sm:text-base">
+              <p className="mt-3 text-sm font-normal leading-relaxed text-[#476277] sm:text-base">
                 Anodized aluminium extrusions, frameless marine-steel pivot enclosures, acoustic partitions,
                 and architectural door assemblies engineered to ±0.05 mm tolerance.
               </p>
@@ -673,8 +697,8 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                       onClick={() => setActiveCategory(tab.id)}
                       className={`border px-3 py-1.5 font-mono text-[10px] tracking-[0.2em] transition-colors ${
                         active
-                          ? 'border-[#C6A46A] bg-[#C6A46A] text-[#030303] font-semibold'
-                          : 'border-white/[0.11] bg-[#08090B] text-[#AEB6BF] hover:border-white/30 hover:text-[#FFFFFF]'
+                          ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] font-semibold'
+                          : 'border-[#D5E8F5] bg-[#EAF6FF] text-[#172B3A] hover:border-[#87CEEB] hover:bg-[#FFFFFF] hover:text-[#14367D]'
                       }`}
                     >
                       {tab.label}
@@ -683,14 +707,14 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 })}
               </div>
 
-              <div className="flex w-full items-center gap-2 border border-white/[0.11] bg-[#08090B] px-3 py-1.5 sm:w-72">
-                <Search className="h-3.5 w-3.5 text-[#A8ABB4]" />
+              <div className="flex w-full items-center gap-2 border border-[#D5E8F5] bg-[#EAF6FF]/75 px-3 py-1.5 focus-within:border-[#14367D] sm:w-72">
+                <Search className="h-3.5 w-3.5 text-[#14367D]" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter by code, alloy, or finish..."
-                  className="w-full bg-transparent font-mono text-[11px] text-[#F4F1EB] placeholder-[#A8ABB4]/70 focus:outline-none"
+                  className="w-full bg-transparent font-mono text-[11px] text-[#172B3A] placeholder-[#476277]/80 focus:outline-none"
                 />
               </div>
             </div>
@@ -700,13 +724,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION I — CORE ARCHITECTURAL SYSTEMS (3-Column Hairline Grid)
            =================================================================== */}
-        <section id="core-systems" className="scroll-mt-24">
-          <div className="flex items-center justify-between border-b border-white/[0.09] bg-[#060709] px-5 py-3.5 sm:px-8">
-            <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.24em] text-[#F4F1EB]">
-              <Layers className="h-3.5 w-3.5 text-[#C6A46A]" />
+        <section id="core-systems" className="scroll-mt-24 bg-[#FFFFFF]">
+          <div className="flex items-center justify-between border-b border-[#D5E8F5] bg-[#EAF6FF] px-5 py-3.5 sm:px-8">
+            <div className="flex items-center gap-2.5 font-mono text-[11px] font-semibold tracking-[0.24em] text-[#14367D]">
+              <Layers className="h-3.5 w-3.5 text-[#14367D]" />
               <span>01 // CORE ARCHITECTURAL HARDWARE SYSTEMS</span>
             </div>
-            <span className="font-mono text-[10px] tracking-[0.2em] text-[#A8ABB4]">
+            <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-[#476277]">
               {filteredSystems.length} SYSTEMS
             </span>
           </div>
@@ -723,7 +747,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               ))}
             </div>
           ) : (
-            <div className="border-b border-white/[0.09] px-6 py-12 text-center font-mono text-xs tracking-[0.2em] text-[#A8ABB4]">
+            <div className="border-b border-[#D5E8F5] bg-[#FFFFFF] px-6 py-12 text-center font-mono text-xs tracking-[0.2em] text-[#476277]">
               NO CORE SYSTEMS MATCH "{searchQuery}"
             </div>
           )}
@@ -732,13 +756,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION II — SIGNATURE DOOR COLLECTION (From Scene 07 Gallery)
            =================================================================== */}
-        <section id="door-collection" className="scroll-mt-24">
-          <div className="flex items-center justify-between border-b border-white/[0.09] bg-[#060709] px-5 py-3.5 sm:px-8">
-            <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.24em] text-[#F4F1EB]">
-              <Compass className="h-3.5 w-3.5 text-[#347EAE]" />
+        <section id="door-collection" className="scroll-mt-24 bg-[#FFFFFF]">
+          <div className="flex items-center justify-between border-b border-[#D5E8F5] bg-[#EAF6FF] px-5 py-3.5 sm:px-8">
+            <div className="flex items-center gap-2.5 font-mono text-[11px] font-semibold tracking-[0.24em] text-[#14367D]">
+              <Compass className="h-3.5 w-3.5 text-[#14367D]" />
               <span>02 // SIGNATURE ARCHITECTURAL DOOR COLLECTION</span>
             </div>
-            <span className="font-mono text-[10px] tracking-[0.2em] text-[#A8ABB4]">
+            <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-[#476277]">
               {filteredDoors.length} EDITIONS
             </span>
           </div>
@@ -755,7 +779,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               ))}
             </div>
           ) : (
-            <div className="border-b border-white/[0.09] px-6 py-12 text-center font-mono text-xs tracking-[0.2em] text-[#A8ABB4]">
+            <div className="border-b border-[#D5E8F5] bg-[#FFFFFF] px-6 py-12 text-center font-mono text-xs tracking-[0.2em] text-[#476277]">
               NO DOOR MODELS MATCH "{searchQuery}"
             </div>
           )}
@@ -764,21 +788,21 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* ===================================================================
             SECTION III — ENGINEERING BENCHMARKS & SPECIFICATION DESK
            =================================================================== */}
-        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-white/[0.09] lg:grid-cols-12">
-          <div className="border-b border-white/[0.09] p-6 sm:p-10 lg:col-span-7 lg:border-b-0 lg:border-r">
-            <span className="font-mono text-[10px] tracking-[0.28em] text-[#C6A46A]">
+        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5] bg-[#FFFFFF] lg:grid-cols-12">
+          <div className="border-b border-[#D5E8F5] p-6 sm:p-10 lg:col-span-7 lg:border-b-0 lg:border-r">
+            <span className="font-mono text-[10px] font-medium tracking-[0.28em] text-[#14367D]">
               03 // ARCHITECTURAL ENGINEERING STANDARDS
             </span>
-            <h2 className="mt-2 font-display text-2xl font-light tracking-[0.05em] text-[#FFFFFF] sm:text-3xl">
+            <h2 className="mt-2 font-display text-2xl font-normal tracking-[0.05em] text-[#14367D] sm:text-3xl">
               Engineered for Spatial Continuity & Generational Endurance
             </h2>
-            <p className="mt-3 max-w-2xl text-sm font-light leading-relaxed text-[#A8ABB4]">
+            <p className="mt-3 max-w-2xl text-sm font-normal leading-relaxed text-[#476277]">
               Every TAITON profile, concealed hinge barrel, and marine-grade stainless pivot carriage
               undergoes lifecycle fatigue testing and CNC dimensional inspection before leaving our
               finishing line.
             </p>
 
-            <div className="mt-7 grid grid-cols-2 border border-white/[0.09] sm:grid-cols-4">
+            <div className="mt-7 grid grid-cols-2 border border-[#D5E8F5] bg-[#EAF6FF] sm:grid-cols-4">
               {[
                 { val: '±0.05', unit: 'MM CNC TOLERANCE' },
                 { val: '316L', unit: 'MARINE STAINLESS' },
@@ -787,10 +811,10 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               ].map((stat, idx) => (
                 <div
                   key={stat.unit}
-                  className={`p-4 ${idx < 3 ? 'border-b border-white/[0.09] sm:border-b-0 sm:border-r' : ''}`}
+                  className={`p-4 ${idx < 3 ? 'border-b border-[#D5E8F5] sm:border-b-0 sm:border-r' : ''}`}
                 >
-                  <div className="font-display text-2xl font-medium text-[#C6A46A]">{stat.val}</div>
-                  <div className="mt-1 font-mono text-[9px] tracking-[0.2em] text-[#AEB6BF]">
+                  <div className="font-display text-2xl font-semibold text-[#14367D]">{stat.val}</div>
+                  <div className="mt-1 font-mono text-[9px] tracking-[0.2em] text-[#476277]">
                     {stat.unit}
                   </div>
                 </div>
@@ -798,20 +822,20 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           </div>
 
-          <div className="p-6 sm:p-10 lg:col-span-5">
-            <div className="font-mono text-[10px] tracking-[0.26em] text-[#347EAE]">
+          <div className="bg-[#EAF6FF]/75 p-6 sm:p-10 lg:col-span-5">
+            <div className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#14367D]">
               DIRECT SPECIFICATION REQUEST
             </div>
-            <h3 className="mt-1.5 font-display text-xl font-medium text-[#F4F1EB]">
+            <h3 className="mt-1.5 font-display text-xl font-medium text-[#172B3A]">
               Request CAD / BIM Files & Finish Samples
             </h3>
 
             {inquirySubmitted ? (
-              <div className="mt-5 flex items-start gap-3 border border-[#C6A46A]/50 bg-[#0A0C0F] p-5 text-xs text-[#F4F1EB]">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#C6A46A]" />
+              <div className="mt-5 flex items-start gap-3 border border-[#D5E8F5] bg-[#FFFFFF] p-5 text-xs text-[#172B3A]">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#14367D]" />
                 <div>
-                  <div className="font-medium">Specification Inquiry Logged</div>
-                  <p className="mt-1 text-[#AEB6BF]">
+                  <div className="font-semibold text-[#14367D]">Specification Inquiry Logged</div>
+                  <p className="mt-1 text-[#476277]">
                     Our architectural specification desk will share DWG/STEP files and anodized finish samples shortly.
                   </p>
                 </div>
@@ -828,19 +852,19 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                   type="text"
                   required
                   placeholder="Architecture Studio / Firm Name"
-                  className="w-full border border-white/[0.12] bg-[#090B0E] px-3.5 py-2.5 text-xs text-[#F4F1EB] placeholder-[#A8ABB4]/70 focus:border-[#C6A46A] focus:outline-none"
+                  className="w-full border border-[#D5E8F5] bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#172B3A] placeholder-[#476277]/75 focus:border-[#14367D] focus:outline-none"
                 />
                 <input
                   type="email"
                   required
                   placeholder="Specification Email"
-                  className="w-full border border-white/[0.12] bg-[#090B0E] px-3.5 py-2.5 text-xs text-[#F4F1EB] placeholder-[#A8ABB4]/70 focus:border-[#C6A46A] focus:outline-none"
+                  className="w-full border border-[#D5E8F5] bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#172B3A] placeholder-[#476277]/75 focus:border-[#14367D] focus:outline-none"
                 />
                 <textarea
                   rows={2}
                   required
                   placeholder="Systems of interest (e.g. SYS-01 Sliding Folding, DR-03 Honey Teak, T-45 Profiles)"
-                  className="w-full border border-white/[0.12] bg-[#090B0E] px-3.5 py-2.5 text-xs text-[#F4F1EB] placeholder-[#A8ABB4]/70 focus:border-[#C6A46A] focus:outline-none"
+                  className="w-full border border-[#D5E8F5] bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#172B3A] placeholder-[#476277]/75 focus:border-[#14367D] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -855,22 +879,22 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       </main>
 
       {/* =====================================================================
-          3-COLUMN SCRIMMED FOOTER (Adapted from AIShotStudio's footer pattern)
+          3-COLUMN ARCHITECTURAL FOOTER
          ===================================================================== */}
-      <footer className="relative overflow-hidden border-t border-white/[0.09] bg-[#030303]">
-        {/* Atmospheric architectural gradient + grid backdrop under 88% dark scrim */}
+      <footer className="relative overflow-hidden border-t border-[#D5E8F5] bg-[#EAF6FF]">
+        {/* Decorative sky-blue atmospheric gradient + architectural grid */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-40"
+          className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 20% 20%, rgba(198,164,106,0.16), transparent 45%), radial-gradient(circle at 80% 70%, rgba(52,126,174,0.18), transparent 48%), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)',
+              'radial-gradient(circle at 18% 22%, rgba(135,206,235,0.34), transparent 45%), radial-gradient(circle at 82% 72%, rgba(20,54,125,0.08), transparent 48%), linear-gradient(rgba(213,232,245,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(213,232,245,0.5) 1px, transparent 1px)',
             backgroundSize: '100% 100%, 100% 100%, 64px 64px, 64px 64px',
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030303]/85 via-[#030303]/88 to-[#030303]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#EAF6FF]/75 via-[#EAF6FF]/85 to-[#FFFFFF]"
         />
 
         <div className="relative z-10 mx-auto grid max-w-[1800px] grid-cols-1 gap-6 px-5 py-14 sm:px-8 lg:grid-cols-3 lg:py-20">
@@ -880,24 +904,24 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               <svg width="32" height="32" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <polygon
                   points="15,4 33,4 44,15 44,33 33,44 15,44 4,33 4,15"
-                  stroke="#C6A46A"
-                  strokeWidth="1.9"
+                  stroke="#14367D"
+                  strokeWidth="2.0"
                 />
-                <path d="M14 17H34M24 17V34" stroke="#F4F1EB" strokeWidth="2.1" />
+                <path d="M14 17H34M24 17V34" stroke="#172B3A" strokeWidth="2.1" />
               </svg>
               <div>
-                <span className="block font-display text-lg font-semibold tracking-[0.28em] text-[#FFFFFF]">
+                <span className="block font-display text-lg font-semibold tracking-[0.28em] text-[#14367D]">
                   TAITON
                 </span>
-                <span className="font-mono text-[10px] tracking-[0.22em] text-[#A8ABB4]">
+                <span className="font-mono text-[10px] tracking-[0.22em] text-[#476277]">
                   ARCHITECTURAL HARDWARE
                 </span>
               </div>
             </div>
 
-            <div className="space-y-1 font-sans text-sm font-light text-[#A8ABB4]">
+            <div className="space-y-1 font-sans text-sm font-normal text-[#476277]">
               <div>Zürich · Milan · Singapore</div>
-              <div className="text-[#F4F1EB]">spec@taiton-hardware.com</div>
+              <div className="font-medium text-[#172B3A]">spec@taiton-hardware.com</div>
             </div>
 
             <div className="flex items-center gap-2 pt-1">
@@ -906,7 +930,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                   key={badge}
                   type="button"
                   onClick={() => scrollToSection('spec-desk')}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 font-mono text-[9px] font-medium tracking-[0.08em] text-[#A8ABB4] transition-colors hover:bg-white/35 hover:text-[#FFFFFF]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#FFFFFF] font-mono text-[9px] font-semibold tracking-[0.08em] text-[#14367D] transition-colors hover:border-[#14367D] hover:bg-[#14367D] hover:text-[#FFFFFF]"
                 >
                   {badge}
                 </button>
@@ -914,46 +938,46 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           </div>
 
-          {/* Column 2: Translucent Highlight Card 1 */}
+          {/* Column 2: Highlight Card 1 */}
           <button
             type="button"
             onClick={() => scrollToSection('spec-desk')}
-            className="group rounded-[9px] border border-white/[0.1] bg-[#030303]/60 p-7 text-left transition-all duration-300 hover:border-[#C6A46A]/60 hover:bg-[#C6A46A]/20"
+            className="group rounded-[9px] border border-[#D5E8F5] bg-[#FFFFFF]/90 p-7 text-left shadow-[0_12px_28px_-14px_rgba(20,54,125,0.12)] transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#FFFFFF]"
           >
-            <h4 className="font-display text-2xl font-light tracking-[0.04em] text-[#FFFFFF]">
+            <h4 className="font-display text-2xl font-normal tracking-[0.04em] text-[#14367D]">
               Architects & Specifiers
             </h4>
-            <p className="mt-3 text-sm font-extralight leading-relaxed text-[#E2E2E2]">
+            <p className="mt-3 text-sm font-normal leading-relaxed text-[#476277]">
               Access multi-chamber profile tolerances, PVD brushed finish kits, acoustic isolation
               ratings, and direct engineering consultation for residential and commercial towers.
             </p>
-            <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] text-[#C6A46A]">
+            <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.22em] text-[#14367D]">
               OPEN SPECIFICATION DESK
               <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
           </button>
 
-          {/* Column 3: Translucent Highlight Card 2 */}
+          {/* Column 3: Highlight Card 2 */}
           <button
             type="button"
             onClick={() => onReturnToShowroom(0)}
-            className="group rounded-[9px] border border-white/[0.1] bg-[#030303]/60 p-7 text-left transition-all duration-300 hover:border-[#347EAE]/70 hover:bg-[#347EAE]/25"
+            className="group rounded-[9px] border border-[#D5E8F5] bg-[#FFFFFF]/90 p-7 text-left shadow-[0_12px_28px_-14px_rgba(20,54,125,0.12)] transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#FFFFFF]"
           >
-            <h4 className="font-display text-2xl font-light tracking-[0.04em] text-[#FFFFFF]">
+            <h4 className="font-display text-2xl font-normal tracking-[0.04em] text-[#14367D]">
               3D Spatial Showroom
             </h4>
-            <p className="mt-3 text-sm font-extralight leading-relaxed text-[#E2E2E2]">
+            <p className="mt-3 text-sm font-normal leading-relaxed text-[#476277]">
               Return to the 7-scene WebGL architectural walkthrough to inspect anodized extrusions,
               frameless hydro-glass pivots, and the five-door portal sequence in real-time 3D.
             </p>
-            <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] text-[#6CB3E2]">
+            <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.22em] text-[#14367D]">
               ENTER 3D SHOWROOM
               <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
           </button>
         </div>
 
-        <div className="relative z-10 border-t border-white/[0.08] bg-[#030303] px-4 py-4 text-center font-mono text-[11px] tracking-[0.14em] text-[#A8ABB4]">
+        <div className="relative z-10 border-t border-[#D5E8F5] bg-[#FFFFFF] px-4 py-4 text-center font-mono text-[11px] tracking-[0.14em] text-[#476277]">
           © 2026 TAITON Architectural Hardware · Precision Extrusions · Marine 316L Hardware · BIM & CAD Specification
         </div>
       </footer>
@@ -966,19 +990,19 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           role="dialog"
           aria-modal="true"
           aria-label={`${activeModalItem.name} Specification`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#172B3A]/45 p-4 backdrop-blur-md"
           onClick={() => setActiveModalItem(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-white/[0.14] bg-[#080A0D] p-6 shadow-2xl sm:p-8"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[#D5E8F5] bg-[#FFFFFF] p-6 text-[#172B3A] shadow-[0_24px_60px_-14px_rgba(20,54,125,0.28)] sm:p-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-white/[0.1] pb-4">
+            <div className="flex items-start justify-between border-b border-[#D5E8F5] pb-4">
               <div>
-                <span className="font-mono text-[10px] tracking-[0.26em] text-[#C6A46A]">
+                <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#14367D]">
                   {activeModalItem.code} // {activeModalItem.categoryLabel.toUpperCase()}
                 </span>
-                <h3 className="mt-1 font-display text-2xl font-medium text-[#FFFFFF]">
+                <h3 className="mt-1 font-display text-2xl font-medium text-[#14367D]">
                   {activeModalItem.name}
                 </h3>
               </div>
@@ -986,45 +1010,45 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 type="button"
                 onClick={() => setActiveModalItem(null)}
                 aria-label="Close specification modal"
-                className="border border-white/[0.12] p-1.5 text-[#A8ABB4] hover:border-[#C6A46A] hover:text-[#FFFFFF]"
+                className="border border-[#D5E8F5] bg-[#EAF6FF] p-1.5 text-[#14367D] transition-colors hover:border-[#87CEEB] hover:bg-[#14367D] hover:text-[#FFFFFF]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-5 border border-white/[0.09] bg-[#050608] p-2">
+            <div className="mt-5 border border-[#D5E8F5] bg-[#EAF6FF] p-2">
               <div className="aspect-video w-full overflow-hidden">
                 <HardwareElevationArt item={activeModalItem} />
               </div>
             </div>
 
-            <p className="mt-5 text-sm font-light leading-relaxed text-[#AEB6BF]">
+            <p className="mt-5 text-sm font-normal leading-relaxed text-[#476277]">
               {activeModalItem.summary}
             </p>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 border border-white/[0.09] bg-[#050608] p-4 text-xs sm:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-3 border border-[#D5E8F5] bg-[#EAF6FF] p-4 text-xs sm:grid-cols-2">
               <div>
-                <div className="font-mono text-[9px] tracking-[0.2em] text-[#A8ABB4]">ALLOY / SUBSTRATE</div>
-                <div className="mt-1 font-medium text-[#F4F1EB]">{activeModalItem.alloy}</div>
+                <div className="font-mono text-[9px] tracking-[0.2em] text-[#476277]">ALLOY / SUBSTRATE</div>
+                <div className="mt-1 font-medium text-[#172B3A]">{activeModalItem.alloy}</div>
               </div>
               <div>
-                <div className="font-mono text-[9px] tracking-[0.2em] text-[#A8ABB4]">FINISH</div>
-                <div className="mt-1 font-medium text-[#F4F1EB]">{activeModalItem.finish}</div>
+                <div className="font-mono text-[9px] tracking-[0.2em] text-[#476277]">FINISH</div>
+                <div className="mt-1 font-medium text-[#172B3A]">{activeModalItem.finish}</div>
               </div>
               <div>
-                <div className="font-mono text-[9px] tracking-[0.2em] text-[#A8ABB4]">GLAZING / CORE</div>
-                <div className="mt-1 font-medium text-[#F4F1EB]">{activeModalItem.glazingOrCore}</div>
+                <div className="font-mono text-[9px] tracking-[0.2em] text-[#476277]">GLAZING / CORE</div>
+                <div className="mt-1 font-medium text-[#172B3A]">{activeModalItem.glazingOrCore}</div>
               </div>
               <div>
-                <div className="font-mono text-[9px] tracking-[0.2em] text-[#A8ABB4]">PERFORMANCE RATING</div>
-                <div className="mt-1 font-semibold text-[#C6A46A]">{activeModalItem.rating}</div>
+                <div className="font-mono text-[9px] tracking-[0.2em] text-[#476277]">PERFORMANCE RATING</div>
+                <div className="mt-1 font-semibold text-[#14367D]">{activeModalItem.rating}</div>
               </div>
             </div>
 
-            <ul className="mt-5 space-y-2 text-xs text-[#E2E2E2]">
+            <ul className="mt-5 space-y-2 text-xs text-[#172B3A]">
               {activeModalItem.highlights.map((hl) => (
                 <li key={hl} className="flex items-start gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C6A46A]" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#14367D]" />
                   <span>{hl}</span>
                 </li>
               ))}

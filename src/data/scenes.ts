@@ -10,7 +10,7 @@ export const SCENES: SceneMetadata[] = [
     caption: '',
     range: [0.0, 0.14],
     cameraAngleLabel: 'WIDE ESTABLISHING',
-    accentHex: '#C6A46A',
+    accentHex: '#14367D',
   },
   {
     index: 2,
@@ -21,7 +21,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Synchronized multi-track glazing parting along concealed anodized architectural channels.',
     range: [0.14, 0.28],
     cameraAngleLabel: 'LOW-ANGLE CRANE',
-    accentHex: '#AEB8C2',
+    accentHex: '#87CEEB',
   },
   {
     index: 3,
@@ -32,7 +32,7 @@ export const SCENES: SceneMetadata[] = [
     caption: '',
     range: [0.28, 0.44],
     cameraAngleLabel: 'MACRO EXTRUSION',
-    accentHex: '#C6A46A',
+    accentHex: '#14367D',
   },
   {
     index: 4,
@@ -43,7 +43,7 @@ export const SCENES: SceneMetadata[] = [
     caption: '',
     range: [0.44, 0.58],
     cameraAngleLabel: 'LATERAL REVEAL',
-    accentHex: '#347EAE',
+    accentHex: '#14367D',
   },
   {
     index: 5,
@@ -54,7 +54,7 @@ export const SCENES: SceneMetadata[] = [
     caption: '',
     range: [0.58, 0.72],
     cameraAngleLabel: 'ORBITAL INSPECTION',
-    accentHex: '#AEB8C2',
+    accentHex: '#87CEEB',
   },
   {
     index: 6,
@@ -65,7 +65,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Select any structural assembly in space to inspect engineering tolerances and material grades.',
     range: [0.72, 0.88],
     cameraAngleLabel: 'ELEVATED GALLERY',
-    accentHex: '#C6A46A',
+    accentHex: '#14367D',
   },
   {
     index: 7,
@@ -76,7 +76,7 @@ export const SCENES: SceneMetadata[] = [
     caption: 'Architectural hardware engineered for residences, towers, and bespoke interiors worldwide.',
     range: [0.88, 1.0],
     cameraAngleLabel: 'ZENITH FINALE',
-    accentHex: '#C6A46A',
+    accentHex: '#14367D',
   },
 ];
 

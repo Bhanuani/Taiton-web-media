@@ -485,7 +485,7 @@ function ApplicationStation({
 
     if (ringRef.current) {
       const mat = ringRef.current.material as THREE.MeshBasicMaterial;
-      mat.color.set(hovered || isSelected ? '#347EAE' : '#C6A46A');
+      mat.color.set(hovered || isSelected ? '#14367D' : '#87CEEB');
       mat.opacity = THREE.MathUtils.damp(mat.opacity, hovered || isSelected ? 0.95 : 0.45, 8, dt);
     }
   });
@@ -515,7 +515,7 @@ function ApplicationStation({
       </mesh>
       <mesh ref={ringRef} position={[0, -1.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.85, 0.89, 48]} />
-        <meshBasicMaterial color="#C6A46A" transparent opacity={0.45} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#87CEEB" transparent opacity={0.65} side={THREE.DoubleSide} />
       </mesh>
 
       <group
@@ -563,12 +563,12 @@ function ApplicationStation({
               transition:
                 'opacity 250ms ease, border-color 250ms ease, background-color 250ms ease, transform 250ms ease',
             }}
-            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#AEB8C2]/25 bg-[#222A32]/95 px-3 py-1.5 text-center shadow-[0_10px_24px_-6px_rgba(0,0,0,0.65)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#347EAE] hover:bg-[#15191E]"
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/95 px-3 py-1.5 text-center shadow-[0_10px_24px_-6px_rgba(20,54,125,0.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#87CEEB] hover:bg-[#EAF6FF]"
           >
-            <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#C6A46A]">
+            <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#14367D]">
               {app.code}
             </div>
-            <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#F4F1EB]">
+            <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#172B3A]">
               {app.name}
             </div>
           </button>

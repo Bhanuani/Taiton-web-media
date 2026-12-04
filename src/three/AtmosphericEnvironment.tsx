@@ -38,8 +38,8 @@ const PARTICLE_FRAG = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     float circle = smoothstep(0.5, 0.08, d);
-    vec3 col = mix(vec3(0.682, 0.722, 0.761), vec3(0.776, 0.643, 0.416), 0.52);
-    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.36));
+    vec3 col = mix(vec3(0.529, 0.808, 0.922), vec3(0.078, 0.212, 0.490), 0.42);
+    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.44));
   }
 `;
 
@@ -57,15 +57,15 @@ export function AtmosphericEnvironment({
 
   const atmosphereStops = useMemo(
     () => ({
-      bgCharcoal: new THREE.Color('#15191E'),
-      bgGraphite: new THREE.Color('#222A32'),
-      bgShowroomWarm: new THREE.Color('#1D2228'),
-      bgGallery: new THREE.Color('#1F262E'),
-      bgFinale: new THREE.Color('#121A24'),
-      floorCharcoal: new THREE.Color('#1B2027'),
-      floorGraphite: new THREE.Color('#262F38'),
-      floorWarm: new THREE.Color('#21262D'),
-      floorFinale: new THREE.Color('#161F2B'),
+      bgCharcoal: new THREE.Color('#FFFFFF'),
+      bgGraphite: new THREE.Color('#F3FAFF'),
+      bgShowroomWarm: new THREE.Color('#EAF6FF'),
+      bgGallery: new THREE.Color('#F5FAFF'),
+      bgFinale: new THREE.Color('#EAF6FF'),
+      floorCharcoal: new THREE.Color('#F5FAFF'),
+      floorGraphite: new THREE.Color('#EAF6FF'),
+      floorWarm: new THREE.Color('#E3F2FD'),
+      floorFinale: new THREE.Color('#DCEEFB'),
     }),
     []
   );
@@ -173,39 +173,39 @@ export function AtmosphericEnvironment({
 
   return (
     <>
-      <color ref={bgColorRef} attach="background" args={['#15191E']} />
-      <fogExp2 ref={fogRef} attach="fog" args={['#15191E', deviceTier.isMobile ? 0.026 : 0.022]} />
+      <color ref={bgColorRef} attach="background" args={['#FFFFFF']} />
+      <fogExp2 ref={fogRef} attach="fog" args={['#FFFFFF', deviceTier.isMobile ? 0.018 : 0.015]} />
 
-      {/* Dark Luxury Architectural Showroom HDRI Environment */}
+      {/* Bright Architectural Showroom HDRI Environment */}
       <Environment resolution={deviceTier.envResolution} frames={1}>
         <group rotation={[-Math.PI / 3, 0, 0.2]}>
           <Lightformer
             form="rect"
-            intensity={3.1}
-            color="#FFF4E2"
+            intensity={3.2}
+            color="#FFFFFF"
             position={[0, 8, -4]}
-            scale={[18, 2.2, 1]}
+            scale={[18, 2.4, 1]}
           />
           <Lightformer
             form="rect"
             intensity={2.4}
-            color="#C6A46A"
+            color="#87CEEB"
             position={[-9, 3.5, 2]}
             rotation={[0, Math.PI / 2, 0]}
-            scale={[12, 1.2, 1]}
+            scale={[12, 1.4, 1]}
           />
           <Lightformer
             form="rect"
             intensity={2.5}
-            color="#AEB8C2"
+            color="#EAF6FF"
             position={[9, 4, -2]}
             rotation={[0, -Math.PI / 2, 0]}
             scale={[14, 1.8, 1]}
           />
           <Lightformer
             form="ring"
-            intensity={0.45}
-            color="#2A343E"
+            intensity={0.9}
+            color="#D5E8F5"
             position={[0, -5, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
             scale={14}
@@ -213,13 +213,13 @@ export function AtmosphericEnvironment({
         </group>
       </Environment>
 
-      {/* Warm Showroom Spotlights + Architectural Steel Rim Rig */}
-      <ambientLight intensity={0.34} color="#D8CFC2" />
+      {/* Crisp Showroom Spotlights + Sky Architectural Rim Rig */}
+      <ambientLight intensity={0.85} color="#FFFFFF" />
       <directionalLight
         ref={rimLightRef}
         position={[-7, 8, -12]}
-        intensity={2.15}
-        color="#B8CCE0"
+        intensity={2.2}
+        color="#EAF6FF"
       />
       <spotLight
         ref={keyLightRef}
@@ -229,7 +229,7 @@ export function AtmosphericEnvironment({
         intensity={182}
         distance={38}
         decay={1.8}
-        color="#FFEAD0"
+        color="#FFFFFF"
         castShadow={!deviceTier.isMobile}
         shadow-mapSize-width={deviceTier.shadowMapSize}
         shadow-mapSize-height={deviceTier.shadowMapSize}
@@ -238,39 +238,39 @@ export function AtmosphericEnvironment({
         shadow-radius={3}
       />
 
-      {/* Dark Honed Concrete / Basalt Showroom Floor Corridor */}
+      {/* Light Honed Architectural Terrazzo / Stone Floor Corridor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -28]} receiveShadow>
         <planeGeometry args={[90, 130]} />
         <meshStandardMaterial
           ref={floorMatRef}
-          color="#1B2027"
-          metalness={0.18}
-          roughness={0.56}
+          color="#F5FAFF"
+          metalness={0.08}
+          roughness={0.72}
           aoMap={textures.floorAo}
-          aoMapIntensity={0.55}
-          envMapIntensity={0.12}
+          aoMapIntensity={0.35}
+          envMapIntensity={0.2}
         />
       </mesh>
 
-      {/* Subtle Champagne Architectural Floor Light-Guide Strips */}
+      {/* Subtle Navy Architectural Floor Light-Guide Strips */}
       {[-3.4, 3.4].map((x) => (
         <mesh key={x} position={[x, -0.012, -22]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.022, 80]} />
-          <meshBasicMaterial color="#C6A46A" transparent opacity={0.28} />
+          <planeGeometry args={[0.024, 80]} />
+          <meshBasicMaterial color="#14367D" transparent opacity={0.32} />
         </mesh>
       ))}
 
-      {/* Subtle Architectural Showroom Concrete Pilasters along outer gallery flanks */}
+      {/* Subtle Architectural Showroom Pilasters along outer gallery flanks */}
       {[-6, -20, -34, -48].map((z) =>
         [-10.5, 10.5].map((x) => (
           <group key={`${x}_${z}`} position={[x, 4.4, z]}>
             <mesh receiveShadow>
               <boxGeometry args={[0.55, 9.0, 1.35]} />
-              <meshStandardMaterial color="#1F262E" metalness={0.08} roughness={0.78} />
+              <meshStandardMaterial color="#EAF6FF" metalness={0.04} roughness={0.82} />
             </mesh>
             <mesh position={[x < 0 ? 0.28 : -0.28, -0.5, 0]}>
               <boxGeometry args={[0.02, 7.6, 0.04]} />
-              <meshBasicMaterial color="#C6A46A" transparent opacity={0.22} />
+              <meshBasicMaterial color="#14367D" transparent opacity={0.28} />
             </mesh>
           </group>
         ))
@@ -279,12 +279,12 @@ export function AtmosphericEnvironment({
       {!deviceTier.isMobile && (
         <ContactShadows
           position={[0, 0.002, 0]}
-          opacity={0.55}
+          opacity={0.25}
           scale={24}
           blur={2.4}
           far={5}
           resolution={256}
-          color="#07090C"
+          color="#172B3A"
         />
       )}
 

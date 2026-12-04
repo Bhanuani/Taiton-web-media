@@ -79,7 +79,7 @@ export function ExperienceCanvas({
   return (
     <div
       aria-hidden={paused}
-      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#15191E] ${
+      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#FFFFFF] ${
         paused ? 'pointer-events-none invisible' : ''
       }`}
     >

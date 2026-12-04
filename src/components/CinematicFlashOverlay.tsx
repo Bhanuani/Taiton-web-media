@@ -14,7 +14,7 @@ export const CinematicFlashOverlay = forwardRef<HTMLDivElement>(
         style={{
           opacity: 0,
           background:
-            'radial-gradient(circle at 50% 50%, rgba(255,255,255,1) 0%, rgba(255,250,242,0.98) 42%, rgba(255,244,226,0.96) 100%)',
+            'radial-gradient(circle at 50% 50%, rgba(255,255,255,1) 0%, rgba(234,246,255,0.98) 45%, rgba(213,232,245,0.96) 100%)',
           willChange: 'opacity, transform',
         }}
       />

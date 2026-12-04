@@ -3,16 +3,16 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --bg-charcoal: #15191e;
-  --bg-graphite: #222a32;
-  --accent-champagne: #c6a46a;
-  --accent-steel: #aeb8c2;
-  --text-warm-white: #f4f1eb;
-  --text-secondary: #aeb6bf;
-  --highlight-blue: #347eae;
-  --arch-border: rgba(174, 184, 194, 0.22);
-  --arch-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.65);
+  color-scheme: light;
+  --brand-primary: #14367d;
+  --brand-sky: #87ceeb;
+  --bg-main: #ffffff;
+  --bg-secondary: #eaf6ff;
+  --border-light: #d5e8f5;
+  --text-main: #172b3a;
+  --text-secondary: #476277;
+  --arch-border: #d5e8f5;
+  --arch-shadow: 0 18px 42px -14px rgba(20, 54, 125, 0.14);
 }
 
 * {
@@ -20,43 +20,43 @@
 }
 
 html {
-  background-color: var(--bg-charcoal);
-  color: var(--text-warm-white);
+  background-color: var(--bg-main);
+  color: var(--text-main);
   scroll-behavior: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: rgba(198, 164, 106, 0.45) var(--bg-charcoal);
+  scrollbar-color: var(--brand-primary) var(--bg-secondary);
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-charcoal);
-  color: var(--text-warm-white);
+  background-color: var(--bg-main);
+  color: var(--text-main);
   font-family: 'Inter', system-ui, sans-serif;
   overflow-x: hidden;
 }
 
-/* Subtle dark luxury scrollbar */
+/* Crisp light architectural scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-charcoal);
+  background: var(--bg-secondary);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(174, 184, 194, 0.35);
+  background: var(--border-light);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-champagne);
+  background: var(--brand-primary);
 }
 
 .hud-text-shadow {
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85), 0 1px 4px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 2px 16px rgba(255, 255, 255, 0.9), 0 1px 4px rgba(255, 255, 255, 0.75);
 }
 
 .hairline-border {
@@ -64,64 +64,80 @@ body {
 }
 
 .hairline-titanium {
-  border: 1px solid rgba(198, 164, 106, 0.5);
+  border: 1px solid rgba(20, 54, 125, 0.35);
 }
 
 .sky-card {
-  background: linear-gradient(180deg, rgba(34, 42, 50, 0.92) 0%, rgba(21, 25, 30, 0.94) 100%);
-  border: 1px solid var(--arch-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(234, 246, 255, 0.96) 100%);
+  border: 1px solid var(--border-light);
   box-shadow: var(--arch-shadow);
 }
 
 .sky-btn-primary {
-  background-color: var(--highlight-blue);
-  color: var(--text-warm-white);
-  border: 1px solid rgba(198, 164, 106, 0.35);
-  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.55);
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  border: 1px solid var(--brand-primary);
+  box-shadow: 0 8px 22px -6px rgba(20, 54, 125, 0.35);
   transition: background-color 250ms ease, border-color 250ms ease, transform 250ms ease, box-shadow 250ms ease;
 }
 
 .sky-btn-primary:hover {
-  background-color: #2b6b96;
-  border-color: var(--accent-champagne);
+  background-color: #0f2961;
+  border-color: var(--brand-sky);
   transform: translateY(-1px);
-  box-shadow: 0 12px 26px -6px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 12px 26px -6px rgba(20, 54, 125, 0.42);
 }
 
 .sky-btn-secondary {
-  background-color: rgba(34, 42, 50, 0.88);
-  color: var(--text-warm-white);
-  border: 1px solid var(--arch-border);
-  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 6px 16px -6px rgba(20, 54, 125, 0.12);
   transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease, transform 250ms ease;
 }
 
 .sky-btn-secondary:hover {
-  background-color: #2a343e;
-  border-color: var(--highlight-blue);
-  color: var(--text-warm-white);
+  background-color: var(--bg-secondary);
+  border-color: var(--brand-sky);
+  color: var(--brand-primary);
   transform: translateY(-1px);
 }
 
 /* Tactile 3D bevel button physics for the TAITON Homepage interface */
 .taiton-btn-3d {
-  background-color: #f4f1eb;
-  color: #030303;
+  background-color: #ffffff;
+  color: #14367d;
+  border: 1px solid #d5e8f5;
   box-shadow: inset 0 1px 0 #ffffff;
-  transition: background-color 220ms ease, color 220ms ease, transform 120ms ease, box-shadow 180ms ease;
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, transform 120ms ease, box-shadow 180ms ease;
 }
 
 .taiton-btn-3d-gold {
-  border-bottom: 3px solid #c6a46a;
+  background-color: #14367d;
+  color: #ffffff;
+  border-color: #14367d;
+  border-bottom: 3px solid #87ceeb;
+  box-shadow: 0 6px 18px -6px rgba(20, 54, 125, 0.35);
 }
 
 .taiton-btn-3d-blue {
-  border-bottom: 3px solid #347eae;
+  background-color: #ffffff;
+  color: #14367d;
+  border-color: #d5e8f5;
+  border-bottom: 3px solid #14367d;
 }
 
-.taiton-btn-3d:hover {
-  background-color: #26292e;
+.taiton-btn-3d-gold:hover {
+  background-color: #0f2a63;
+  border-color: #87ceeb;
   color: #ffffff;
+}
+
+.taiton-btn-3d-blue:hover {
+  background-color: #eaf6ff;
+  border-color: #87ceeb;
+  border-bottom-color: #14367d;
+  color: #14367d;
 }
 
 .taiton-btn-3d:active {

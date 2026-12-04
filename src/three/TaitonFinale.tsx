@@ -35,8 +35,8 @@ const FINALE_FRAG = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     float alpha = smoothstep(0.5, 0.08, d) * vLum;
-    vec3 col = mix(vec3(0.682, 0.722, 0.761), vec3(0.776, 0.643, 0.416), 0.62);
-    gl_FragColor = vec4(col, alpha * 0.52);
+    vec3 col = mix(vec3(0.529, 0.808, 0.922), vec3(0.078, 0.212, 0.490), 0.55);
+    gl_FragColor = vec4(col, alpha * 0.55);
   }
 `;
 
@@ -479,7 +479,7 @@ function InteractiveDoorStation({
               e.stopPropagation();
               onResetSingleDoor(index);
             }}
-            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#C6A46A]/60 bg-[#15191E]/90 px-2.5 py-1 font-mono text-[9px] tracking-[0.2em] text-[#C6A46A] shadow-lg backdrop-blur-md transition-colors hover:border-[#F4F1EB] hover:text-[#F4F1EB]"
+            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/95 px-2.5 py-1 font-mono text-[9px] font-medium tracking-[0.2em] text-[#14367D] shadow-lg backdrop-blur-md transition-colors hover:border-[#14367D] hover:bg-[#EAF6FF]"
           >
             ↺ RESET
           </button>
@@ -1311,15 +1311,15 @@ export function TaitonFinale({
 
       {sceneUiActive && (
         <Html position={[0, -0.36, 0.4]} center style={{ pointerEvents: 'auto' }}>
-          <div className="flex items-center gap-3 whitespace-nowrap rounded-sm border border-[#AEB8C2]/25 bg-[#15191E]/85 px-3.5 py-1.5 backdrop-blur-md">
-            <span className="font-mono text-[9px] tracking-[0.22em] text-[#AEB6BF]">
+          <div className="flex items-center gap-3 whitespace-nowrap rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/92 px-3.5 py-1.5 shadow-[0_8px_22px_-8px_rgba(20,54,125,0.16)] backdrop-blur-md">
+            <span className="font-mono text-[9px] tracking-[0.22em] text-[#172B3A]">
               DRAG ANY DOOR TO ROTATE · DOUBLE-CLICK TO RESET
             </span>
             {anyDirty && (
               <button
                 type="button"
                 onClick={resetAllDoors}
-                className="cursor-pointer rounded-sm border border-[#C6A46A]/65 bg-[#C6A46A]/15 px-2 py-0.5 font-mono text-[9px] font-medium tracking-[0.2em] text-[#C6A46A] transition-colors hover:bg-[#C6A46A] hover:text-[#15191E]"
+                className="cursor-pointer rounded-sm border border-[#14367D] bg-[#14367D] px-2 py-0.5 font-mono text-[9px] font-medium tracking-[0.2em] text-[#FFFFFF] transition-colors hover:bg-[#0F2A63]"
               >
                 RESET VIEW
               </button>

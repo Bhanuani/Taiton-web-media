@@ -240,7 +240,7 @@ export function App() {
   }
 
   return (
-    <div className={viewMode === 'homepage' ? 'relative bg-[#030303] text-[#F4F1EB]' : 'relative bg-[#15191E] text-[#F4F1EB]'}>
+    <div className="relative bg-[#FFFFFF] text-[#172B3A]">
       <Preloader progress={loadProgress} visible={preloaderVisible} />
 
       <ExperienceCanvas
