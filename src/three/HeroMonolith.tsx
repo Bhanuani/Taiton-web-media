@@ -16,11 +16,10 @@ interface HeroMonolithProps {
  * transparent glass bays, parallel bi-parting sliding door panels, roller carriages,
  * and machined stainless D-pull handles on both faces.
  */
-export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMonolithProps) {
+export function HeroMonolith({ materials, scrollProgressRef }: HeroMonolithProps) {
   const rootRef = useRef<THREE.Group>(null);
   const leftDoorRef = useRef<THREE.Group>(null);
   const rightDoorRef = useRef<THREE.Group>(null);
-  const dragRotation = useRef({ targetY: 0, currentY: 0, dragging: false, lastX: 0 });
   const entranceElapsed = useRef(0);
 
   // Extruded chamfered outer vertical jamb profile (real depth & beveled edges)
@@ -123,39 +122,11 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
 
     if (rootRef.current) {
       rootRef.current.visible = p < 0.36;
-      const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.05;
-      dragRotation.current.currentY = THREE.MathUtils.damp(
-        dragRotation.current.currentY,
-        dragRotation.current.targetY,
-        6,
-        dt
-      );
-      rootRef.current.rotation.y = idleSway + dragRotation.current.currentY;
+      const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.012;
+      rootRef.current.rotation.y = idleSway;
       rootRef.current.position.y = THREE.MathUtils.lerp(-0.18, 0, entranceEase);
     }
   });
-
-  const handlePointerDown = (e: { stopPropagation: () => void; clientX: number }) => {
-    if (isMobile) return;
-    e.stopPropagation();
-    dragRotation.current.dragging = true;
-    dragRotation.current.lastX = e.clientX;
-  };
-
-  const handlePointerMove = (e: { clientX: number }) => {
-    if (!dragRotation.current.dragging) return;
-    const dx = e.clientX - dragRotation.current.lastX;
-    dragRotation.current.lastX = e.clientX;
-    dragRotation.current.targetY = THREE.MathUtils.clamp(
-      dragRotation.current.targetY + dx * 0.005,
-      -0.65,
-      0.65
-    );
-  };
-
-  const handlePointerUp = () => {
-    dragRotation.current.dragging = false;
-  };
 
   const renderSlidingDoor = (side: 'left' | 'right') => {
     const isLeft = side === 'left';
@@ -237,10 +208,6 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
     <group
       ref={rootRef}
       position={[0, 0, 0]}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerOut={handlePointerUp}
     >
       {/* Stepped Architectural Limestone & Brushed Aluminium Threshold Plinth */}
       <mesh geometry={geometries.plinthOuter} material={materials.architecturalStone} position={[0, 0.04, 0]} receiveShadow castShadow />

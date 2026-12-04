@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { loadTaitonGLTF } from './gltfLoaderConfig';
+import { FINALE_DOORWAY_Z, FINALE_ROOT_Z } from '../data/scenes';
 import type { TaitonMaterialSet } from './materials';
 
 interface TaitonFinaleProps {
@@ -415,8 +416,7 @@ function InteractiveDoorStation({
   );
 }
 
-const FINALE_ROOT_Z = -54.1;
-const CENTER_DOOR_WORLD_Z = FINALE_ROOT_Z + DOORS[2].position[2]; // -53.94
+const CENTER_DOOR_WORLD_Z = FINALE_DOORWAY_Z; // -179.84
 const DOOR_OPEN_START_DIST = 3.4;
 const DOOR_OPEN_FULL_DIST = 1.2;
 
@@ -785,13 +785,175 @@ export function TaitonFinale({
   const centerDoor = DOORS[2];
   const centerHingeX = centerDoor.width / 2 - centerDoor.frameWidth + 0.004;
 
+  const houseMats = useMemo(
+    () => ({
+      plaster: new THREE.MeshStandardMaterial({ color: '#F0ECE4', roughness: 0.78 }),
+      stone: new THREE.MeshStandardMaterial({ color: '#D8D0C4', roughness: 0.42, metalness: 0.05 }),
+      oak: new THREE.MeshStandardMaterial({ color: '#BC966D', roughness: 0.5 }),
+      walnut: new THREE.MeshStandardMaterial({ color: '#583C28', roughness: 0.5 }),
+      cedar: new THREE.MeshStandardMaterial({ color: '#8E5B37', roughness: 0.58 }),
+      linen: new THREE.MeshStandardMaterial({ color: '#E8E1D6', roughness: 0.9 }),
+      rug: new THREE.MeshStandardMaterial({ color: '#CAC1B4', roughness: 0.95 }),
+      bronze: new THREE.MeshStandardMaterial({ color: '#24272D', roughness: 0.3, metalness: 0.85 }),
+      glow: new THREE.MeshBasicMaterial({ color: '#FFE8C2' }),
+    }),
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      Object.values(houseMats).forEach((hm) => hm.dispose());
+    };
+  }, [houseMats]);
+
   return (
-    <group ref={finaleRootRef} position={[0, 0, -54.1]}>
+    <group ref={finaleRootRef} position={[0, 0, FINALE_ROOT_Z]}>
       {/* Natural daylight from left hallway windows + warm architectural downlights + rear lounge light */}
       <pointLight position={[-4.6, 2.5, 3.6]} color="#EEF6FC" intensity={26} distance={15} decay={1.8} />
       <pointLight position={[0, 3.7, 2.4]} color="#FFF2DC" intensity={24} distance={14} decay={1.8} />
       <pointLight position={[3.8, 3.4, 2.2]} color="#FFEBD0" intensity={18} distance={14} decay={1.8} />
       <pointLight position={[0, 2.9, -4.4]} color="#F5FAFF" intensity={30} distance={16} decay={1.8} />
+
+      {/* =====================================================================
+          MODERN RESIDENTIAL DOOR HOUSE ARCHITECTURE (z_local = -9..+9)
+         ===================================================================== */}
+      {/* Exterior entrance portico columns & travertine porch */}
+      <mesh position={[0, 0.04, 1.2]} material={houseMats.stone} receiveShadow>
+        <boxGeometry args={[13.2, 0.1, 18.8]} />
+      </mesh>
+      <mesh position={[0, 0.095, 4.6]} rotation={[-Math.PI / 2, 0, 0]} material={houseMats.oak} receiveShadow>
+        <planeGeometry args={[7.4, 5.8]} />
+      </mesh>
+      {/* Coffered hallway & lounge ceiling + cedar beams + recessed downlights */}
+      <mesh position={[0, 4.18, 0.5]} material={houseMats.plaster}>
+        <boxGeometry args={[13.2, 0.22, 18.4]} />
+      </mesh>
+      {[6.6, 3.3, 0.16, -3.1, -6.3].map((cz) => (
+        <mesh key={cz} position={[0, 4.02, cz]} material={houseMats.cedar}>
+          <boxGeometry args={[12.2, 0.12, 0.22]} />
+        </mesh>
+      ))}
+      {[-2.96, -1.48, 0, 1.48, 2.96].map((dx) => (
+        <group key={dx} position={[dx, 4.06, 2.0]}>
+          <mesh material={houseMats.bronze}>
+            <cylinderGeometry args={[0.11, 0.11, 0.03, 16]} />
+          </mesh>
+          <mesh position={[0, -0.012, 0]} material={houseMats.glow}>
+            <cylinderGeometry args={[0.075, 0.075, 0.015, 16]} />
+          </mesh>
+        </group>
+      ))}
+      {/* Left hallway wall with two large daylight windows */}
+      <mesh position={[-6.0, 2.05, 8.0]} material={houseMats.plaster}>
+        <boxGeometry args={[0.35, 4.1, 2.2]} />
+      </mesh>
+      <mesh position={[-6.0, 2.05, 0.1]} material={houseMats.plaster}>
+        <boxGeometry args={[0.35, 4.1, 2.8]} />
+      </mesh>
+      <mesh position={[-6.0, 2.05, -7.7]} material={houseMats.plaster}>
+        <boxGeometry args={[0.35, 4.1, 2.4]} />
+      </mesh>
+      {[4.2, -3.9].map((wz) => (
+        <group key={wz} position={[-6.0, 2.05, wz]}>
+          <mesh position={[0, 1.92, 0]} material={houseMats.bronze}>
+            <boxGeometry args={[0.18, 0.28, 5.4]} />
+          </mesh>
+          <mesh position={[0, -1.85, 0]} material={houseMats.bronze}>
+            <boxGeometry args={[0.18, 0.42, 5.4]} />
+          </mesh>
+          <mesh material={m.visionGlassMat}>
+            <boxGeometry args={[0.03, 3.55, 5.3]} />
+          </mesh>
+        </group>
+      ))}
+      {/* Right hallway wall + walnut panel + travertine console */}
+      <mesh position={[6.0, 2.05, 0.1]} material={houseMats.plaster}>
+        <boxGeometry args={[0.35, 4.1, 18.2]} />
+      </mesh>
+      <mesh position={[5.76, 2.05, 4.9]} material={houseMats.walnut}>
+        <boxGeometry args={[0.12, 3.85, 4.8]} />
+      </mesh>
+      <mesh position={[5.35, 0.45, 4.9]} material={houseMats.stone}>
+        <boxGeometry args={[0.62, 0.84, 2.1]} />
+      </mesh>
+      {/* Front Entrance Archway Portal Framing Entry */}
+      <mesh position={[-4.5, 2.05, 9.2]} material={houseMats.plaster}>
+        <boxGeometry args={[3.4, 4.1, 0.35]} />
+      </mesh>
+      <mesh position={[4.5, 2.05, 9.2]} material={houseMats.plaster}>
+        <boxGeometry args={[3.4, 4.1, 0.35]} />
+      </mesh>
+      <mesh position={[0, 3.65, 9.2]} material={houseMats.plaster}>
+        <boxGeometry args={[5.8, 0.9, 0.35]} />
+      </mesh>
+
+      {/* 5-Door Punched Feature Wall (z_local = +0.16) */}
+      {[
+        { x: -4.835, w: 2.73 },
+        { x: -2.225, w: 0.45 },
+        { x: -0.75, w: 0.42 },
+        { x: 0.75, w: 0.42 },
+        { x: 2.225, w: 0.45 },
+        { x: 4.835, w: 2.73 },
+      ].map((pier, idx) => (
+        <group key={idx} position={[pier.x, 0, 0.16]}>
+          <mesh position={[0, 2.05, 0]} material={houseMats.plaster} receiveShadow>
+            <boxGeometry args={[pier.w, 4.1, 0.22]} />
+          </mesh>
+          <mesh position={[0, 0.07, 0]} material={houseMats.stone}>
+            <boxGeometry args={[pier.w + 0.01, 0.12, 0.25]} />
+          </mesh>
+        </group>
+      ))}
+      {[
+        { x: -2.96, w: 1.02, bottomY: 2.49 },
+        { x: -1.48, w: 1.04, bottomY: 2.63 },
+        { x: 0.0, w: 1.08, bottomY: 2.77 },
+        { x: 1.48, w: 1.04, bottomY: 2.63 },
+        { x: 2.96, w: 1.02, bottomY: 2.49 },
+      ].map((lintel, idx) => {
+        const h = 4.1 - lintel.bottomY;
+        return (
+          <mesh
+            key={idx}
+            position={[lintel.x, lintel.bottomY + h / 2, 0.16]}
+            material={houseMats.plaster}
+            receiveShadow
+          >
+            <boxGeometry args={[lintel.w, h, 0.22]} />
+          </mesh>
+        );
+      })}
+
+      {/* Sunlit Rear Living Lounge & Garden Terrace Window (z_local = -0.5..-8.5) */}
+      <mesh position={[0, 0.095, -4.9]} rotation={[-Math.PI / 2, 0, 0]} material={houseMats.rug} receiveShadow>
+        <planeGeometry args={[6.8, 4.2]} />
+      </mesh>
+      <group position={[-3.3, 0.08, -4.5]} rotation={[0, 0.45, 0]}>
+        <mesh position={[0, 0.26, 0]} material={houseMats.linen}>
+          <boxGeometry args={[0.92, 0.48, 0.88]} />
+        </mesh>
+        <mesh position={[0, 0.56, -0.34]} material={houseMats.linen}>
+          <boxGeometry args={[0.92, 0.52, 0.2]} />
+        </mesh>
+      </group>
+      <mesh position={[3.5, 0.46, -4.7]} rotation={[0, -0.35, 0]} material={houseMats.walnut}>
+        <boxGeometry args={[1.95, 0.74, 0.62]} />
+      </mesh>
+      <group position={[0, 2.05, -8.5]}>
+        <mesh position={[-5.1, 0, 0]} material={houseMats.stone}>
+          <boxGeometry args={[1.8, 4.1, 0.35]} />
+        </mesh>
+        <mesh position={[5.1, 0, 0]} material={houseMats.stone}>
+          <boxGeometry args={[1.8, 4.1, 0.35]} />
+        </mesh>
+        <mesh position={[0, 1.9, 0]} material={houseMats.bronze}>
+          <boxGeometry args={[8.6, 0.3, 0.2]} />
+        </mesh>
+        <mesh material={m.visionGlassMat}>
+          <boxGeometry args={[8.4, 3.7, 0.03]} />
+        </mesh>
+      </group>
 
       <group ref={collectionRef}>
         {/* =================================================================

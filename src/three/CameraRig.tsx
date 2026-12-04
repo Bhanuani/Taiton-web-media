@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CAMERA_KEYFRAMES } from '../data/scenes';
+import { CAMERA_KEYFRAMES, FINALE_DOORWAY_Z } from '../data/scenes';
 import type { DeviceTier } from '../types/scene';
 
-// Center doorway world Z (-54.1 root + 0.16 DOORS[2].z) and post-crossing flash plane
-const DOORWAY_PLANE_Z = -53.94;
+// Center doorway world Z and post-crossing flash plane
+const DOORWAY_PLANE_Z = FINALE_DOORWAY_Z;
 const POST_DOORWAY_FLASH_Z = DOORWAY_PLANE_Z - 0.6;
 
 interface CameraRigProps {
@@ -58,8 +58,8 @@ export function CameraRig({
 }: CameraRigProps) {
   const { camera, pointer } = useThree();
   const smoothedProgress = useRef(0);
-  const currentPos = useRef(new THREE.Vector3(0, 2.75, 14.2));
-  const currentTarget = useRef(new THREE.Vector3(0, 2.2, 0));
+  const currentPos = useRef(new THREE.Vector3(-9.6, 3.6, 22.8));
+  const currentTarget = useRef(new THREE.Vector3(0.6, 6.2, -3.0));
   const crossedTriggeredRef = useRef(false);
   const pressedKeysRef = useRef<Set<string>>(new Set());
   const keyboardOffsetRef = useRef({ x: 0, y: 0 });

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { APPLICATIONS } from '../data/scenes';
 import { soundEngine } from '../audio/soundEngine';
 import { getProceduralTextures } from './textures';
+import { InteractiveBuildingRig } from './InteractiveBuildingRig';
 import type { ApplicationSpec } from '../types/scene';
 import type { TaitonMaterialSet } from './materials';
 
@@ -14,6 +15,7 @@ interface ApplicationsGalleryProps {
   selectedApp: ApplicationSpec | null;
   onSelectApp: (app: ApplicationSpec) => void;
   isMobile: boolean;
+  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 interface GalleryMaterials {
@@ -23,14 +25,12 @@ interface GalleryMaterials {
   satinChrome: THREE.MeshPhysicalMaterial;
   blackFrame: THREE.MeshPhysicalMaterial;
   clearGlass: THREE.MeshPhysicalMaterial;
+  smokedGlass: THREE.MeshPhysicalMaterial;
   stoneBase: THREE.MeshStandardMaterial;
 }
 
 function createWardrobeProfileGeometry(): THREE.ExtrudeGeometry {
-  // Custom J-pull curved gold wardrobe handle profile cross-section matching Reference Image 5
   const shape = new THREE.Shape();
-
-  // Outer perimeter (counter-clockwise)
   shape.moveTo(-0.34, -0.25);
   shape.lineTo(-0.34, -0.175);
   shape.lineTo(-0.315, -0.175);
@@ -38,31 +38,20 @@ function createWardrobeProfileGeometry(): THREE.ExtrudeGeometry {
   shape.lineTo(0.145, -0.28);
   shape.lineTo(0.145, -0.305);
   shape.lineTo(0.185, -0.305);
-
-  // Outer right vertical flank + internal step rib transition -> sweeping curved hood
   shape.lineTo(0.185, -0.015);
   shape.lineTo(0.165, -0.01);
-  // Generous convex quarter-arch curve sweeping from bottom-right up to top-left overhang
   shape.bezierCurveTo(0.16, 0.21, 0.01, 0.34, -0.33, 0.34);
-
-  // Curved overhanging finger-pull lip tip
   shape.lineTo(-0.33, 0.314);
-  // Inner concave sweep beneath top lip back toward central web
   shape.bezierCurveTo(-0.08, 0.31, -0.01, 0.17, -0.135, 0.085);
-
-  // Middle horizontal finger-grip shelf with slim ridge under-lip
   shape.lineTo(-0.325, 0.085);
   shape.lineTo(-0.325, 0.055);
   shape.lineTo(-0.27, 0.055);
   shape.lineTo(-0.255, 0.042);
   shape.lineTo(-0.175, 0.042);
-
-  // Drop down vertical interior left rib to base floor
   shape.lineTo(-0.175, -0.228);
   shape.lineTo(-0.34, -0.25);
   shape.closePath();
 
-  // Enclosed hollow internal trapezoidal/curved chamber (clockwise winding)
   const hole = new THREE.Path();
   hole.moveTo(-0.138, -0.222);
   hole.lineTo(0.145, -0.256);
@@ -90,66 +79,54 @@ function createWardrobeProfileGeometry(): THREE.ExtrudeGeometry {
 }
 
 /**
- * SYS-01: Black aluminium bi-fold / sliding-folding glass doors (Reference Image 1)
+ * Full-scale 4-leaf accordion bi-fold glass wall installed into the Sliding-Folding Villa.
  */
-function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
-  const leafWidth = 0.255;
-  const leafHeight = 1.66;
-  const foldAngle = 0.72; // ~41° concertina accordion fold along left opening
+function SlidingFoldingInstallation({ gm }: { gm: GalleryMaterials }) {
+  const leafWidth = 0.85;
+  const leafHeight = 3.15;
+  const foldAngle = 0.62;
   const stepX = leafWidth * Math.cos(foldAngle);
 
   const leaves = [
-    { cx: -0.66 + stepX * 0.5, cz: 0, rotY: -foldAngle },
-    { cx: -0.66 + stepX * 1.5, cz: 0, rotY: foldAngle },
-    { cx: -0.66 + stepX * 2.5, cz: 0, rotY: -foldAngle },
-    { cx: -0.66 + stepX * 3.5, cz: 0, rotY: foldAngle },
+    { cx: -1.6 + stepX * 0.5, rotY: -foldAngle },
+    { cx: -1.6 + stepX * 1.5, rotY: foldAngle },
+    { cx: -1.6 + stepX * 2.5, rotY: -foldAngle },
+    { cx: -1.6 + stepX * 3.5, rotY: foldAngle },
   ];
 
   return (
     <group>
-      {/* Top horizontal track header */}
-      <mesh position={[0, 1.72, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[1.44, 0.044, 0.085]} />
+      {/* Top structural track & floor threshold */}
+      <mesh position={[0, 3.24, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[4.4, 0.09, 0.14]} />
       </mesh>
-      {/* Left & Right slim perimeter jambs */}
-      <mesh position={[-0.695, 0.86, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.04, 1.7, 0.075]} />
+      <mesh position={[-2.16, 1.62, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.08, 3.24, 0.12]} />
       </mesh>
-      <mesh position={[0.695, 0.86, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.04, 1.7, 0.075]} />
+      <mesh position={[2.16, 1.62, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.08, 3.24, 0.12]} />
       </mesh>
-      {/* Low-profile bottom threshold sill track */}
-      <mesh position={[0, 0.012, 0]} material={gm.blackFrame} receiveShadow>
-        <boxGeometry args={[1.44, 0.02, 0.07]} />
+      <mesh position={[0, 0.02, 0]} material={gm.blackFrame} receiveShadow>
+        <boxGeometry args={[4.4, 0.04, 0.11]} />
       </mesh>
 
-      {/* 4 Accordion-Folded Black-Framed Glass Door Leaves */}
       {leaves.map((leaf, idx) => (
-        <group key={idx} position={[leaf.cx, 0.86, leaf.cz]} rotation={[0, leaf.rotY, 0]}>
-          {/* Top & bottom leaf rails */}
-          <mesh position={[0, leafHeight / 2 - 0.015, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[leafWidth, 0.028, 0.024]} />
+        <group key={idx} position={[leaf.cx, 1.62, 0]} rotation={[0, leaf.rotY, 0]}>
+          <mesh position={[0, leafHeight / 2 - 0.03, 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[leafWidth, 0.055, 0.048]} />
           </mesh>
-          <mesh position={[0, -(leafHeight / 2 - 0.015), 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[leafWidth, 0.028, 0.024]} />
+          <mesh position={[0, -(leafHeight / 2 - 0.03), 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[leafWidth, 0.055, 0.048]} />
           </mesh>
-          {/* Left & right slim vertical leaf stiles */}
-          <mesh position={[-(leafWidth / 2 - 0.012), 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.024, leafHeight, 0.024]} />
+          <mesh position={[-(leafWidth / 2 - 0.025), 0, 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[0.05, leafHeight, 0.048]} />
           </mesh>
-          <mesh position={[leafWidth / 2 - 0.012, 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.024, leafHeight, 0.024]} />
+          <mesh position={[leafWidth / 2 - 0.025, 0, 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[0.05, leafHeight, 0.048]} />
           </mesh>
-          {/* Clear tempered glass pane */}
           <mesh material={gm.clearGlass}>
-            <boxGeometry args={[leafWidth - 0.036, leafHeight - 0.042, 0.008]} />
+            <boxGeometry args={[leafWidth - 0.08, leafHeight - 0.09, 0.016]} />
           </mesh>
-          {/* Slim vertical folding hinge knuckles along seam */}
-          {[0.58, -0.58].map((hy) => (
-            <mesh key={hy} position={[leafWidth / 2, hy, 0]} material={gm.blackFrame}>
-              <cylinderGeometry args={[0.007, 0.007, 0.045, 10]} />
-            </mesh>
-          ))}
         </group>
       ))}
     </group>
@@ -157,437 +134,139 @@ function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
 }
 
 /**
- * SYS-02: Brushed gold-framed corner glass shower enclosure (Reference Image 2)
+ * Full-scale Commercial Acoustic Office Partition Wall + Double Entrance Doors.
  */
-function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
-  const W = 1.24;
-  const D = 0.84;
-  const H = 1.74;
+function OfficePartitionInstallation({ gm }: { gm: GalleryMaterials }) {
+  const doorH = 2.65;
+  const totalH = 3.35;
 
   return (
     <group>
-      {/* Honed dark marble shower tray plinth */}
-      <mesh position={[0, 0.028, 0]} material={gm.stoneBase} receiveShadow castShadow>
-        <boxGeometry args={[W + 0.04, 0.056, D + 0.04]} />
+      <mesh position={[-2.2, totalH / 2, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.08, totalH, 0.11]} />
+      </mesh>
+      <mesh position={[2.2, totalH / 2, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.08, totalH, 0.11]} />
+      </mesh>
+      <mesh position={[-1.08, totalH / 2, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.06, totalH, 0.11]} />
+      </mesh>
+      <mesh position={[1.08, totalH / 2, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.06, totalH, 0.11]} />
+      </mesh>
+      <mesh position={[0, doorH + 0.04, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[4.48, 0.08, 0.12]} />
+      </mesh>
+      <mesh position={[0, totalH, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[4.48, 0.08, 0.12]} />
       </mesh>
 
-      {/* Gold bottom perimeter curb rails */}
-      <mesh position={[0, 0.064, D / 2]} material={gm.goldFrame} castShadow>
-        <boxGeometry args={[W + 0.02, 0.026, 0.032]} />
+      {/* Upper acoustic glass transom + sidelights */}
+      <mesh position={[0, 3.02, 0]} material={gm.clearGlass}>
+        <boxGeometry args={[4.3, 0.62, 0.024]} />
       </mesh>
-      <mesh position={[W / 2, 0.064, 0]} material={gm.goldFrame} castShadow>
-        <boxGeometry args={[0.032, 0.026, D + 0.02]} />
-      </mesh>
-
-      {/* Brushed Gold Vertical Corner & Perimeter Channels */}
-      {[
-        [-W / 2, D / 2],
-        [W / 2, D / 2],
-        [W / 2, -D / 2],
-      ].map(([cx, cz], idx) => (
-        <mesh key={idx} position={[cx, H / 2 + 0.04, cz]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.038, H, 0.038]} />
+      {[-1.64, 1.64].map((sx) => (
+        <mesh key={sx} position={[sx, doorH / 2, 0]} material={gm.clearGlass}>
+          <boxGeometry args={[1.04, doorH - 0.04, 0.024]} />
         </mesh>
       ))}
 
-      {/* Prominent Brushed Gold Upper Header Track Beam (front + right) */}
-      <mesh position={[0, H + 0.035, D / 2]} material={gm.goldFrame} castShadow>
-        <boxGeometry args={[W + 0.05, 0.062, 0.052]} />
-      </mesh>
-      <mesh position={[W / 2, H + 0.035, 0]} material={gm.goldFrame} castShadow>
-        <boxGeometry args={[0.052, 0.062, D + 0.05]} />
-      </mesh>
-
-      {/* Gold Top Support Clamp Blocks */}
-      {[-0.24, W / 2 - 0.02].map((bx) => (
-        <mesh key={bx} position={[bx, H + 0.025, D / 2 + 0.008]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.075, 0.095, 0.065]} />
-        </mesh>
-      ))}
-
-      {/* Clear Tempered Front Fixed + Door Panels + Right Return Panel */}
-      <mesh position={[-0.41, H / 2 + 0.04, D / 2]} material={gm.clearGlass}>
-        <boxGeometry args={[0.38, H - 0.06, 0.012]} />
-      </mesh>
-      <mesh position={[0.21, H / 2 + 0.04, D / 2]} material={gm.clearGlass}>
-        <boxGeometry args={[0.8, H - 0.06, 0.012]} />
-      </mesh>
-      <mesh position={[W / 2, H / 2 + 0.04, 0]} material={gm.clearGlass}>
-        <boxGeometry args={[0.012, H - 0.06, D - 0.04]} />
-      </mesh>
-
-      {/* Two Square Brushed Gold Pivot Hinges on Front Glass Door Seam */}
-      {[0.44, 1.38].map((hy) => (
-        <mesh key={hy} position={[-0.21, hy, D / 2]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.13, 0.062, 0.036]} />
-        </mesh>
-      ))}
-
-      {/* Vertical Gold Pull Handle on Front Door */}
-      <group position={[0.52, 0.88, D / 2]}>
-        <mesh position={[0, 0, 0.042]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.026, 0.34, 0.022]} />
-        </mesh>
-        <mesh position={[0, 0, -0.042]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.026, 0.34, 0.022]} />
-        </mesh>
-        {[0.12, -0.12].map((oy) => (
-          <mesh key={oy} position={[0, oy, 0]} material={gm.goldFrame}>
-            <boxGeometry args={[0.022, 0.022, 0.088]} />
+      {/* Twin double acoustic entrance leaves */}
+      {[-0.51, 0.51].map((dx, idx) => (
+        <group key={idx} position={[dx, doorH / 2, 0]}>
+          <mesh position={[0, doorH / 2 - 0.04, 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[0.98, 0.08, 0.08]} />
           </mesh>
-        ))}
-      </group>
-
-      {/* Overhead Square Brushed Gold Rain Showerhead inside Enclosure */}
-      <mesh position={[0.06, H - 0.14, -0.04]} material={gm.goldFrame} castShadow>
-        <boxGeometry args={[0.24, 0.02, 0.24]} />
-      </mesh>
-      <mesh position={[0.06, H - 0.05, -0.04]} material={gm.goldFrame}>
-        <cylinderGeometry args={[0.014, 0.014, 0.18, 12]} />
-      </mesh>
-    </group>
-  );
-}
-
-/**
- * SYS-03: TAITON Showroom Double Entrance Architectural Glass Door (Reference Image 3)
- */
-function OfficePartitionModel({ gm }: { gm: GalleryMaterials }) {
-  const doorH = 1.48;
-  const totalH = 1.82;
-
-  return (
-    <group>
-      {/* Subtle architectural floor threshold plinth */}
-      <mesh position={[0, 0.012, 0]} material={gm.stoneBase} receiveShadow>
-        <boxGeometry args={[1.44, 0.024, 0.2]} />
-      </mesh>
-
-      {/* Outer Black Anodized Perimeter Jambs & Transom Bar */}
-      <mesh position={[-0.68, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.048, totalH, 0.07]} />
-      </mesh>
-      <mesh position={[0.68, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.048, totalH, 0.07]} />
-      </mesh>
-      {/* Inner sidelight mullions separating double door bay */}
-      <mesh position={[-0.53, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.042, totalH, 0.07]} />
-      </mesh>
-      <mesh position={[0.53, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.042, totalH, 0.07]} />
-      </mesh>
-      {/* Horizontal transom bar above doors & top header */}
-      <mesh position={[0, doorH + 0.03, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[1.4, 0.045, 0.075]} />
-      </mesh>
-      <mesh position={[0, totalH + 0.01, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[1.4, 0.045, 0.075]} />
-      </mesh>
-
-      {/* Upper Glass Transom & Left/Right Sidelights */}
-      <mesh position={[0, 1.66, 0]} material={gm.clearGlass}>
-        <boxGeometry args={[1.3, 0.27, 0.014]} />
-      </mesh>
-      {[-0.605, 0.605].map((sx) => (
-        <mesh key={sx} position={[sx, doorH / 2 + 0.02, 0]} material={gm.clearGlass}>
-          <boxGeometry args={[0.1, doorH - 0.02, 0.014]} />
-        </mesh>
-      ))}
-
-      {/* Silver Overhead Closer / Sensor Header Unit above Center Door Pair */}
-      <mesh position={[0, totalH - 0.045, 0.025]} material={gm.satinChrome} castShadow>
-        <boxGeometry args={[0.2, 0.042, 0.045]} />
-      </mesh>
-
-      {/* Symmetrical Twin Double Glass Entrance Door Leaves */}
-      {[-0.255, 0.255].map((dx, idx) => (
-        <group key={idx} position={[dx, doorH / 2 + 0.025, 0]}>
-          {/* Top & bottom rails */}
-          <mesh position={[0, doorH / 2 - 0.024, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.48, 0.05, 0.048]} />
+          <mesh position={[0, -(doorH / 2 - 0.04), 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[0.98, 0.08, 0.08]} />
           </mesh>
-          <mesh position={[0, -(doorH / 2 - 0.024), 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.48, 0.05, 0.048]} />
+          <mesh position={[-0.45, 0, 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[0.08, doorH, 0.08]} />
           </mesh>
-          {/* Left & right door stiles */}
-          <mesh position={[-0.215, 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.05, doorH, 0.048]} />
+          <mesh position={[0.45, 0, 0]} material={gm.blackFrame} castShadow>
+            <boxGeometry args={[0.08, doorH, 0.08]} />
           </mesh>
-          <mesh position={[0.215, 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.05, doorH, 0.048]} />
-          </mesh>
-          {/* Clear glass panel */}
           <mesh material={gm.clearGlass}>
-            <boxGeometry args={[0.38, doorH - 0.1, 0.014]} />
+            <boxGeometry args={[0.82, doorH - 0.16, 0.02]} />
           </mesh>
         </group>
       ))}
 
-      {/* Symmetrical Tall Satin Stainless Steel C-Handles at Center Stile Pair */}
-      {[-0.048, 0.048].map((hx, idx) => {
-        const dir = idx === 0 ? -1 : 1;
-        return (
-          <group key={idx} position={[hx, 0.72, 0]}>
-            <mesh position={[0, 0, 0.058]} material={gm.satinChrome} castShadow>
-              <cylinderGeometry args={[0.012, 0.012, 0.42, 16]} />
-            </mesh>
-            <mesh position={[0, 0, -0.058]} material={gm.satinChrome} castShadow>
-              <cylinderGeometry args={[0.012, 0.012, 0.42, 16]} />
-            </mesh>
-            {[0.17, -0.17].map((sy) => (
-              <mesh
-                key={sy}
-                position={[dir * 0.028, sy, 0]}
-                rotation={[Math.PI / 2, 0, 0]}
-                material={gm.satinChrome}
-              >
-                <cylinderGeometry args={[0.01, 0.01, 0.12, 12]} />
-              </mesh>
-            ))}
-          </group>
-        );
-      })}
+      {/* Stainless architectural C-handles */}
+      {[-0.1, 0.1].map((hx) => (
+        <mesh key={hx} position={[hx, 1.28, 0.08]} material={gm.satinChrome} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.72, 14]} />
+        </mesh>
+      ))}
     </group>
   );
 }
 
-/**
- * SYS-04: PT-DOOR Black-Framed Pivot & Slide Architectural Door (Reference Image 4)
- */
-function PtDoorModel({ gm }: { gm: GalleryMaterials }) {
-  const portalW = 1.38;
-  const portalH = 1.72;
-  const leafW = 0.68;
-  const leafH = 1.56;
-
-  return (
-    <group>
-      {/* Wide Matte-Black Architectural Portal Surround */}
-      <mesh position={[-(portalW / 2 - 0.042), portalH / 2, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.085, portalH, 0.088]} />
-      </mesh>
-      <mesh position={[portalW / 2 - 0.042, portalH / 2, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.085, portalH, 0.088]} />
-      </mesh>
-      {/* Portal Top Header Lintel + Stepped Upper Slide Rail */}
-      <mesh position={[0, portalH - 0.05, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[portalW, 0.1, 0.095]} />
-      </mesh>
-      <mesh position={[-0.08, portalH - 0.115, 0.015]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[portalW - 0.24, 0.045, 0.075]} />
-      </mesh>
-
-      {/* Prominent Top-Right Black Pivot / Slider Housing Block */}
-      <mesh position={[portalW / 2 - 0.11, portalH - 0.045, 0.045]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.11, 0.12, 0.14]} />
-      </mesh>
-
-      {/* Open Single Black-Framed Clear Glass PT-Door Leaf Pivoted Forward on Right */}
-      <group position={[portalW / 2 - 0.09, 0.02, 0.02]} rotation={[0, 1.18, 0]}>
-        {/* Hinged right vertical edge at local x = 0, swinging forward (+Z) as leaf extends -X */}
-        <group position={[-leafW / 2, leafH / 2, 0]}>
-          <mesh position={[0, leafH / 2 - 0.022, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[leafW, 0.046, 0.044]} />
-          </mesh>
-          <mesh position={[0, -(leafH / 2 - 0.022), 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[leafW, 0.046, 0.044]} />
-          </mesh>
-          <mesh position={[-(leafW / 2 - 0.022), 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.046, leafH, 0.044]} />
-          </mesh>
-          <mesh position={[leafW / 2 - 0.022, 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.046, leafH, 0.044]} />
-          </mesh>
-          <mesh material={gm.clearGlass}>
-            <boxGeometry args={[leafW - 0.075, leafH - 0.075, 0.012]} />
-          </mesh>
-        </group>
-      </group>
-    </group>
-  );
-}
-
-/**
- * SYS-05: Wardrobe Profile Curved J-Pull Gold Extrusion (Reference Image 5)
- */
-function WardrobeProfileModel({
-  geometry,
-  gm,
-}: {
-  geometry: THREE.ExtrudeGeometry;
-  gm: GalleryMaterials;
-}) {
-  const matPair = useMemo(
-    () => [gm.silverCutEnd, gm.goldAnodizedExtrusion],
-    [gm.silverCutEnd, gm.goldAnodizedExtrusion]
-  );
-
-  return (
-    <group position={[0.04, 0.54, 0]} rotation={[-0.08, -0.88, 0.04]} scale={1.34}>
-      <mesh geometry={geometry} material={matPair} castShadow receiveShadow />
-    </group>
-  );
-}
-
-interface ApplicationStationProps {
-  app: ApplicationSpec;
-  materials: TaitonMaterialSet;
-  galleryMaterials: GalleryMaterials;
-  wardrobeProfileGeo: THREE.ExtrudeGeometry;
-  isSelected: boolean;
-  onSelect: (app: ApplicationSpec) => void;
-  scrollProgressRef: React.MutableRefObject<number>;
-}
-
-function ApplicationStation({
+function BuildingHotspotTag({
   app,
-  materials,
-  galleryMaterials,
-  wardrobeProfileGeo,
+  position,
+  visible,
   isSelected,
   onSelect,
-  scrollProgressRef,
-}: ApplicationStationProps) {
+}: {
+  app: ApplicationSpec;
+  position: [number, number, number];
+  visible: boolean;
+  isSelected: boolean;
+  onSelect: (app: ApplicationSpec) => void;
+}) {
   const [hovered, setHovered] = useState(false);
-  const itemRef = useRef<THREE.Group>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
-  const labelButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    document.body.style.cursor = hovered ? 'pointer' : 'auto';
-    return () => {
-      document.body.style.cursor = 'auto';
-    };
-  }, [hovered]);
-
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const p = scrollProgressRef.current;
-    const galleryActive =
-      THREE.MathUtils.smoothstep(p, 0.7, 0.76) * (1 - THREE.MathUtils.smoothstep(p, 0.87, 0.92));
-    const labelsVisible = p >= 0.7 && p <= 0.89;
-
-    if (labelButtonRef.current) {
-      labelButtonRef.current.style.opacity = labelsVisible ? (hovered || isSelected ? '1' : '0.84') : '0';
-      labelButtonRef.current.style.visibility = labelsVisible ? 'visible' : 'hidden';
-      labelButtonRef.current.style.pointerEvents = labelsVisible ? 'auto' : 'none';
-    }
-
-    if (itemRef.current) {
-      const targetScale = (hovered || isSelected ? 1.09 : 1.0) * galleryActive;
-      const s = THREE.MathUtils.damp(itemRef.current.scale.x, Math.max(targetScale, 0.001), 6, dt);
-      itemRef.current.scale.setScalar(s);
-      itemRef.current.rotation.y =
-        Math.sin(state.clock.elapsedTime * 0.45 + app.position[0]) * 0.16 +
-        (hovered || isSelected ? 0.35 : 0);
-    }
-
-    if (ringRef.current) {
-      const mat = ringRef.current.material as THREE.MeshBasicMaterial;
-      mat.color.set(hovered || isSelected ? '#14367D' : '#87CEEB');
-      mat.opacity = THREE.MathUtils.damp(mat.opacity, hovered || isSelected ? 0.95 : 0.45, 8, dt);
-    }
-  });
-
-  const renderStationProduct = () => {
-    switch (app.id) {
-      case 'sliding-folding':
-        return <SlidingFoldingModel gm={galleryMaterials} />;
-      case 'shower-enclosures':
-        return <ShowerEnclosureModel gm={galleryMaterials} />;
-      case 'office-partitions':
-        return <OfficePartitionModel gm={galleryMaterials} />;
-      case 'wardrobe-systems':
-        return <PtDoorModel gm={galleryMaterials} />;
-      case 'aluminium-profiles':
-        return <WardrobeProfileModel geometry={wardrobeProfileGeo} gm={galleryMaterials} />;
-      default:
-        return null;
-    }
-  };
+  if (!visible) return null;
 
   return (
-    <group position={app.position}>
-      {/* Dark Architectural Slate & Steel Pedestal slab */}
-      <mesh position={[0, -1.08, 0]} receiveShadow material={materials.anodizedAluminium}>
-        <cylinderGeometry args={[0.92, 1.02, 0.12, 32]} />
-      </mesh>
-      <mesh ref={ringRef} position={[0, -1.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.85, 0.89, 48]} />
-        <meshBasicMaterial color="#87CEEB" transparent opacity={0.65} side={THREE.DoubleSide} />
-      </mesh>
-
-      <group
-        ref={itemRef}
-        position={[0, -0.98, 0]}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          soundEngine.playHoverCue();
-        }}
-        onPointerOut={() => setHovered(false)}
+    <Html position={position} center distanceFactor={15}>
+      <button
+        type="button"
+        aria-label={`Inspect ${app.code} ${app.name}`}
         onClick={(e) => {
           e.stopPropagation();
           soundEngine.playSelectCue();
           onSelect(app);
         }}
+        onMouseEnter={() => {
+          setHovered(true);
+          soundEngine.playHoverCue();
+        }}
+        onMouseLeave={() => setHovered(false)}
+        className={`cursor-pointer whitespace-nowrap rounded-sm border px-3 py-1.5 text-center shadow-[0_10px_24px_-6px_rgba(20,54,125,0.2)] backdrop-blur-md transition-all ${
+          isSelected || hovered
+            ? 'border-[#14367D] bg-[#EAF6FF] -translate-y-0.5'
+            : 'border-[#D5E8F5] bg-[#FFFFFF]/95'
+        }`}
       >
-        {renderStationProduct()}
-
-        {/* Interactive floating index label visible during Scene 06 */}
-        <Html
-          position={[0, 2.15, 0]}
-          center
-          distanceFactor={10}
-          style={{ pointerEvents: 'none' }}
-        >
-          <button
-            ref={labelButtonRef}
-            type="button"
-            aria-label={`Inspect ${app.code} ${app.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              soundEngine.playSelectCue();
-              onSelect(app);
-            }}
-            onMouseEnter={() => {
-              setHovered(true);
-              soundEngine.playHoverCue();
-            }}
-            onMouseLeave={() => setHovered(false)}
-            style={{
-              opacity: 0,
-              visibility: 'hidden',
-              pointerEvents: 'none',
-              transition:
-                'opacity 250ms ease, border-color 250ms ease, background-color 250ms ease, transform 250ms ease',
-            }}
-            className="cursor-pointer whitespace-nowrap rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/95 px-3 py-1.5 text-center shadow-[0_10px_24px_-6px_rgba(20,54,125,0.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#87CEEB] hover:bg-[#EAF6FF]"
-          >
-            <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#14367D]">
-              {app.code}
-            </div>
-            <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#172B3A]">
-              {app.name}
-            </div>
-          </button>
-        </Html>
-      </group>
-    </group>
+        <div className="font-mono text-[9px] font-medium tracking-[0.22em] text-[#14367D]">
+          {app.code}
+        </div>
+        <div className="font-sans text-[11px] font-semibold tracking-[0.06em] text-[#172B3A]">
+          {app.name}
+        </div>
+      </button>
+    </Html>
   );
 }
 
 /**
- * Scene 06: Five Architectural Hardware Applications arranged along an atmospheric curved gallery.
+ * Scene 06: Three Separate Architectural Product Buildings along the TAITON Campus:
+ * - [16, 0, -102]  Sliding & Folding Systems Glass Villa (SYS-01)
+ * - [-15, 0, -124] Commercial Office Partitions Tower (SYS-03)
+ * - [15, 0, -146]  Luxury Bedroom & Wardrobe Residence (SYS-04 & SYS-05)
  */
 export function ApplicationsGallery({
   materials,
   scrollProgressRef,
   selectedApp,
   onSelectApp,
+  isMobile,
+  isDraggingObjectRef,
 }: ApplicationsGalleryProps) {
   const galleryRootRef = useRef<THREE.Group>(null);
+  const [tagsVisible, setTagsVisible] = useState(false);
   const wardrobeProfileGeo = useMemo(() => createWardrobeProfileGeometry(), []);
 
   const galleryMaterials = useMemo<GalleryMaterials>(() => {
@@ -596,43 +275,38 @@ export function ApplicationsGallery({
     const goldFrame = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#D8A952'),
       emissive: new THREE.Color('#3F2C09'),
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.22,
       metalness: 0.78,
       roughness: 0.22,
       clearcoat: 0.5,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 2.35,
+      envMapIntensity: 2.2,
     });
 
     const goldAnodizedExtrusion = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#E3B864'),
       emissive: new THREE.Color('#5C400D'),
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.25,
       roughnessMap: textures.brushedRoughness,
       bumpMap: textures.brushedBump,
       bumpScale: 0.002,
       metalness: 0.72,
       roughness: 0.24,
-      envMapIntensity: 2.4,
+      envMapIntensity: 2.3,
     });
 
     const silverCutEnd = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#F2F6FA'),
-      emissive: new THREE.Color('#5A6470'),
-      emissiveIntensity: 0.34,
-      metalness: 0.65,
+      metalness: 0.68,
       roughness: 0.22,
-      envMapIntensity: 2.35,
+      envMapIntensity: 2.2,
     });
 
     const satinChrome = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#EDF2F7'),
-      emissive: new THREE.Color('#38414C'),
-      emissiveIntensity: 0.22,
-      metalness: 0.7,
+      metalness: 0.72,
       roughness: 0.18,
       clearcoat: 0.65,
-      envMapIntensity: 2.4,
+      envMapIntensity: 2.3,
     });
 
     return {
@@ -642,43 +316,342 @@ export function ApplicationsGallery({
       satinChrome,
       blackFrame: materials.blackChrome,
       clearGlass: materials.clearGlass,
+      smokedGlass: materials.smokedGlass,
       stoneBase: materials.architecturalStone,
     };
   }, [materials]);
 
-  // Cleanup GPU allocations on unmount
+  const bldgMats = useMemo(
+    () => ({
+      plaster: new THREE.MeshStandardMaterial({ color: '#F1EDE6', roughness: 0.76 }),
+      warmConcrete: new THREE.MeshStandardMaterial({ color: '#D7CFC3', roughness: 0.74 }),
+      oak: new THREE.MeshStandardMaterial({ color: '#BA946C', roughness: 0.52 }),
+      walnut: new THREE.MeshStandardMaterial({ color: '#583C28', roughness: 0.5 }),
+      cedar: new THREE.MeshStandardMaterial({ color: '#8E5B37', roughness: 0.58 }),
+      linen: new THREE.MeshStandardMaterial({ color: '#EAE3D8', roughness: 0.9 }),
+      charcoalDesk: new THREE.MeshStandardMaterial({ color: '#292F38', roughness: 0.45, metalness: 0.2 }),
+      ledGlow: new THREE.MeshBasicMaterial({ color: '#FFE7BD' }),
+      coolLed: new THREE.MeshBasicMaterial({ color: '#EFF6FC' }),
+    }),
+    []
+  );
+
   useEffect(() => {
     return () => {
       wardrobeProfileGeo.dispose();
-      galleryMaterials.goldAnodizedExtrusion.map?.dispose();
       galleryMaterials.goldFrame.dispose();
       galleryMaterials.goldAnodizedExtrusion.dispose();
       galleryMaterials.silverCutEnd.dispose();
       galleryMaterials.satinChrome.dispose();
+      Object.values(bldgMats).forEach((m) => m.dispose());
     };
-  }, [wardrobeProfileGeo, galleryMaterials]);
+  }, [wardrobeProfileGeo, galleryMaterials, bldgMats]);
 
   useFrame(() => {
     const p = scrollProgressRef.current;
+    const isVis = p >= 0.66 && p <= 0.92;
     if (galleryRootRef.current) {
-      galleryRootRef.current.visible = p >= 0.69 && p <= 0.91;
+      galleryRootRef.current.visible = isVis;
+    }
+    const showTags = p >= 0.71 && p <= 0.89;
+    if (showTags !== tagsVisible) {
+      setTagsVisible(showTags);
     }
   });
 
+  const sysSliding = APPLICATIONS[0];
+  const sysOffice = APPLICATIONS[2];
+  const sysPtDoor = APPLICATIONS[3];
+  const sysWardrobe = APPLICATIONS[4];
+  const castShadow = !isMobile;
+
   return (
     <group ref={galleryRootRef}>
-      {APPLICATIONS.map((app) => (
-        <ApplicationStation
-          key={app.id}
-          app={app}
-          materials={materials}
-          galleryMaterials={galleryMaterials}
-          wardrobeProfileGeo={wardrobeProfileGeo}
-          isSelected={selectedApp?.id === app.id}
+      {/* =====================================================================
+          BUILDING 4A: SLIDING & FOLDING SYSTEMS VILLA ([16, 0, -102])
+         ===================================================================== */}
+      <InteractiveBuildingRig
+        position={[16, 0, -102]}
+        initialYaw={-0.36}
+        isDraggingObjectRef={isDraggingObjectRef}
+      >
+        <pointLight position={[0, 3.6, 1.5]} intensity={20} distance={14} decay={2} color="#FFF3E0" />
+        {/* Stone terrace plinth & oak pavilion floor */}
+        <mesh position={[0, 0.05, 0]} receiveShadow material={bldgMats.warmConcrete}>
+          <boxGeometry args={[11.6, 0.12, 9.2]} />
+        </mesh>
+        <mesh position={[0, 0.12, -0.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={bldgMats.oak}>
+          <planeGeometry args={[10.4, 7.6]} />
+        </mesh>
+        {/* Cantilevered Roof & Cedar Soffit */}
+        <mesh position={[0, 4.05, 0]} castShadow={castShadow} material={bldgMats.plaster}>
+          <boxGeometry args={[11.8, 0.36, 9.4]} />
+        </mesh>
+        <mesh position={[0, 3.84, 0]} material={bldgMats.cedar}>
+          <boxGeometry args={[11.2, 0.08, 8.8]} />
+        </mesh>
+        {/* Side & Rear Architectural Walls */}
+        <mesh position={[-5.3, 2.0, -0.4]} material={bldgMats.plaster} receiveShadow>
+          <boxGeometry args={[0.35, 3.8, 7.8]} />
+        </mesh>
+        <mesh position={[5.3, 2.0, -0.4]} material={bldgMats.plaster} receiveShadow>
+          <boxGeometry args={[0.35, 3.8, 7.8]} />
+        </mesh>
+        <mesh position={[0, 2.0, -4.1]} material={bldgMats.warmConcrete} receiveShadow>
+          <boxGeometry args={[10.8, 3.8, 0.35]} />
+        </mesh>
+        {/* Interior Modern Dining Table */}
+        <mesh position={[0.4, 0.78, -2.0]} material={bldgMats.walnut} castShadow={castShadow}>
+          <boxGeometry args={[2.4, 0.08, 1.15]} />
+        </mesh>
+        <mesh position={[0.4, 0.4, -2.0]} material={galleryMaterials.blackFrame}>
+          <boxGeometry args={[1.4, 0.72, 0.5]} />
+        </mesh>
+
+        {/* Full-Scale 4-Leaf Bi-Fold Glass System across Front Pavilion Opening */}
+        <group
+          position={[0, 0.12, 2.2]}
+          onClick={(e) => {
+            e.stopPropagation();
+            soundEngine.playSelectCue();
+            onSelectApp(sysSliding);
+          }}
+        >
+          <SlidingFoldingInstallation gm={galleryMaterials} />
+        </group>
+
+        <BuildingHotspotTag
+          app={sysSliding}
+          position={[0, 4.75, 2.4]}
+          visible={tagsVisible}
+          isSelected={selectedApp?.id === sysSliding.id}
           onSelect={onSelectApp}
-          scrollProgressRef={scrollProgressRef}
         />
-      ))}
+      </InteractiveBuildingRig>
+
+      {/* =====================================================================
+          BUILDING 4B: COMMERCIAL OFFICE PARTITIONS TOWER ([-15, 0, -124])
+         ===================================================================== */}
+      <InteractiveBuildingRig
+        position={[-15, 0, -124]}
+        initialYaw={0.34}
+        isDraggingObjectRef={isDraggingObjectRef}
+      >
+        <pointLight position={[0, 4.2, 1.5]} intensity={22} distance={15} decay={2} color="#F2F7FC" />
+        {/* Commercial Granite Plaza Base & Interior Stone Floor */}
+        <mesh position={[0, 0.06, 0]} receiveShadow material={galleryMaterials.stoneBase}>
+          <boxGeometry args={[12.6, 0.14, 9.8]} />
+        </mesh>
+        <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={bldgMats.plaster}>
+          <planeGeometry args={[11.6, 8.8]} />
+        </mesh>
+        {/* Upper Commercial Curtain-Wall Floor & Roof Parapet */}
+        <mesh position={[0, 3.85, 0]} material={bldgMats.charcoalDesk} castShadow={castShadow}>
+          <boxGeometry args={[12.4, 0.28, 9.6]} />
+        </mesh>
+        <mesh position={[0, 5.35, 0]} material={bldgMats.plaster} castShadow={castShadow}>
+          <boxGeometry args={[12.4, 0.36, 9.6]} />
+        </mesh>
+        {/* Structural Columns & Rear Executive Wall */}
+        {[-5.6, 5.6].map((cx) => (
+          <mesh key={cx} position={[cx, 2.7, 4.2]} material={bldgMats.charcoalDesk} castShadow={castShadow}>
+            <boxGeometry args={[0.35, 5.2, 0.35]} />
+          </mesh>
+        ))}
+        <mesh position={[-5.7, 2.7, -0.2]} material={bldgMats.plaster}>
+          <boxGeometry args={[0.32, 5.1, 8.8]} />
+        </mesh>
+        <mesh position={[5.7, 2.7, -0.2]} material={bldgMats.plaster}>
+          <boxGeometry args={[0.32, 5.1, 8.8]} />
+        </mesh>
+        <mesh position={[0, 2.7, -4.4]} material={bldgMats.warmConcrete}>
+          <boxGeometry args={[11.6, 5.1, 0.32]} />
+        </mesh>
+        {/* Linear Ceiling Light Strips */}
+        <mesh position={[0, 3.68, -1.6]} material={bldgMats.coolLed}>
+          <boxGeometry args={[5.4, 0.04, 0.18]} />
+        </mesh>
+        {/* Executive Conference Table & Chairs inside Office */}
+        <mesh position={[0, 0.82, -2.0]} material={bldgMats.walnut} castShadow={castShadow}>
+          <boxGeometry args={[3.4, 0.08, 1.35]} />
+        </mesh>
+        <mesh position={[0, 0.44, -2.0]} material={galleryMaterials.blackFrame}>
+          <boxGeometry args={[1.8, 0.72, 0.55]} />
+        </mesh>
+        {[-1.1, 0, 1.1].map((cx) => (
+          <mesh key={cx} position={[cx, 0.55, -2.95]} material={bldgMats.charcoalDesk}>
+            <boxGeometry args={[0.52, 0.82, 0.5]} />
+          </mesh>
+        ))}
+
+        {/* Acoustic Double-Glazed Office Partition System */}
+        <group
+          position={[0, 0.14, 1.6]}
+          onClick={(e) => {
+            e.stopPropagation();
+            soundEngine.playSelectCue();
+            onSelectApp(sysOffice);
+          }}
+        >
+          <OfficePartitionInstallation gm={galleryMaterials} />
+        </group>
+
+        <BuildingHotspotTag
+          app={sysOffice}
+          position={[0, 4.45, 2.2]}
+          visible={tagsVisible}
+          isSelected={selectedApp?.id === sysOffice.id}
+          onSelect={onSelectApp}
+        />
+      </InteractiveBuildingRig>
+
+      {/* =====================================================================
+          BUILDING 4C: LUXURY BEDROOM & WARDROBE RESIDENCE ([15, 0, -146])
+         ===================================================================== */}
+      <InteractiveBuildingRig
+        position={[15, 0, -146]}
+        initialYaw={-0.36}
+        isDraggingObjectRef={isDraggingObjectRef}
+      >
+        <pointLight position={[0, 3.5, 1.5]} intensity={22} distance={14} decay={2} color="#FFF0D8" />
+        {/* Residence Stone Plinth & Warm Oak Bedroom Floor */}
+        <mesh position={[0, 0.05, 0]} receiveShadow material={bldgMats.warmConcrete}>
+          <boxGeometry args={[11.8, 0.12, 9.4]} />
+        </mesh>
+        <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={bldgMats.oak}>
+          <planeGeometry args={[10.8, 8.4]} />
+        </mesh>
+        {/* Architectural Roof & Warm Cedar Ceiling */}
+        <mesh position={[0, 4.05, 0]} castShadow={castShadow} material={bldgMats.plaster}>
+          <boxGeometry args={[12.0, 0.34, 9.6]} />
+        </mesh>
+        <mesh position={[0, 3.85, 0]} material={bldgMats.cedar}>
+          <boxGeometry args={[11.4, 0.08, 9.0]} />
+        </mesh>
+        {/* Bedroom Plaster Walls */}
+        <mesh position={[-5.4, 2.0, 0]} material={bldgMats.plaster}>
+          <boxGeometry args={[0.35, 3.8, 8.6]} />
+        </mesh>
+        <mesh position={[0, 2.0, -4.2]} material={bldgMats.warmConcrete}>
+          <boxGeometry args={[11.0, 3.8, 0.35]} />
+        </mesh>
+
+        {/* King Platform Bed & Upholstered Headboard (Left Bedroom Zone) */}
+        <group position={[-2.6, 0.12, -1.6]}>
+          <mesh position={[0, 0.65, -2.1]} material={bldgMats.walnut} castShadow={castShadow}>
+            <boxGeometry args={[3.2, 1.3, 0.16]} />
+          </mesh>
+          <mesh position={[0, 0.24, -0.7]} material={bldgMats.linen} castShadow={castShadow}>
+            <boxGeometry args={[2.25, 0.42, 2.55]} />
+          </mesh>
+          <mesh position={[0, 0.48, -1.55]} material={bldgMats.plaster}>
+            <boxGeometry args={[1.9, 0.18, 0.55]} />
+          </mesh>
+        </group>
+
+        {/* Full-Height Smoked Glass Wardrobe System with 2700K LED Vertical Stiles (SYS-05) */}
+        <group
+          position={[2.3, 0.12, -3.3]}
+          onClick={(e) => {
+            e.stopPropagation();
+            soundEngine.playSelectCue();
+            onSelectApp(sysWardrobe);
+          }}
+        >
+          {/* Wardrobe carcass */}
+          <mesh position={[0, 1.7, -0.36]} material={bldgMats.walnut}>
+            <boxGeometry args={[3.8, 3.35, 0.08]} />
+          </mesh>
+          {[0.8, 1.65, 2.5].map((sy) => (
+            <mesh key={sy} position={[0, sy, 0]} material={bldgMats.oak}>
+              <boxGeometry args={[3.65, 0.04, 0.65]} />
+            </mesh>
+          ))}
+          {/* 4 Smoked Glass Wardrobe Doors with Illuminated Champagne Frames */}
+          {[-1.35, -0.45, 0.45, 1.35].map((wx, idx) => (
+            <group key={idx} position={[wx, 1.68, 0.36]}>
+              <mesh material={galleryMaterials.smokedGlass}>
+                <boxGeometry args={[0.84, 3.25, 0.024]} />
+              </mesh>
+              <mesh position={[-0.43, 0, 0]} material={galleryMaterials.blackFrame}>
+                <boxGeometry args={[0.045, 3.32, 0.045]} />
+              </mesh>
+              <mesh position={[0.43, 0, 0]} material={galleryMaterials.blackFrame}>
+                <boxGeometry args={[0.045, 3.32, 0.045]} />
+              </mesh>
+              <mesh position={[-0.38, 0, -0.02]} material={bldgMats.ledGlow}>
+                <boxGeometry args={[0.018, 3.15, 0.015]} />
+              </mesh>
+            </group>
+          ))}
+          {/* Foreground Wardrobe J-Pull Profile Cutaway Sample on Dressing Island */}
+          <group position={[0, 0.86, 1.55]} rotation={[-0.08, -0.7, 0.04]} scale={0.7}>
+            <mesh
+              geometry={wardrobeProfileGeo}
+              material={[galleryMaterials.silverCutEnd, galleryMaterials.goldAnodizedExtrusion]}
+              castShadow
+            />
+          </group>
+          <mesh position={[0, 0.36, 1.55]} material={bldgMats.warmConcrete} castShadow={castShadow}>
+            <boxGeometry args={[1.6, 0.7, 0.9]} />
+          </mesh>
+        </group>
+
+        {/* PT-DOOR Black-Framed Concealed Pivot Door at Dressing Suite Entrance (SYS-04) */}
+        <group
+          position={[0.4, 0.12, 1.9]}
+          onClick={(e) => {
+            e.stopPropagation();
+            soundEngine.playSelectCue();
+            onSelectApp(sysPtDoor);
+          }}
+        >
+          <mesh position={[-0.78, 1.65, 0]} material={galleryMaterials.blackFrame} castShadow>
+            <boxGeometry args={[0.1, 3.3, 0.12]} />
+          </mesh>
+          <mesh position={[0.78, 1.65, 0]} material={galleryMaterials.blackFrame} castShadow>
+            <boxGeometry args={[0.1, 3.3, 0.12]} />
+          </mesh>
+          <mesh position={[0, 3.25, 0]} material={galleryMaterials.blackFrame} castShadow>
+            <boxGeometry args={[1.66, 0.12, 0.12]} />
+          </mesh>
+          {/* Pivoted glass door leaf */}
+          <group position={[0.68, 0, 0]} rotation={[0, 0.95, 0]}>
+            <group position={[-0.64, 1.6, 0]}>
+              <mesh position={[0, 1.56, 0]} material={galleryMaterials.blackFrame}>
+                <boxGeometry args={[1.28, 0.06, 0.06]} />
+              </mesh>
+              <mesh position={[0, -1.56, 0]} material={galleryMaterials.blackFrame}>
+                <boxGeometry args={[1.28, 0.06, 0.06]} />
+              </mesh>
+              <mesh position={[-0.61, 0, 0]} material={galleryMaterials.blackFrame}>
+                <boxGeometry args={[0.06, 3.18, 0.06]} />
+              </mesh>
+              <mesh position={[0.61, 0, 0]} material={galleryMaterials.blackFrame}>
+                <boxGeometry args={[0.06, 3.18, 0.06]} />
+              </mesh>
+              <mesh material={galleryMaterials.clearGlass}>
+                <boxGeometry args={[1.16, 3.06, 0.02]} />
+              </mesh>
+            </group>
+          </group>
+        </group>
+
+        <BuildingHotspotTag
+          app={sysPtDoor}
+          position={[0.2, 4.45, 2.0]}
+          visible={tagsVisible}
+          isSelected={selectedApp?.id === sysPtDoor.id}
+          onSelect={onSelectApp}
+        />
+        <BuildingHotspotTag
+          app={sysWardrobe}
+          position={[2.9, 4.45, -1.6]}
+          visible={tagsVisible}
+          isSelected={selectedApp?.id === sysWardrobe.id}
+          onSelect={onSelectApp}
+        />
+      </InteractiveBuildingRig>
     </group>
   );
 }

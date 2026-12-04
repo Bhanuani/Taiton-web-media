@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getProceduralTextures } from './textures';
+import { InteractiveBuildingRig } from './InteractiveBuildingRig';
 import type { TaitonMaterialSet } from './materials';
 
 interface AluminiumProfileShowcaseProps {
@@ -333,7 +334,7 @@ export function AluminiumProfileShowcase({
     const dt = Math.min(delta, 0.05);
 
     if (sceneRootRef.current) {
-      sceneRootRef.current.visible = p >= 0.21 && p <= 0.5;
+      sceneRootRef.current.visible = p >= 0.18 && p <= 0.54;
     }
 
     if (groupRef.current) {
@@ -347,28 +348,93 @@ export function AluminiumProfileShowcase({
 
       finalQuat.copy(currentUserQuat.current).multiply(baseQuat);
       groupRef.current.quaternion.copy(finalQuat);
-      groupRef.current.position.y = 1.4 + Math.sin(state.clock.elapsedTime * 0.8) * 0.04;
+      groupRef.current.position.y = 1.4 + Math.sin(state.clock.elapsedTime * 0.8) * 0.03;
     }
   });
 
   const baseScale = isMobile ? 0.58 : 0.68;
+  const pavilionMat = useMemo(
+    () => ({
+      plaster: new THREE.MeshStandardMaterial({ color: '#EDE7DE', roughness: 0.78 }),
+      cedar: new THREE.MeshStandardMaterial({ color: '#8E5A36', roughness: 0.58 }),
+      stone: new THREE.MeshStandardMaterial({ color: '#CFC6B8', roughness: 0.68 }),
+      oak: new THREE.MeshStandardMaterial({ color: '#B7936B', roughness: 0.5 }),
+      water: new THREE.MeshPhysicalMaterial({
+        color: '#5CA5C7',
+        roughness: 0.06,
+        transparent: true,
+        opacity: 0.8,
+        clearcoat: 1,
+      }),
+    }),
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      Object.values(pavilionMat).forEach((m) => m.dispose());
+    };
+  }, [pavilionMat]);
 
   return (
-    <group ref={sceneRootRef} position={[0, 0, -12]}>
-      {/* Dedicated warm studio lighting sculpting the gold extrusion & bright silver cut-end cross-section */}
-      <pointLight position={[1.4, 2.2, 2.6]} intensity={24} distance={11} decay={2} color="#FFF6E5" />
-      <pointLight position={[2.4, 3.2, 1.2]} intensity={22} distance={11} decay={2} color="#FFEFD1" />
-      <pointLight position={[-1.8, 2.6, -2.8]} intensity={12} distance={11} decay={2} color="#DCE6F0" />
+    <group ref={sceneRootRef}>
+      <InteractiveBuildingRig
+        position={[18, 0, -34]}
+        autoCenterActive={false}
+        isDraggingObjectRef={isDraggingObjectRef}
+      >
+        {/* Dedicated studio lighting inside the Extrusion & Glazing Pavilion */}
+        <pointLight position={[1.4, 2.4, 2.6]} intensity={24} distance={12} decay={2} color="#FFF6E5" />
+        <pointLight position={[2.4, 3.2, 1.2]} intensity={22} distance={12} decay={2} color="#FFEFD1" />
+        <pointLight position={[-1.8, 2.6, -2.8]} intensity={14} distance={12} decay={2} color="#DCE6F0" />
 
-      {/* Matte architectural dark stone showroom plinth */}
-      <mesh position={[0, 0.04, 0]} receiveShadow material={materials.architecturalStone}>
-        <cylinderGeometry args={[2.55, 2.75, 0.08, 48]} />
-      </mesh>
-      <mesh position={[0, 0.085, 0]} rotation={[Math.PI / 2, 0, 0]} material={materials.titaniumAccent}>
-        <torusGeometry args={[2.35, 0.012, 8, 64]} />
-      </mesh>
+        {/* Architectural Stone Terrace Plinth & Reflecting Water Edge */}
+        <mesh position={[0, 0.04, 0]} receiveShadow material={pavilionMat.stone}>
+          <boxGeometry args={[12.4, 0.1, 10.6]} />
+        </mesh>
+        <mesh position={[-5.2, 0.095, 0]} rotation={[-Math.PI / 2, 0, 0]} material={pavilionMat.water}>
+          <planeGeometry args={[1.6, 9.6]} />
+        </mesh>
+        {/* Warm Oak Interior Showroom Floor */}
+        <mesh position={[0.6, 0.095, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={pavilionMat.oak}>
+          <planeGeometry args={[9.4, 9.4]} />
+        </mesh>
 
-      {/* Interactive Gold Anodized Aluminium Extrusion */}
+        {/* Pavilion Roof Overhang + Warm Cedar Soffit + Architectural Columns */}
+        <mesh position={[0, 4.45, 0]} castShadow={!isMobile} material={pavilionMat.plaster}>
+          <boxGeometry args={[12.2, 0.34, 10.4]} />
+        </mesh>
+        <mesh position={[0, 4.25, 0]} material={pavilionMat.cedar}>
+          <boxGeometry args={[11.6, 0.08, 9.8]} />
+        </mesh>
+        {[
+          [-4.2, 4.4],
+          [5.0, 4.4],
+          [-4.2, -4.4],
+          [5.0, -4.4],
+        ].map(([cx, cz], idx) => (
+          <mesh key={idx} position={[cx, 2.18, cz]} material={materials.blackChrome} castShadow={!isMobile}>
+            <boxGeometry args={[0.18, 4.25, 0.18]} />
+          </mesh>
+        ))}
+
+        {/* Rear Plaster Feature Wall & Full-Height Glass Sliding Wall Bay */}
+        <mesh position={[0.6, 2.18, -4.6]} material={pavilionMat.plaster} receiveShadow>
+          <boxGeometry args={[9.4, 4.2, 0.28]} />
+        </mesh>
+        <mesh position={[5.2, 2.18, 0]} material={materials.clearGlass}>
+          <boxGeometry args={[0.04, 4.1, 8.8]} />
+        </mesh>
+
+        {/* Architectural Stone Engineering Pedestal Workbench */}
+        <mesh position={[0, 0.45, 0]} receiveShadow castShadow={!isMobile} material={pavilionMat.stone}>
+          <boxGeometry args={[2.9, 0.72, 1.55]} />
+        </mesh>
+        <mesh position={[0, 0.82, 0]} material={materials.anodizedAluminium}>
+          <boxGeometry args={[3.0, 0.04, 1.65]} />
+        </mesh>
+
+        {/* Interactive Gold Anodized Aluminium Extrusion (independent 360° drag) */}
       <group
         ref={groupRef}
         position={[0, 1.4, 0]}
@@ -417,7 +483,8 @@ export function AluminiumProfileShowcase({
           castShadow
           receiveShadow
         />
-      </group>
+        </group>
+      </InteractiveBuildingRig>
     </group>
   );
 }
