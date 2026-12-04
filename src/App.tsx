@@ -51,14 +51,14 @@ export function App() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [drawerSection, setDrawerSection] = useState<DrawerSection>(null);
   const [selectedApp, setSelectedApp] = useState<ApplicationSpec | null>(null);
-  const [viewMode, setViewMode] = useState<'showroom' | 'homepage'>('showroom');
+  const [viewMode, setViewMode] = useState<'showroom' | 'homepage'>('homepage');
   const [showroomReturnKey, setShowroomReturnKey] = useState(0);
 
   const scrollProgressRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const flashOverlayRef = useRef<HTMLDivElement>(null);
   const isTransitioningRef = useRef(false);
-  const viewModeRef = useRef<'showroom' | 'homepage'>('showroom');
+  const viewModeRef = useRef<'showroom' | 'homepage'>('homepage');
   viewModeRef.current = viewMode;
 
   useEffect(() => {
@@ -235,13 +235,13 @@ export function App() {
     });
   }, []);
 
-  if (!webglSupported) {
+  if (!webglSupported && viewMode === 'showroom') {
     return <WebGLFallback />;
   }
 
   return (
     <div className="relative bg-[#FFFFFF] text-[#172B3A]">
-      <Preloader progress={loadProgress} visible={preloaderVisible} />
+      <Preloader progress={loadProgress} visible={viewMode === 'showroom' && preloaderVisible} />
 
       <ExperienceCanvas
         scrollProgressRef={scrollProgressRef}
