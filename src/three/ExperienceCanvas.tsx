@@ -79,7 +79,7 @@ export function ExperienceCanvas({
   return (
     <div
       aria-hidden={paused}
-      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#FFFFFF] ${
+      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#CFE3F2] ${
         paused ? 'pointer-events-none invisible' : ''
       }`}
     >
@@ -88,7 +88,7 @@ export function ExperienceCanvas({
         style={{ touchAction: 'pan-y' }}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
-        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
+        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 240 }}
         gl={{
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',
@@ -112,6 +112,7 @@ export function ExperienceCanvas({
           isDraggingDoorRef={isDraggingDoorRef}
           showroomReturnKey={showroomReturnKey}
           onCrossedDoorway={onCrossedDoorway}
+          paused={paused}
         />
 
         {/* Stage 2 Hero 3D Architectural Glass Partition */}

@@ -15,6 +15,7 @@ interface CameraRigProps {
   isDraggingDoorRef: React.MutableRefObject<boolean>;
   showroomReturnKey: number;
   onCrossedDoorway: () => void;
+  paused?: boolean;
 }
 
 function sampleKeyframes(progress: number) {
@@ -53,12 +54,15 @@ export function CameraRig({
   isDraggingDoorRef,
   showroomReturnKey,
   onCrossedDoorway,
+  paused = false,
 }: CameraRigProps) {
   const { camera, pointer } = useThree();
   const smoothedProgress = useRef(0);
   const currentPos = useRef(new THREE.Vector3(0, 2.75, 14.2));
   const currentTarget = useRef(new THREE.Vector3(0, 2.2, 0));
   const crossedTriggeredRef = useRef(false);
+  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const keyboardOffsetRef = useRef({ x: 0, y: 0 });
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
@@ -72,10 +76,54 @@ export function CameraRig({
     smoothedProgress.current = p;
     currentPos.current.set(kf.position[0], kf.position[1], kf.position[2]);
     currentTarget.current.set(kf.target[0], kf.target[1], kf.target[2]);
+    keyboardOffsetRef.current.x = 0;
+    keyboardOffsetRef.current.y = 0;
     camera.position.copy(currentPos.current);
     camera.lookAt(currentTarget.current);
     crossedTriggeredRef.current = false;
   }, [showroomReturnKey, camera, scrollProgressRef]);
+
+  // Allow users to explore rooms using keyboard controls (A/D or Left/Right pan, Q/E height, W/S walk, R reset)
+  useEffect(() => {
+    if (paused) {
+      pressedKeysRef.current.clear();
+      return;
+    }
+
+    const isInteractiveElement = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isInteractiveElement(e.target)) return;
+      if (e.code === 'KeyR') {
+        keyboardOffsetRef.current.x = 0;
+        keyboardOffsetRef.current.y = 0;
+        return;
+      }
+      pressedKeysRef.current.add(e.code);
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      pressedKeysRef.current.delete(e.code);
+    };
+
+    const onBlur = () => {
+      pressedKeysRef.current.clear();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      pressedKeysRef.current.clear();
+    };
+  }, [paused]);
 
   useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
@@ -101,12 +149,38 @@ export function CameraRig({
     const mouseX = pointer.x * parallaxScale;
     const mouseY = pointer.y * (parallaxScale * 0.55);
 
+    const keys = pressedKeysRef.current;
+    if (keys.size > 0) {
+      const panSpeed = 1.85 * clampedDelta;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) {
+        keyboardOffsetRef.current.x = THREE.MathUtils.clamp(keyboardOffsetRef.current.x - panSpeed, -1.6, 1.6);
+      }
+      if (keys.has('ArrowRight') || keys.has('KeyD')) {
+        keyboardOffsetRef.current.x = THREE.MathUtils.clamp(keyboardOffsetRef.current.x + panSpeed, -1.6, 1.6);
+      }
+      if (keys.has('KeyQ')) {
+        keyboardOffsetRef.current.y = THREE.MathUtils.clamp(keyboardOffsetRef.current.y - panSpeed * 0.6, -0.45, 0.55);
+      }
+      if (keys.has('KeyE')) {
+        keyboardOffsetRef.current.y = THREE.MathUtils.clamp(keyboardOffsetRef.current.y + panSpeed * 0.6, -0.45, 0.55);
+      }
+      if (keys.has('KeyW')) {
+        window.scrollBy({ top: 360 * clampedDelta, behavior: 'auto' });
+      }
+      if (keys.has('KeyS')) {
+        window.scrollBy({ top: -360 * clampedDelta, behavior: 'auto' });
+      }
+    }
+
+    const kbX = keyboardOffsetRef.current.x * doorwayCenterLock;
+    const kbY = keyboardOffsetRef.current.y * doorwayCenterLock;
+
     desiredPos.set(
-      kf.position[0] + orbitalDriftX + mouseX + (inspectedOffset.active ? inspectedOffset.yaw * 1.4 : 0),
-      kf.position[1] + mouseY + (inspectedOffset.active ? inspectedOffset.pitch * 0.8 : 0),
+      kf.position[0] + orbitalDriftX + mouseX + kbX + (inspectedOffset.active ? inspectedOffset.yaw * 1.4 : 0),
+      kf.position[1] + mouseY + kbY + (inspectedOffset.active ? inspectedOffset.pitch * 0.8 : 0),
       kf.position[2] + orbitalDriftZ
     );
-    desiredTarget.set(kf.target[0], kf.target[1], kf.target[2]);
+    desiredTarget.set(kf.target[0] + kbX * 0.35, kf.target[1] + kbY * 0.25, kf.target[2]);
 
     currentPos.current.lerp(desiredPos, 1 - Math.exp(-6.5 * clampedDelta));
     currentTarget.current.lerp(desiredTarget, 1 - Math.exp(-6.5 * clampedDelta));
