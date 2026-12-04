@@ -41,7 +41,7 @@ export function HudOverlay({
   const isCompactGalleryCard = activeScene.index === 6;
 
   // Show Scene 07 lower-left branding strictly at the distant 5-door overview scroll window (Image 3: ~0.905)
-  const showFinaleBrand = isFinale && scrollProgress >= 0.892 && scrollProgress <= 0.911;
+  const showFinaleBrand = isFinale && scrollProgress >= 0.892 && scrollProgress <= 0.908;
 
   useEffect(() => {
     if (!isMobile) {
@@ -257,10 +257,10 @@ export function HudOverlay({
           )}
         </AnimatePresence>
 
-        {/* Scene 07 Lower-Left Branding Overlay (strictly opaque and visible only at the distant overview position) */}
+        {/* Scene 07 Lower-Left Branding Overlay (strictly opaque, 24px from left edge, >=44px clear of Door 1) */}
         {showFinaleBrand && (
-          <div className="pointer-events-none absolute bottom-3 left-0 z-10 w-fit max-w-[235px] rounded-sm border border-[#AEB8C2]/25 bg-[#1B2229] px-3 py-2 opacity-100 shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)] sm:bottom-8 sm:max-w-[280px] sm:px-3.5 sm:py-2.5">
-            <h2 className="font-display text-sm font-semibold leading-snug tracking-[0.14em] text-[#F4F1EB] sm:text-lg">
+          <div className="pointer-events-none absolute bottom-3 left-2 z-10 w-fit max-w-[185px] rounded-sm border border-[#AEB8C2]/25 bg-[#1B2229] px-3 py-2 opacity-100 shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)] sm:bottom-8 sm:-left-2 sm:max-w-[clamp(160px,calc(50vw-59vh-68px),340px)] sm:px-3.5 sm:py-2.5">
+            <h2 className="font-display text-xs font-semibold leading-snug tracking-[0.13em] text-[#F4F1EB] sm:text-base">
               TRILLIONS-ALUMINIUM DOORS
             </h2>
             <p className="mt-1 font-mono text-[10px] font-medium tracking-[0.22em] text-[#C6A46A] sm:text-[11px]">
