@@ -15,7 +15,6 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vElevation;
 
   float computeElevation(vec2 uv) {
-    // Aspect-corrected distances so cursor ripples remain circular across all screen sizes
     vec2 aspectScale = vec2(uPlaneAspect, 1.0);
     vec2 diffPrimary = (uv - uMouse) * aspectScale;
     vec2 diffTrail = (uv - uTrailMouse) * aspectScale;
@@ -23,30 +22,26 @@ const VERTEX_SHADER = /* glsl */ `
     float distPrimary = length(diffPrimary);
     float distTrail = length(diffTrail);
 
-    // Edge pinning mask keeps outer mesh borders flush with viewport edges
     float edgeMask =
       smoothstep(0.0, 0.08, uv.x) *
       smoothstep(1.0, 0.92, uv.x) *
       smoothstep(0.0, 0.08, uv.y) *
       smoothstep(1.0, 0.92, uv.y);
 
-    // Primary smooth liquid-fabric bend beneath cursor
-    float primaryFalloff = exp(-distPrimary * distPrimary * 7.5);
+    float primaryFalloff = exp(-distPrimary * distPrimary * 7.0);
     float speedMag = clamp(length(uVelocity), 0.0, 2.2);
-    float directionalPush = dot(diffPrimary, uVelocity) * exp(-distPrimary * distPrimary * 6.0);
+    float directionalPush = dot(diffPrimary, uVelocity) * exp(-distPrimary * distPrimary * 5.8);
 
-    // Gentle outward concentric membrane ripple
-    float ripplePhase = distPrimary * 22.0 - uTime * 3.8;
-    float primaryRipple = sin(ripplePhase) * exp(-distPrimary * 5.2) * (0.016 + speedMag * 0.014);
+    float ripplePhase = distPrimary * 21.0 - uTime * 3.8;
+    float primaryRipple = sin(ripplePhase) * exp(-distPrimary * 5.0) * (0.017 + speedMag * 0.015);
 
-    // Secondary delayed swell radiating into surrounding wave areas
-    float secondaryFalloff = exp(-distTrail * distTrail * 2.6);
+    float secondaryFalloff = exp(-distTrail * distTrail * 2.5);
     float secondarySwell =
       sin(distTrail * 12.0 - uTime * 2.4 + uv.x * 3.0) *
       secondaryFalloff *
-      0.014;
+      0.015;
 
-    float primaryLift = (primaryFalloff * (0.065 + speedMag * 0.03) + directionalPush * 0.045 + primaryRipple);
+    float primaryLift = primaryFalloff * (0.07 + speedMag * 0.032) + directionalPush * 0.048 + primaryRipple;
     return (primaryLift + secondarySwell) * uActivity * edgeMask;
   }
 
@@ -60,7 +55,6 @@ const VERTEX_SHADER = /* glsl */ `
 
     vec3 displaced = vec3(position.x, position.y, position.z + elev);
 
-    // Compute perturbed surface normal in world space for realistic depth & lighting
     float dx = (elevRight - elev) / (eps * max(uPlaneAspect, 0.5));
     float dy = (elevUp - elev) / eps;
     vNormal = normalize(vec3(-dx * 1.45, -dy * 1.45, 1.0));
@@ -93,16 +87,14 @@ const FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec2 coverUv = computeCoverUv(vUv, uPlaneAspect, uTexAspect);
 
-    // Subtle surface-normal optical refraction when membrane deforms, zero at rest
     vec2 refractedUv = clamp(
-      coverUv + vNormal.xy * (0.014 * uActivity),
+      coverUv + vNormal.xy * (0.015 * uActivity),
       vec2(0.001),
       vec2(0.999)
     );
 
     vec4 texColor = texture2D(uTexture, refractedUv);
 
-    // Subtle physical fold shading & specular depth proportional to active deformation
     vec3 lightDir = normalize(vec3(-0.35, 0.55, 0.75));
     float diff = clamp(dot(vNormal, lightDir), 0.0, 1.0);
     float restDiff = clamp(lightDir.z, 0.0, 1.0);
@@ -120,7 +112,8 @@ const FRAGMENT_SHADER = /* glsl */ `
 `;
 
 export function InteractiveWaveSection() {
-  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [useStaticFallback, setUseStaticFallback] = useState(false);
 
@@ -133,9 +126,10 @@ export function InteractiveWaveSection() {
       return;
     }
 
-    const sectionEl = sectionRef.current;
+    const trackEl = trackRef.current;
+    const viewportEl = viewportRef.current;
     const canvasEl = canvasRef.current;
-    if (!sectionEl || !canvasEl) return;
+    if (!trackEl || !viewportEl || !canvasEl) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -157,8 +151,8 @@ export function InteractiveWaveSection() {
     const scene = new THREE.Scene();
     const fov = 32;
     const camZ = 2.8;
-    const initialW = Math.max(sectionEl.clientWidth, 1);
-    const initialH = Math.max(sectionEl.clientHeight, 1);
+    const initialW = Math.max(viewportEl.clientWidth, 1);
+    const initialH = Math.max(viewportEl.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(fov, initialW / initialH, 0.1, 10);
     camera.position.z = camZ;
 
@@ -186,8 +180,8 @@ export function InteractiveWaveSection() {
     scene.add(mesh);
 
     const updateSize = () => {
-      const w = Math.max(sectionEl.clientWidth, 1);
-      const h = Math.max(sectionEl.clientHeight, 1);
+      const w = Math.max(viewportEl.clientWidth, 1);
+      const h = Math.max(viewportEl.clientHeight, 1);
       const aspect = w / h;
 
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -204,7 +198,6 @@ export function InteractiveWaveSection() {
 
     updateSize();
 
-    // Smooth cursor tracking & damped resting decay state
     const targetMouse = new THREE.Vector2(0.5, 0.5);
     const prevMouse = new THREE.Vector2(0.5, 0.5);
     const targetVelocity = new THREE.Vector2(0, 0);
@@ -227,7 +220,6 @@ export function InteractiveWaveSection() {
       lastFrameTime = now;
       uniforms.uTime.value += dt;
 
-      // Decay cursor activity when cursor stops moving or leaves section
       const timeSinceMove = now - lastMoveTime;
       if (!isPointerInside || timeSinceMove > 140) {
         targetActivity = 0;
@@ -237,9 +229,10 @@ export function InteractiveWaveSection() {
       const mouseLerp = 1 - Math.exp(-dt * 9.5);
       const trailLerp = 1 - Math.exp(-dt * 3.8);
       const velLerp = 1 - Math.exp(-dt * 7.5);
-      const actLerp = targetActivity > uniforms.uActivity.value
-        ? 1 - Math.exp(-dt * 10.0)
-        : 1 - Math.exp(-dt * 2.4);
+      const actLerp =
+        targetActivity > uniforms.uActivity.value
+          ? 1 - Math.exp(-dt * 10.0)
+          : 1 - Math.exp(-dt * 2.4);
 
       uniforms.uMouse.value.lerp(targetMouse, mouseLerp);
       uniforms.uTrailMouse.value.lerp(uniforms.uMouse.value, trailLerp);
@@ -286,14 +279,29 @@ export function InteractiveWaveSection() {
     uniforms.uTexture.value = texture;
 
     const updatePointerFromClient = (clientX: number, clientY: number) => {
-      const rect = sectionEl.getBoundingClientRect();
+      const rect = viewportEl.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
+
+      const insideViewportLayer =
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom;
+
+      if (!insideViewportLayer) {
+        if (isPointerInside) {
+          isPointerInside = false;
+          targetActivity = 0;
+          targetVelocity.set(0, 0);
+          scheduleRender();
+        }
+        return;
+      }
 
       const nx = THREE.MathUtils.clamp((clientX - rect.left) / rect.width, 0, 1);
       const ny = THREE.MathUtils.clamp(1 - (clientY - rect.top) / rect.height, 0, 1);
 
       if (!isPointerInside) {
-        // Seed position smoothly without velocity spike on first entry
         uniforms.uMouse.value.set(nx, ny);
         uniforms.uTrailMouse.value.set(nx, ny);
         prevMouse.set(nx, ny);
@@ -349,7 +357,7 @@ export function InteractiveWaveSection() {
       updateSize();
       renderSingleFrame();
     });
-    resizeObserver.observe(sectionEl);
+    resizeObserver.observe(viewportEl);
 
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
@@ -366,7 +374,7 @@ export function InteractiveWaveSection() {
       },
       { threshold: 0.01 }
     );
-    intersectionObserver.observe(sectionEl);
+    intersectionObserver.observe(trackEl);
 
     const onReducedMotionChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
@@ -374,11 +382,11 @@ export function InteractiveWaveSection() {
       }
     };
 
-    sectionEl.addEventListener('pointermove', onPointerMove, { passive: true });
-    sectionEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
-    sectionEl.addEventListener('touchstart', onTouchStart, { passive: true });
-    sectionEl.addEventListener('touchmove', onTouchMove, { passive: true });
-    sectionEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
     motionQuery.addEventListener('change', onReducedMotionChange);
 
     renderSingleFrame();
@@ -387,11 +395,11 @@ export function InteractiveWaveSection() {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
-      sectionEl.removeEventListener('pointermove', onPointerMove);
-      sectionEl.removeEventListener('pointerleave', onPointerLeave);
-      sectionEl.removeEventListener('touchstart', onTouchStart);
-      sectionEl.removeEventListener('touchmove', onTouchMove);
-      sectionEl.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
       motionQuery.removeEventListener('change', onReducedMotionChange);
       geometry.dispose();
       material.dispose();
@@ -401,25 +409,26 @@ export function InteractiveWaveSection() {
   }, [useStaticFallback]);
 
   return (
-    <section
-      ref={sectionRef}
-      aria-label="Interactive 3D Wave Artwork"
-      className="relative h-[54vh] min-h-[380px] w-full overflow-hidden border-b border-[#D5E8F5] bg-[#070B10] sm:h-[64vh] lg:h-auto lg:aspect-video lg:max-h-[82vh]"
+    <div
+      ref={trackRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0"
     >
-      {useStaticFallback ? (
-        <img
-          src={waveArtworkUrl}
-          alt="Sculpted gradient architectural wave"
-          className="h-full w-full select-none object-cover object-center"
-          draggable={false}
-        />
-      ) : (
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="block h-full w-full touch-pan-y"
-        />
-      )}
-    </section>
+      <div
+        ref={viewportRef}
+        className="sticky top-0 h-screen w-full overflow-hidden bg-[#070B10]"
+      >
+        {useStaticFallback ? (
+          <img
+            src={waveArtworkUrl}
+            alt=""
+            className="h-full w-full select-none object-cover object-center"
+            draggable={false}
+          />
+        ) : (
+          <canvas ref={canvasRef} className="block h-full w-full" />
+        )}
+      </div>
+    </div>
   );
 }
