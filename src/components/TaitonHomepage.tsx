@@ -641,9 +641,9 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             : 'border-b border-white/25 bg-gradient-to-b from-[#172B3A]/55 via-[#172B3A]/25 to-transparent backdrop-blur-[2px]'
         }`}
       >
-        <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-3 px-4 py-2.5 sm:px-7">
+        <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-7 md:flex-nowrap">
           {/* Left Zone: Oversized Menu Trigger + Brand Mark */}
-          <div className="flex items-center gap-3.5">
+          <div className="order-1 flex shrink-0 items-center gap-3.5">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
@@ -671,8 +671,45 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </button>
           </div>
 
+          {/* Center Zone: BorderBeam Search Bar */}
+          <div className="order-3 flex w-full justify-center md:order-2 md:min-w-0 md:flex-1 md:px-3">
+            <div className="w-full sm:w-80 md:max-w-[320px] lg:w-96 lg:max-w-none">
+              <BorderBeam
+                size="md"
+                colorVariant="colorful"
+                strength={1}
+                brightness={2.15}
+                saturation={1.65}
+                glowSize={1.35}
+                theme="dark"
+                borderRadius={24}
+                css={'[data-beam="{id}"]::after, [data-beam="{id}"] [data-beam-bloom] { padding: 2px; }'}
+                style={
+                  {
+                    '--beam-stroke-opacity': 3.5,
+                    '--beam-inner-opacity': 1.5,
+                    '--beam-bloom-opacity': 2.5,
+                  } as CSSProperties
+                }
+                className="w-full"
+              >
+                <div className="flex h-12 w-full items-center gap-3 rounded-full border border-white/10 bg-[#15161A] px-4 shadow-[0_10px_28px_-10px_rgba(12,18,30,0.45)]">
+                  <Search className="h-4 w-4 shrink-0 text-[#8F96A3]" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search products, categories, or codes..."
+                    aria-label="Search products, categories, or codes"
+                    className="w-full bg-transparent text-sm text-white placeholder-[#7C828E] focus:outline-none"
+                  />
+                </div>
+              </BorderBeam>
+            </div>
+          </div>
+
           {/* Right Zone: Two High-Contrast 3D Bevel CTAs */}
-          <div className="flex items-center gap-2.5">
+          <div className="order-2 flex shrink-0 items-center gap-2.5 md:order-3">
             <button
               type="button"
               onClick={() => onReturnToShowroom(0)}
@@ -865,40 +902,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <h2 className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl">
               Precision Systems for Contemporary Architecture
             </h2>
-
-            <div className="mt-5 w-full sm:w-80 lg:w-96">
-              <BorderBeam
-                size="md"
-                colorVariant="colorful"
-                strength={1}
-                brightness={2.15}
-                saturation={1.65}
-                glowSize={1.35}
-                theme="dark"
-                borderRadius={24}
-                css={'[data-beam="{id}"]::after, [data-beam="{id}"] [data-beam-bloom] { padding: 2px; }'}
-                style={
-                  {
-                    '--beam-stroke-opacity': 3.5,
-                    '--beam-inner-opacity': 1.5,
-                    '--beam-bloom-opacity': 2.5,
-                  } as CSSProperties
-                }
-                className="w-full"
-              >
-                <div className="flex h-12 w-full items-center gap-3 rounded-full border border-white/10 bg-[#15161A] px-4 shadow-[0_10px_28px_-10px_rgba(12,18,30,0.45)]">
-                  <Search className="h-4 w-4 shrink-0 text-[#8F96A3]" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, categories, or codes..."
-                    aria-label="Search products, categories, or codes"
-                    className="w-full bg-transparent text-sm text-white placeholder-[#7C828E] focus:outline-none"
-                  />
-                </div>
-              </BorderBeam>
-            </div>
           </div>
 
           {trimmedSearchQuery.length > 0 && (
