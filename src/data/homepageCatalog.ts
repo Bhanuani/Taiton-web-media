@@ -4,7 +4,8 @@ export type HomepageCategory =
   | 'all'
   | 'doors-pivots'
   | 'profiles-glass'
-  | 'partitions';
+  | 'partitions'
+  | 'shower-enclosures';
 
 export interface HomepageHardwareItem {
   id: string;

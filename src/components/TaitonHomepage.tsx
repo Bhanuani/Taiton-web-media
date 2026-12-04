@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import taitonLogoImg from '../assets/taiton-logo.png';
 import {
   ArrowUpRight,
+  Check,
   CheckCircle2,
   Compass,
   Layers,
@@ -29,6 +30,109 @@ const CATEGORY_TABS: Array<{ id: HomepageCategory; label: string }> = [
   { id: 'profiles-glass', label: 'PROFILES & GLASS' },
   { id: 'partitions', label: 'PARTITIONS' },
 ];
+
+interface CategorySheetMeta {
+  id: HomepageCategory;
+  indexCode: string;
+  tag: string;
+  title: string;
+  subtitle: string;
+}
+
+const CATEGORY_SHEETS: CategorySheetMeta[] = [
+  {
+    id: 'all',
+    indexCode: '01',
+    tag: 'COMPLETE INDEX',
+    title: 'All Systems',
+    subtitle: 'Full architectural hardware & signature doors.',
+  },
+  {
+    id: 'doors-pivots',
+    indexCode: '02',
+    tag: 'KINETIC & ENTRY',
+    title: 'Doors & Pivots',
+    subtitle: 'Sliding-folding, concealed pivot & timber slabs.',
+  },
+  {
+    id: 'profiles-glass',
+    indexCode: '03',
+    tag: 'EXTRUSIONS',
+    title: 'Profiles & Glass',
+    subtitle: 'Series T-45 / T-80 thermal-break & glazing.',
+  },
+  {
+    id: 'partitions',
+    indexCode: '04',
+    tag: 'ACOUSTIC',
+    title: 'Partitions',
+    subtitle: 'Slimline modular walls & vision-slot doors.',
+  },
+  {
+    id: 'shower-enclosures',
+    indexCode: '05',
+    tag: 'FRAMELESS 316L',
+    title: 'Shower Enclosures',
+    subtitle: 'Marine-grade stainless pivot glass enclosures.',
+  },
+];
+
+function CategorySheetGlyph({ id, active }: { id: HomepageCategory; active: boolean }) {
+  const strokeMain = active ? '#FFFFFF' : '#14367D';
+  const strokeAccent = active ? '#87CEEB' : '#87CEEB';
+  const fillSoft = active ? 'rgba(135, 206, 235, 0.16)' : 'rgba(135, 206, 235, 0.22)';
+
+  switch (id) {
+    case 'all':
+      return (
+        <svg viewBox="0 0 120 44" className="h-10 w-28" aria-hidden="true">
+          <rect x="6" y="6" width="32" height="32" fill={fillSoft} stroke={strokeMain} strokeWidth="1.2" />
+          <rect x="44" y="6" width="32" height="32" fill="none" stroke={strokeAccent} strokeWidth="1.2" />
+          <rect x="82" y="6" width="32" height="32" fill={fillSoft} stroke={strokeMain} strokeWidth="1.2" />
+          <line x1="14" y1="22" x2="30" y2="22" stroke={strokeMain} strokeWidth="1.2" />
+          <line x1="52" y1="16" x2="68" y2="16" stroke={strokeAccent} strokeWidth="1.2" />
+          <line x1="90" y1="28" x2="106" y2="28" stroke={strokeMain} strokeWidth="1.2" />
+        </svg>
+      );
+    case 'doors-pivots':
+      return (
+        <svg viewBox="0 0 120 44" className="h-10 w-28" aria-hidden="true">
+          <line x1="12" y1="6" x2="108" y2="6" stroke={strokeMain} strokeWidth="1.4" />
+          <rect x="20" y="9" width="24" height="29" fill={fillSoft} stroke={strokeMain} strokeWidth="1.2" />
+          <rect x="48" y="9" width="24" height="29" fill="none" stroke={strokeAccent} strokeWidth="1.2" />
+          <rect x="76" y="9" width="24" height="29" fill={fillSoft} stroke={strokeMain} strokeWidth="1.2" />
+          <circle cx="32" cy="7.5" r="1.8" fill={strokeAccent} />
+          <circle cx="88" cy="7.5" r="1.8" fill={strokeAccent} />
+        </svg>
+      );
+    case 'profiles-glass':
+      return (
+        <svg viewBox="0 0 120 44" className="h-10 w-28" aria-hidden="true">
+          <path d="M18 10 H102 V18 H68 V28 H102 V36 H18 V28 H52 V18 H18 Z" fill={fillSoft} stroke={strokeMain} strokeWidth="1.2" />
+          <rect x="54" y="19" width="12" height="8" fill="none" stroke={strokeAccent} strokeWidth="1.1" />
+        </svg>
+      );
+    case 'partitions':
+      return (
+        <svg viewBox="0 0 120 44" className="h-10 w-28" aria-hidden="true">
+          <rect x="12" y="6" width="96" height="32" fill="none" stroke={strokeMain} strokeWidth="1.2" />
+          <rect x="44" y="6" width="32" height="32" fill={fillSoft} stroke={strokeAccent} strokeWidth="1.2" />
+          <line x1="12" y1="18" x2="108" y2="18" stroke={strokeMain} strokeOpacity="0.45" strokeWidth="1" />
+          <line x1="50" y1="22" x2="50" y2="30" stroke={strokeMain} strokeWidth="1.5" />
+        </svg>
+      );
+    case 'shower-enclosures':
+      return (
+        <svg viewBox="0 0 120 44" className="h-10 w-28" aria-hidden="true">
+          <rect x="28" y="6" width="34" height="32" fill={fillSoft} stroke={strokeAccent} strokeWidth="1.2" />
+          <rect x="62" y="6" width="30" height="32" fill="none" stroke={strokeMain} strokeWidth="1.2" />
+          <rect x="60" y="12" width="4" height="4" fill={strokeMain} />
+          <rect x="60" y="28" width="4" height="4" fill={strokeMain} />
+          <line x1="70" y1="17" x2="70" y2="27" stroke={strokeAccent} strokeWidth="1.5" />
+        </svg>
+      );
+  }
+}
 
 /**
  * Technical architectural elevation & cutaway preview rendered inside each 16:9 card frame.
@@ -359,7 +463,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   }, []);
 
   const filterMatches = (item: HomepageHardwareItem) => {
-    const catMatch = activeCategory === 'all' || item.filterCategory === activeCategory;
+    const catMatch =
+      activeCategory === 'all' ||
+      (activeCategory === 'shower-enclosures'
+        ? item.id === 'sys-02'
+        : item.filterCategory === activeCategory);
     if (!catMatch) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
@@ -371,6 +479,24 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       item.categoryLabel.toLowerCase().includes(q)
     );
   };
+
+  const categoryCounts = useMemo(() => {
+    const allItems = [...CORE_HARDWARE_SYSTEMS, ...SIGNATURE_DOORS_CATALOG];
+    const counts: Record<HomepageCategory, number> = {
+      all: allItems.length,
+      'doors-pivots': 0,
+      'profiles-glass': 0,
+      partitions: 0,
+      'shower-enclosures': 0,
+    };
+    for (const item of allItems) {
+      counts[item.filterCategory] += 1;
+      if (item.id === 'sys-02') {
+        counts['shower-enclosures'] += 1;
+      }
+    }
+    return counts;
+  }, []);
 
   const filteredSystems = useMemo(
     () => CORE_HARDWARE_SYSTEMS.filter(filterMatches),
@@ -702,6 +828,99 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Scrolltide-Inspired Selectable Category Sheets */}
+          <div
+            role="tablist"
+            aria-label="Product Category Sheets"
+            className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            {CATEGORY_SHEETS.map((sheet) => {
+              const isActive = activeCategory === sheet.id;
+              const count = categoryCounts[sheet.id];
+              return (
+                <button
+                  key={sheet.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveCategory(sheet.id)}
+                  className={`group relative flex h-full min-h-[192px] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] sm:p-5 ${
+                    isActive
+                      ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] shadow-[0_20px_48px_-16px_rgba(20,54,125,0.48)] ring-1 ring-[#87CEEB]/50'
+                      : 'border-[#D5E8F5] bg-gradient-to-b from-[#FFFFFF] to-[#EAF6FF]/60 text-[#172B3A] shadow-[0_10px_28px_-16px_rgba(20,54,125,0.14)] hover:-translate-y-1 hover:border-[#87CEEB] hover:from-[#FFFFFF] hover:to-[#EAF6FF] hover:shadow-[0_18px_46px_-16px_rgba(135,206,235,0.65)]'
+                  }`}
+                >
+                  {/* Top Index + Kiln Action Pill */}
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span
+                      className={`font-mono text-[10px] font-medium tracking-[0.2em] ${
+                        isActive ? 'text-[#87CEEB]' : 'text-[#476277]'
+                      }`}
+                    >
+                      {sheet.indexCode} / {sheet.tag}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                        isActive
+                          ? 'border-[#87CEEB]/60 bg-[#FFFFFF]/15 text-[#FFFFFF]'
+                          : 'border-[#D5E8F5] bg-[#EAF6FF] text-[#14367D] group-hover:border-[#87CEEB] group-hover:bg-[#14367D] group-hover:text-[#FFFFFF]'
+                      }`}
+                    >
+                      {isActive ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-90" />
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Subtle Blueprint Preview */}
+                  <div className="my-3.5 flex items-center justify-start transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:scale-[1.03]">
+                    <CategorySheetGlyph id={sheet.id} active={isActive} />
+                  </div>
+
+                  {/* Sheet Title, Description & Live Item Count Footer */}
+                  <div className="w-full">
+                    <div
+                      className={`font-display text-lg font-medium tracking-[0.03em] ${
+                        isActive ? 'text-[#FFFFFF]' : 'text-[#14367D]'
+                      }`}
+                    >
+                      {sheet.title}
+                    </div>
+                    <p
+                      className={`mt-1 line-clamp-2 text-xs leading-relaxed ${
+                        isActive ? 'text-[#EAF6FF]/90' : 'text-[#476277]'
+                      }`}
+                    >
+                      {sheet.subtitle}
+                    </p>
+                    <div
+                      className={`mt-3 flex items-center justify-between border-t pt-2.5 font-mono text-[10px] tracking-[0.18em] ${
+                        isActive ? 'border-[#FFFFFF]/20 text-[#87CEEB]' : 'border-[#D5E8F5] text-[#476277]'
+                      }`}
+                    >
+                      <span>
+                        {count} {count === 1 ? 'SYSTEM' : 'SYSTEMS'}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 transition-all duration-300 ${
+                          isActive
+                            ? 'font-semibold text-[#FFFFFF]'
+                            : 'text-[#14367D] opacity-75 group-hover:translate-x-0.5 group-hover:opacity-100'
+                        }`}
+                      >
+                        <span>{isActive ? 'ACTIVE' : 'FILTER'}</span>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
