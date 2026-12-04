@@ -5,6 +5,7 @@ import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
 import { InteractiveWaveSection } from './InteractiveWaveSection';
 import { ScaleYHeading } from './ScaleYHeading';
+import { CategoryVideoGallerySection } from './CategoryVideoGallerySection';
 import {
   TaitonCategoryVideoGallery,
   UPLOADED_CATEGORY_VIDEOS,
@@ -1175,6 +1176,16 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             ))}
           </div>
         </section>
+
+        {/* ===================================================================
+            INLINE CATEGORY-WISE BENTO VIDEO GALLERY (Over Continuous 3D Wave)
+           =================================================================== */}
+        <CategoryVideoGallerySection
+          activeCategory={activeCategory}
+          activeSheetId={activeSheetId}
+          categorySheets={CATEGORY_SHEETS}
+          onSelectCategory={setActiveCategory}
+        />
 
         {/* ===================================================================
             INTERACTIVE 3D QUARTO-INSPIRED CATEGORY BOOK EXPERIENCE
