@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import { ArrowUp, ArrowUpRight, Pause, Play } from 'lucide-react';
 import type { HomepageCategory } from '../data/homepageCatalog';
+import { ScaleYHeading } from './ScaleYHeading';
 
 export interface VideoGalleryOriginRect {
   left: number;
@@ -858,9 +859,15 @@ export function TaitonCategoryVideoGallery({
         <section className="mx-auto max-w-[1400px] px-5 pt-10 pb-6 sm:px-8 sm:pt-12 sm:pb-8">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
-              <h2 className="font-display text-3xl font-medium tracking-tight text-white sm:text-4xl lg:text-[42px]">
-                {session.categoryTitle}.
-              </h2>
+              <ScaleYHeading
+                key={`${session.category}-title`}
+                tag="h2"
+                enabled={mode === 'gallery-2d'}
+                scrollRoot={scrollContainerRef}
+                className="font-display text-3xl font-medium tracking-tight text-white sm:text-4xl lg:text-[42px]"
+              >
+                {`${session.categoryTitle}.`}
+              </ScaleYHeading>
               <p className="mt-1 text-xl font-normal tracking-tight text-[#787B83] sm:text-2xl lg:text-[28px]">
                 Curated architectural footage · {categoryVideos.length}{' '}
                 {categoryVideos.length === 1 ? 'video' : 'videos'}.
@@ -980,7 +987,11 @@ export function TaitonCategoryVideoGallery({
                         isPlaying ? 'pointer-events-none opacity-0' : 'opacity-100'
                       }`}
                     >
-                      <h3
+                      <ScaleYHeading
+                        key={`${session.category}-${video.id}-title`}
+                        tag="h3"
+                        enabled={mode === 'gallery-2d'}
+                        scrollRoot={scrollContainerRef}
                         className={`font-display font-medium tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] ${
                           inBlock === 0 || inBlock === 3
                             ? 'text-lg leading-snug sm:text-xl'
@@ -988,7 +999,7 @@ export function TaitonCategoryVideoGallery({
                         }`}
                       >
                         {video.title}
-                      </h3>
+                      </ScaleYHeading>
                       <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/75 drop-shadow-[0_1px_8px_rgba(0,0,0,0.9)]">
                         {video.description}
                       </p>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { HomepageCategory } from '../data/homepageCatalog';
+import { ScaleYHeading } from './ScaleYHeading';
 import imgAllSystems from '../assets/categories/all-systems.jpg';
 import imgDoorsPivots from '../assets/categories/doors-pivots.jpg';
 import imgProfilesGlass from '../assets/categories/profiles-glass.jpg';
@@ -667,9 +668,13 @@ export function TaitonCategoryBook({
                   <div className="font-mono text-[10px] tracking-[0.24em] text-[#87CEEB]">
                     {activeBook.pages[0].code} · {activeBook.pages[0].chapterTag}
                   </div>
-                  <h3 className="mt-4 font-display text-3xl font-medium leading-tight tracking-tight text-white">
+                  <ScaleYHeading
+                    key={activeBook.pages[0].code}
+                    tag="h3"
+                    className="mt-4 font-display text-3xl font-medium leading-tight tracking-tight text-white"
+                  >
                     {activeBook.pages[0].title}
-                  </h3>
+                  </ScaleYHeading>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">
                     {activeBook.pages[0].caption}
                   </p>
@@ -884,9 +889,13 @@ export function TaitonCategoryBook({
                           <div className="font-mono text-[10px] tracking-[0.24em] text-[#87CEEB]">
                             {nextChapter.code} · {nextChapter.chapterTag}
                           </div>
-                          <h3 className="mt-4 font-display text-3xl font-medium leading-tight tracking-tight text-white">
+                          <ScaleYHeading
+                            key={nextChapter.code}
+                            tag="h3"
+                            className="mt-4 font-display text-3xl font-medium leading-tight tracking-tight text-white"
+                          >
                             {nextChapter.title}
-                          </h3>
+                          </ScaleYHeading>
                           <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">
                             {nextChapter.caption}
                           </p>

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
 import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
+import { ScaleYHeading } from './ScaleYHeading';
 import {
   TaitonCategoryVideoGallery,
   UPLOADED_CATEGORY_VIDEOS,
@@ -388,9 +389,12 @@ function ArchitecturalGridCard({
           <span className="block font-mono text-[10px] font-medium tracking-[0.26em] text-[#14367D]">
             {item.code}
           </span>
-          <h3 className="mt-0.5 font-display text-lg font-medium tracking-[0.04em] text-[#172B3A] sm:text-xl">
+          <ScaleYHeading
+            tag="h3"
+            className="mt-0.5 font-display text-lg font-medium tracking-[0.04em] text-[#172B3A] sm:text-xl"
+          >
             {item.name}
-          </h3>
+          </ScaleYHeading>
         </div>
         <span className="hidden font-mono text-[9px] tracking-[0.2em] text-[#476277] sm:inline">
           {item.categoryLabel.split(' ')[0].toUpperCase()}
@@ -461,6 +465,8 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
   const [activeSheetId, setActiveSheetId] = useState<string>(CATEGORY_SHEETS[0].id);
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const galleryIntroRef = useRef<HTMLElement>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
   const sheetCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const searchVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
@@ -469,15 +475,38 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [heroHeadingRevealed, setHeroHeadingRevealed] = useState(false);
+  const [showHeaderSearch, setShowHeaderSearch] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     const onScroll = () => {
-      setHeaderScrolled(window.scrollY > 40);
+      const scrollY = window.scrollY;
+      setHeaderScrolled(scrollY > 40);
+
+      const heroEl = heroSectionRef.current;
+      const galleryEl = galleryIntroRef.current;
+      const viewportH = window.innerHeight;
+
+      if (scrollY >= 80 && heroEl) {
+        const heroRect = heroEl.getBoundingClientRect();
+        if (heroRect.bottom <= viewportH * 0.88) {
+          setHeroHeadingRevealed(true);
+        }
+      }
+
+      if (galleryEl) {
+        const galleryRect = galleryEl.getBoundingClientRect();
+        setShowHeaderSearch(scrollY > 40 && galleryRect.top <= 104);
+      }
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -671,42 +700,44 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </button>
           </div>
 
-          {/* Center Zone: BorderBeam Search Bar */}
-          <div className="order-3 flex w-full justify-center md:order-2 md:min-w-0 md:flex-1 md:px-3">
-            <div className="w-full sm:w-80 md:max-w-[320px] lg:w-96 lg:max-w-none">
-              <BorderBeam
-                size="md"
-                colorVariant="colorful"
-                strength={1}
-                brightness={2.15}
-                saturation={1.65}
-                glowSize={1.35}
-                theme="dark"
-                borderRadius={24}
-                css={'[data-beam="{id}"]::after, [data-beam="{id}"] [data-beam-bloom] { padding: 2px; }'}
-                style={
-                  {
-                    '--beam-stroke-opacity': 3.5,
-                    '--beam-inner-opacity': 1.5,
-                    '--beam-bloom-opacity': 2.5,
-                  } as CSSProperties
-                }
-                className="w-full"
-              >
-                <div className="flex h-12 w-full items-center gap-3 rounded-full border border-white/10 bg-[#15161A] px-4 shadow-[0_10px_28px_-10px_rgba(12,18,30,0.45)]">
-                  <Search className="h-4 w-4 shrink-0 text-[#8F96A3]" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, categories, or codes..."
-                    aria-label="Search products, categories, or codes"
-                    className="w-full bg-transparent text-sm text-white placeholder-[#7C828E] focus:outline-none"
-                  />
-                </div>
-              </BorderBeam>
+          {/* Center Zone: BorderBeam Search Bar (visible only from Gallery section onward) */}
+          {showHeaderSearch && (
+            <div className="order-3 flex w-full justify-center md:order-2 md:min-w-0 md:flex-1 md:px-3">
+              <div className="w-full sm:w-80 md:max-w-[320px] lg:w-96 lg:max-w-none">
+                <BorderBeam
+                  size="md"
+                  colorVariant="colorful"
+                  strength={1}
+                  brightness={2.15}
+                  saturation={1.65}
+                  glowSize={1.35}
+                  theme="dark"
+                  borderRadius={24}
+                  css={'[data-beam="{id}"]::after, [data-beam="{id}"] [data-beam-bloom] { padding: 2px; }'}
+                  style={
+                    {
+                      '--beam-stroke-opacity': 3.5,
+                      '--beam-inner-opacity': 1.5,
+                      '--beam-bloom-opacity': 2.5,
+                    } as CSSProperties
+                  }
+                  className="w-full"
+                >
+                  <div className="flex h-12 w-full items-center gap-3 rounded-full border border-white/10 bg-[#15161A] px-4 shadow-[0_10px_28px_-10px_rgba(12,18,30,0.45)]">
+                    <Search className="h-4 w-4 shrink-0 text-[#8F96A3]" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search products, categories, or codes..."
+                      aria-label="Search products, categories, or codes"
+                      className="w-full bg-transparent text-sm text-white placeholder-[#7C828E] focus:outline-none"
+                    />
+                  </div>
+                </BorderBeam>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Right Zone: Two High-Contrast 3D Bevel CTAs */}
           <div className="order-2 flex shrink-0 items-center gap-2.5 md:order-3">
@@ -798,6 +829,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           CINEMATIC ARCHITECTURAL HERO BANNER
          ===================================================================== */}
       <section
+        ref={heroSectionRef}
         aria-label="TAITON Architectural Showcase Hero"
         className="relative flex min-h-[540px] w-full items-end overflow-hidden border-b border-[#D5E8F5] bg-[#14367D] lg:min-h-0 lg:aspect-video"
       >
@@ -862,9 +894,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <div className="mb-2.5 font-mono text-[10px] font-medium tracking-[0.32em] text-[#87CEEB] sm:text-[11px]">
               TAITON // ARCHITECTURAL HARDWARE
             </div>
-            <h1 className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(20,54,125,0.6)] sm:text-4xl lg:text-5xl">
+            <ScaleYHeading
+              tag="h1"
+              enabled={heroHeadingRevealed}
+              className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(20,54,125,0.6)] sm:text-4xl lg:text-5xl"
+            >
               ENGINEERED FOR MODERN ARCHITECTURE
-            </h1>
+            </ScaleYHeading>
             <p className="mt-3 max-w-xl text-sm font-light leading-relaxed text-[#EAF6FF] drop-shadow-[0_1px_12px_rgba(23,43,58,0.75)] sm:mt-4 sm:text-base">
               Precision architectural hardware. Designed for exceptional spaces.
             </p>
@@ -894,14 +930,17 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           GALLERY INTRO & FILTER BAR (Direct entry into hardware grid)
          ===================================================================== */}
       <main className="mx-auto max-w-[1800px] border-x border-[#D5E8F5] bg-[#FFFFFF]">
-        <section id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5] bg-[#FFFFFF] px-5 py-8 sm:px-8 sm:py-11">
+        <section ref={galleryIntroRef} id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5] bg-[#FFFFFF] px-5 py-8 sm:px-8 sm:py-11">
           <div className="max-w-3xl">
             <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
               ARCHITECTURAL HARDWARE GALLERY // EDITION 2026
             </div>
-            <h2 className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl">
+            <ScaleYHeading
+              tag="h2"
+              className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl"
+            >
               Precision Systems for Contemporary Architecture
-            </h2>
+            </ScaleYHeading>
           </div>
 
           {trimmedSearchQuery.length > 0 && (
@@ -969,9 +1008,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                                 {video.filename}
                               </span>
                             </div>
-                            <h3 className="mt-1.5 font-display text-base font-medium leading-snug text-[#F5F5F5]">
+                            <ScaleYHeading
+                              key={`search-${video.id}`}
+                              tag="h3"
+                              className="mt-1.5 font-display text-base font-medium leading-snug text-[#F5F5F5]"
+                            >
                               {video.title}
-                            </h3>
+                            </ScaleYHeading>
                             <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#A3A3A8]">
                               {video.description}
                             </p>
@@ -1218,9 +1261,12 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <span className="font-mono text-[10px] font-medium tracking-[0.28em] text-[#14367D]">
               03 // ARCHITECTURAL ENGINEERING STANDARDS
             </span>
-            <h2 className="mt-2 font-display text-2xl font-normal tracking-[0.05em] text-[#14367D] sm:text-3xl">
+            <ScaleYHeading
+              tag="h2"
+              className="mt-2 font-display text-2xl font-normal tracking-[0.05em] text-[#14367D] sm:text-3xl"
+            >
               Engineered for Spatial Continuity & Generational Endurance
-            </h2>
+            </ScaleYHeading>
             <p className="mt-3 max-w-2xl text-sm font-normal leading-relaxed text-[#476277]">
               Every TAITON profile, concealed hinge barrel, and marine-grade stainless pivot carriage
               undergoes lifecycle fatigue testing and CNC dimensional inspection before leaving our
@@ -1251,9 +1297,12 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <div className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#14367D]">
               DIRECT SPECIFICATION REQUEST
             </div>
-            <h3 className="mt-1.5 font-display text-xl font-medium text-[#172B3A]">
+            <ScaleYHeading
+              tag="h3"
+              className="mt-1.5 font-display text-xl font-medium text-[#172B3A]"
+            >
               Request CAD / BIM Files & Finish Samples
-            </h3>
+            </ScaleYHeading>
 
             {inquirySubmitted ? (
               <div className="mt-5 flex items-start gap-3 border border-[#D5E8F5] bg-[#FFFFFF] p-5 text-xs text-[#172B3A]">
@@ -1369,9 +1418,12 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             onClick={() => scrollToSection('spec-desk')}
             className="group rounded-[9px] border border-[#D5E8F5] bg-[#FFFFFF]/90 p-7 text-left shadow-[0_12px_28px_-14px_rgba(20,54,125,0.12)] transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#FFFFFF]"
           >
-            <h4 className="font-display text-2xl font-normal tracking-[0.04em] text-[#14367D]">
+            <ScaleYHeading
+              tag="h4"
+              className="font-display text-2xl font-normal tracking-[0.04em] text-[#14367D]"
+            >
               Architects & Specifiers
-            </h4>
+            </ScaleYHeading>
             <p className="mt-3 text-sm font-normal leading-relaxed text-[#476277]">
               Access multi-chamber profile tolerances, PVD brushed finish kits, acoustic isolation
               ratings, and direct engineering consultation for residential and commercial towers.
@@ -1388,9 +1440,12 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             onClick={() => onReturnToShowroom(0)}
             className="group rounded-[9px] border border-[#D5E8F5] bg-[#FFFFFF]/90 p-7 text-left shadow-[0_12px_28px_-14px_rgba(20,54,125,0.12)] transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#FFFFFF]"
           >
-            <h4 className="font-display text-2xl font-normal tracking-[0.04em] text-[#14367D]">
+            <ScaleYHeading
+              tag="h4"
+              className="font-display text-2xl font-normal tracking-[0.04em] text-[#14367D]"
+            >
               3D Spatial Showroom
-            </h4>
+            </ScaleYHeading>
             <p className="mt-3 text-sm font-normal leading-relaxed text-[#476277]">
               Return to the 7-scene WebGL architectural walkthrough to inspect anodized extrusions,
               frameless hydro-glass pivots, and the five-door portal sequence in real-time 3D.
@@ -1427,9 +1482,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#14367D]">
                   {activeModalItem.code} // {activeModalItem.categoryLabel.toUpperCase()}
                 </span>
-                <h3 className="mt-1 font-display text-2xl font-medium text-[#14367D]">
+                <ScaleYHeading
+                  key={activeModalItem.id}
+                  tag="h3"
+                  className="mt-1 font-display text-2xl font-medium text-[#14367D]"
+                >
                   {activeModalItem.name}
-                </h3>
+                </ScaleYHeading>
               </div>
               <button
                 type="button"

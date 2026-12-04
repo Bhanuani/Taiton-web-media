@@ -1,4 +1,5 @@
 import { APPLICATIONS, SCENES } from '../data/scenes';
+import { ScaleYHeading } from './ScaleYHeading';
 
 export function WebGLFallback() {
   return (
@@ -8,9 +9,12 @@ export function WebGLFallback() {
           <div className="font-mono text-[10px] tracking-[0.32em] text-[#14367D]">
             WEBGL COMPATIBILITY MODE
           </div>
-          <h1 className="mt-3 font-display text-4xl font-semibold tracking-[0.24em] text-[#14367D]">
+          <ScaleYHeading
+            tag="h1"
+            className="mt-3 font-display text-4xl font-semibold tracking-[0.24em] text-[#14367D]"
+          >
             TAITON
-          </h1>
+          </ScaleYHeading>
           <p className="mt-2 font-mono text-xs tracking-[0.28em] text-[#476277]">
             ARCHITECTURAL HARDWARE
           </p>
@@ -26,7 +30,9 @@ export function WebGLFallback() {
               <div className="font-mono text-[10px] tracking-[0.24em] text-[#14367D]">
                 {app.code} — {app.category}
               </div>
-              <h2 className="mt-1 font-display text-lg text-[#14367D]">{app.name}</h2>
+              <ScaleYHeading tag="h2" className="mt-1 font-display text-lg text-[#14367D]">
+                {app.name}
+              </ScaleYHeading>
               <p className="mt-2 text-xs leading-relaxed text-[#172B3A]/85">{app.summary}</p>
               <div className="mt-3 font-mono text-[10px] text-[#476277]">
                 {app.alloy} · {app.loadRating}

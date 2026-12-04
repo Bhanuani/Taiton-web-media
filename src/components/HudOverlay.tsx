@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX, ArrowDown, Compass, Menu, X } from 'lucide-react';
 import { SCENES } from '../data/scenes';
 import type { DrawerSection, SceneMetadata } from '../types/scene';
+import { ScaleYHeading } from './ScaleYHeading';
 
 const NAV_ITEMS = [
   ['About', 'about'],
@@ -185,9 +186,12 @@ export function HudOverlay({
               <span className="mb-3 font-mono text-[10px] font-medium tracking-[0.38em] text-[#14367D] sm:text-xs">
                 PRECISION ARCHITECTURAL SYSTEMS
               </span>
-              <h1 className="font-display text-4xl font-semibold tracking-[0.32em] text-[#14367D] sm:text-6xl md:text-7xl">
+              <ScaleYHeading
+                tag="h1"
+                className="justify-center font-display text-4xl font-semibold tracking-[0.32em] text-[#14367D] sm:text-6xl md:text-7xl"
+              >
                 TAITON
-              </h1>
+              </ScaleYHeading>
               <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.38em] text-[#172B3A] sm:text-xs">
                 ARCHITECTURAL HARDWARE
               </p>
@@ -223,7 +227,9 @@ export function HudOverlay({
                 <span className="text-[#D5E8F5]">//</span>
                 <span className="text-[#476277]">{activeScene.cameraAngleLabel}</span>
               </div>
-              <h2
+              <ScaleYHeading
+                key={activeScene.id}
+                tag="h2"
                 className={`font-display font-semibold text-[#14367D] ${
                   isCompactGalleryCard
                     ? 'text-sm leading-tight tracking-[0.12em] sm:text-base'
@@ -231,7 +237,7 @@ export function HudOverlay({
                 }`}
               >
                 {activeScene.title}
-              </h2>
+              </ScaleYHeading>
               {activeScene.caption && (
                 <p
                   className={`text-[#172B3A]/85 ${
@@ -260,9 +266,12 @@ export function HudOverlay({
         {/* Scene 07 Lower-Left Branding Overlay (strictly opaque, 24px from left edge, >=44px clear of Door 1) */}
         {showFinaleBrand && (
           <div className="pointer-events-none absolute bottom-3 left-2 z-10 w-fit max-w-[185px] rounded-sm border border-[#D5E8F5] bg-[#EAF6FF] px-3 py-2 opacity-100 shadow-[0_18px_42px_-14px_rgba(20,54,125,0.18)] sm:bottom-8 sm:-left-2 sm:max-w-[clamp(160px,calc(50vw-59vh-68px),340px)] sm:px-3.5 sm:py-2.5">
-            <h2 className="font-display text-xs font-semibold leading-snug tracking-[0.13em] text-[#14367D] sm:text-base">
+            <ScaleYHeading
+              tag="h2"
+              className="font-display text-xs font-semibold leading-snug tracking-[0.13em] text-[#14367D] sm:text-base"
+            >
               TRILLIONS-ALUMINIUM DOORS
-            </h2>
+            </ScaleYHeading>
             <p className="mt-1 font-mono text-[10px] font-medium tracking-[0.22em] text-[#172B3A] sm:text-[11px]">
               powered by TAITON
             </p>

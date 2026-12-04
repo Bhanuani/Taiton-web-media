@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { APPLICATIONS } from '../data/scenes';
 import type { ApplicationSpec, DrawerSection } from '../types/scene';
+import { ScaleYHeading } from './ScaleYHeading';
 
 interface SpecDrawerProps {
   drawerSection: DrawerSection;
@@ -68,9 +69,13 @@ export function SpecDrawer({
                   <div className="font-mono text-[10px] font-medium tracking-[0.22em] text-[#476277]">
                     {selectedApp.category}
                   </div>
-                  <h3 className="mt-1 font-display text-2xl font-semibold tracking-[0.06em] text-[#14367D]">
+                  <ScaleYHeading
+                    key={selectedApp.id}
+                    tag="h3"
+                    className="mt-1 font-display text-2xl font-semibold tracking-[0.06em] text-[#14367D]"
+                  >
                     {selectedApp.name}
-                  </h3>
+                  </ScaleYHeading>
                   <p className="mt-3 text-sm leading-relaxed text-[#172B3A]/85">
                     {selectedApp.summary}
                   </p>
@@ -125,9 +130,12 @@ export function SpecDrawer({
 
             {!selectedApp && drawerSection === 'about' && (
               <div className="space-y-5">
-                <h3 className="font-display text-2xl font-semibold tracking-[0.08em] text-[#14367D]">
+                <ScaleYHeading
+                  tag="h3"
+                  className="font-display text-2xl font-semibold tracking-[0.08em] text-[#14367D]"
+                >
                   PRECISION ARCHITECTURAL HARDWARE
-                </h3>
+                </ScaleYHeading>
                 <p className="text-sm leading-relaxed text-[#172B3A]/85">
                   TAITON engineers minimalist architectural hardware systems for contemporary glass,
                   metal, and interior architecture. Every extrusion, hinge, and roller carriage is
@@ -162,9 +170,12 @@ export function SpecDrawer({
 
             {!selectedApp && drawerSection === 'products' && (
               <div className="space-y-4">
-                <h3 className="font-display text-xl font-semibold tracking-[0.08em] text-[#14367D]">
+                <ScaleYHeading
+                  tag="h3"
+                  className="font-display text-xl font-semibold tracking-[0.08em] text-[#14367D]"
+                >
                   CORE HARDWARE SERIES
-                </h3>
+                </ScaleYHeading>
                 <p className="text-xs leading-relaxed text-[#476277]">
                   Jump directly to the 3D spatial stations or inspect technical tolerances.
                 </p>
@@ -203,9 +214,12 @@ export function SpecDrawer({
 
             {!selectedApp && drawerSection === 'applications' && (
               <div className="space-y-3">
-                <h3 className="font-display text-xl font-semibold tracking-[0.08em] text-[#14367D]">
+                <ScaleYHeading
+                  tag="h3"
+                  className="font-display text-xl font-semibold tracking-[0.08em] text-[#14367D]"
+                >
                   ARCHITECTURAL APPLICATIONS
-                </h3>
+                </ScaleYHeading>
                 <p className="text-xs text-[#476277]">
                   Five integrated systems engineered for spatial continuity.
                 </p>
@@ -233,9 +247,12 @@ export function SpecDrawer({
 
             {!selectedApp && drawerSection === 'contact' && (
               <div className="space-y-4">
-                <h3 className="font-display text-xl font-semibold tracking-[0.08em] text-[#14367D]">
+                <ScaleYHeading
+                  tag="h3"
+                  className="font-display text-xl font-semibold tracking-[0.08em] text-[#14367D]"
+                >
                   ARCHITECTURAL INQUIRY
-                </h3>
+                </ScaleYHeading>
                 <p className="text-xs leading-relaxed text-[#476277]">
                   Request technical DWG/STEP files, custom anodizing finish samples, or project specification support.
                 </p>
