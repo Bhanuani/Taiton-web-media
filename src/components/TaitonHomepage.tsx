@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { BorderBeam } from 'border-beam';
 import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
 import {
@@ -19,7 +20,6 @@ import {
   Menu,
   Plus,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -33,12 +33,14 @@ interface TaitonHomepageProps {
   onReturnToShowroom: (targetProgress?: number) => void;
 }
 
-const CATEGORY_TABS: Array<{ id: HomepageCategory; label: string }> = [
-  { id: 'all', label: 'ALL SYSTEMS' },
-  { id: 'doors-pivots', label: 'DOORS & PIVOTS' },
-  { id: 'profiles-glass', label: 'PROFILES & GLASS' },
-  { id: 'partitions', label: 'PARTITIONS' },
-];
+const HIDDEN_CATEGORY_TITLES = new Set([
+  'Glass Door Fittings',
+  'Shower Cubicle Fittings',
+  'Door Control Hardware',
+  'Hinges',
+  'Automatic Sensor Doors',
+  'Acoustic Movable Partition',
+]);
 
 interface CategorySheetMeta {
   id: string;
@@ -478,20 +480,32 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   }, []);
 
   const filterMatches = (item: HomepageHardwareItem) => {
-    const catMatch =
-      activeCategory === 'all' ||
-      (activeCategory === 'shower-enclosures'
-        ? item.id === 'sys-02'
-        : item.filterCategory === activeCategory);
-    if (!catMatch) return false;
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
+    if (!q) {
+      return (
+        activeCategory === 'all' ||
+        (activeCategory === 'shower-enclosures'
+          ? item.id === 'sys-02'
+          : item.filterCategory === activeCategory)
+      );
+    }
+
+    const matchingSheetCategory = CATEGORY_SHEETS.some(
+      (sheet) =>
+        sheet.title.toLowerCase().includes(q) &&
+        (sheet.filterCategory === 'shower-enclosures'
+          ? item.id === 'sys-02'
+          : item.filterCategory === sheet.filterCategory)
+    );
+
     return (
+      matchingSheetCategory ||
       item.name.toLowerCase().includes(q) ||
       item.code.toLowerCase().includes(q) ||
       item.alloy.toLowerCase().includes(q) ||
       item.finish.toLowerCase().includes(q) ||
-      item.categoryLabel.toLowerCase().includes(q)
+      item.categoryLabel.toLowerCase().includes(q) ||
+      item.summary.toLowerCase().includes(q)
     );
   };
 
@@ -576,28 +590,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </button>
           </div>
 
-          {/* Center Zone: Specification Bulletin Strip (desktop inline) */}
-          <div className="hidden flex-1 justify-center px-4 lg:flex">
-            <div
-              className={`flex items-center gap-3 border px-5 py-2 font-mono text-[10px] tracking-[0.22em] transition-colors ${
-                headerScrolled
-                  ? 'border-[#D5E8F5] bg-[#EAF6FF] text-[#172B3A]'
-                  : 'border-white/25 bg-[#172B3A]/45 text-[#FFFFFF] backdrop-blur-md'
-              }`}
-            >
-              <Sparkles className={`h-3.5 w-3.5 ${headerScrolled ? 'text-[#14367D]' : 'text-[#87CEEB]'}`} />
-              <span>SERIES T-45 / T-80</span>
-              <span className={headerScrolled ? 'text-[#D5E8F5]' : 'text-white/30'}>·</span>
-              <span className={headerScrolled ? 'text-[#476277]' : 'text-[#EAF6FF]'}>
-                ±0.05 MM CNC TOLERANCE
-              </span>
-              <span className={headerScrolled ? 'text-[#D5E8F5]' : 'text-white/30'}>·</span>
-              <span className={headerScrolled ? 'font-semibold text-[#14367D]' : 'text-[#87CEEB]'}>
-                316L MARINE STEEL
-              </span>
-            </div>
-          </div>
-
           {/* Right Zone: Two High-Contrast 3D Bevel CTAs */}
           <div className="flex items-center gap-2.5">
             <button
@@ -615,21 +607,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               Spec Desk
             </button>
           </div>
-        </div>
-
-        {/* Mobile / Tablet Responsive Bulletin Strip */}
-        <div
-          className={`flex items-center justify-center gap-2 border-t px-4 py-1.5 font-mono text-[9px] tracking-[0.2em] lg:hidden ${
-            headerScrolled
-              ? 'border-[#D5E8F5] bg-[#EAF6FF] text-[#476277]'
-              : 'border-white/20 bg-[#172B3A]/45 text-[#EAF6FF] backdrop-blur-md'
-          }`}
-        >
-          <span className={headerScrolled ? 'font-semibold text-[#14367D]' : 'text-[#87CEEB]'}>
-            SERIES T-45 / T-80
-          </span>
-          <span className={headerScrolled ? 'text-[#D5E8F5]' : 'text-white/30'}>·</span>
-          <span>±0.05 MM CNC TOLERANCE</span>
         </div>
       </header>
 
@@ -808,43 +785,29 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               <h2 className="mt-2 font-display text-3xl font-normal tracking-[0.06em] text-[#14367D] sm:text-5xl">
                 Precision Systems for Contemporary Architecture
               </h2>
-              <p className="mt-3 text-sm font-normal leading-relaxed text-[#476277] sm:text-base">
-                Anodized aluminium extrusions, frameless marine-steel pivot enclosures, acoustic partitions,
-                and architectural door assemblies engineered to ±0.05 mm tolerance.
-              </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:items-end">
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_TABS.map((tab) => {
-                  const active = activeCategory === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveCategory(tab.id)}
-                      className={`border px-3 py-1.5 font-mono text-[10px] tracking-[0.2em] transition-colors ${
-                        active
-                          ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] font-semibold'
-                          : 'border-[#D5E8F5] bg-[#EAF6FF] text-[#172B3A] hover:border-[#87CEEB] hover:bg-[#FFFFFF] hover:text-[#14367D]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex w-full items-center gap-2 border border-[#D5E8F5] bg-[#EAF6FF]/75 px-3 py-1.5 focus-within:border-[#14367D] sm:w-72">
-                <Search className="h-3.5 w-3.5 text-[#14367D]" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter by code, alloy, or finish..."
-                  className="w-full bg-transparent font-mono text-[11px] text-[#172B3A] placeholder-[#476277]/80 focus:outline-none"
-                />
-              </div>
+            <div className="w-full sm:w-80 lg:w-96">
+              <BorderBeam
+                size="md"
+                colorVariant="colorful"
+                strength={0.7}
+                theme="dark"
+                borderRadius={24}
+                className="w-full"
+              >
+                <div className="flex h-12 w-full items-center gap-3 rounded-full border border-white/10 bg-[#15161A] px-4 shadow-[0_10px_28px_-10px_rgba(12,18,30,0.45)]">
+                  <Search className="h-4 w-4 shrink-0 text-[#8F96A3]" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search products, categories, or codes..."
+                    aria-label="Search products, categories, or codes"
+                    className="w-full bg-transparent text-sm text-white placeholder-[#7C828E] focus:outline-none"
+                  />
+                </div>
+              </BorderBeam>
             </div>
           </div>
 
@@ -876,7 +839,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                       role="tab"
                       tabIndex={0}
                       aria-selected={isActive}
+                      aria-label={sheet.title}
                       onClick={selectCard}
+                      onDoubleClick={() => {
+                        if (isActive) handleOpenCategoryVideos(sheet);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -936,35 +903,20 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                         </span>
                       </div>
 
-                      {/* Bottom-Left Category Name + Bottom-Right EXPLORE Action (Expanded Only) */}
+                      {/* Bottom-Left Category Name (for non-excluded categories) */}
                       <div className="relative z-10 flex w-full items-end justify-between gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                              isActive
-                                ? 'text-xl leading-[1.1] lg:text-2xl xl:text-[26px]'
-                                : 'text-base leading-[1.16] lg:text-[17px] xl:text-[19px]'
-                            }`}
-                          >
-                            {sheet.title}
+                        {!HIDDEN_CATEGORY_TITLES.has(sheet.title) && (
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                isActive
+                                  ? 'text-xl leading-[1.1] lg:text-2xl xl:text-[26px]'
+                                  : 'text-base leading-[1.16] lg:text-[17px] xl:text-[19px]'
+                              }`}
+                            >
+                              {sheet.title}
+                            </div>
                           </div>
-                        </div>
-
-                        {isActive && (
-                          <motion.button
-                            type="button"
-                            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ duration: 0.42, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenCategoryVideos(sheet);
-                            }}
-                            className="group/explore inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/30 bg-[#0A1324]/55 px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white shadow-[0_8px_24px_-6px_rgba(135,206,235,0.45),0_0_14px_rgba(20,54,125,0.38)] backdrop-blur-md transition-all duration-300 hover:border-[#87CEEB] hover:bg-[#14367D]/80 hover:shadow-[0_10px_28px_-4px_rgba(135,206,235,0.68)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87CEEB] sm:px-4 sm:py-2 sm:text-[11px]"
-                          >
-                            <span>EXPLORE</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-[#87CEEB] transition-transform duration-300 group-hover/explore:-translate-y-0.5 group-hover/explore:translate-x-0.5" />
-                          </motion.button>
                         )}
                       </div>
                     </div>
