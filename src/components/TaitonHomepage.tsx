@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import heroArchitectureImg from '../assets/hero-architecture.webp';
 import taitonLogoImg from '../assets/taiton-logo.png';
 import {
   ArrowUpRight,
@@ -561,7 +560,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
          ===================================================================== */}
       <section
         aria-label="TAITON Architectural Showcase Hero"
-        className="relative h-[78vh] max-h-[960px] min-h-[540px] w-full overflow-hidden border-b border-[#D5E8F5] bg-[#EAF6FF] sm:h-[84vh] lg:h-[88vh] lg:min-h-[660px]"
+        className="relative h-[78vh] max-h-[960px] min-h-[540px] w-full overflow-hidden border-b border-[#D5E8F5] bg-[#14367D] sm:h-[84vh] lg:h-[88vh] lg:min-h-[660px]"
       >
         <motion.div
           aria-hidden="true"
@@ -569,13 +568,19 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
           className="absolute inset-0 will-change-transform"
-          style={{
-            backgroundImage: `url(${heroArchitectureImg})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center center',
-            backgroundRepeat: 'no-repeat',
-          }}
-        />
+        >
+          <video
+            className="h-full w-full object-cover object-center"
+            src={`${import.meta.env.BASE_URL}videos/hero-banner.mp4`}
+            poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23172B3A'/%3E%3Cstop offset='55%25' stop-color='%2314367D'/%3E%3Cstop offset='100%25' stop-color='%230E224F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+          />
+        </motion.div>
 
         {/* Subtle top gradient for transparent header legibility */}
         <div
