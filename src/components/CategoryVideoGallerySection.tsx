@@ -6,6 +6,7 @@ import {
   useCategoryVideoStore,
   type StoredCategoryVideo,
 } from '../data/videoStore';
+import { videoMatchesCategorySheet } from './TaitonCategoryVideoGallery';
 import { ScaleYHeading } from './ScaleYHeading';
 
 export interface CategorySheetSummary {
@@ -17,36 +18,11 @@ export interface CategorySheetSummary {
 
 interface CategoryVideoGallerySectionProps {
   activeCategory: HomepageCategory;
-  activeSheetId: string;
+  activeSheetId: string | null;
   categorySheets: CategorySheetSummary[];
   onSelectCategory: (category: HomepageCategory) => void;
+  onSelectSheet: (sheetId: string | null) => void;
 }
-
-const CATEGORY_TABS: Array<{ id: HomepageCategory; label: string }> = [
-  { id: 'all', label: 'All Categories' },
-  { id: 'doors-pivots', label: 'Doors & Pivots' },
-  { id: 'shower-enclosures', label: 'Shower Enclosures' },
-  { id: 'profiles-glass', label: 'Profiles & Glass' },
-  { id: 'partitions', label: 'Partitions' },
-];
-
-const CATEGORY_GROUP_LABELS: Record<Exclude<HomepageCategory, 'all'>, string> = {
-  'doors-pivots': 'Doors & Pivots',
-  'shower-enclosures': 'Shower Enclosures',
-  'profiles-glass': 'Profiles & Glass',
-  partitions: 'Partitions',
-};
-
-const ORDERED_CATEGORY_GROUPS: Array<{
-  id: Exclude<HomepageCategory, 'all'>;
-  code: string;
-  label: string;
-}> = [
-  { id: 'doors-pivots', code: '01', label: 'Doors & Pivots' },
-  { id: 'shower-enclosures', code: '02', label: 'Shower Enclosures' },
-  { id: 'profiles-glass', code: '03', label: 'Profiles & Glass' },
-  { id: 'partitions', code: '04', label: 'Partitions' },
-];
 
 function getBentoSpan(index: number, total: number): string {
   const blockStart = Math.floor(index / 5) * 5;
@@ -81,10 +57,11 @@ function getBentoSpan(index: number, total: number): string {
 }
 
 export function CategoryVideoGallerySection({
-  activeCategory,
+  activeCategory: _activeCategory,
   activeSheetId,
   categorySheets,
   onSelectCategory,
+  onSelectSheet,
 }: CategoryVideoGallerySectionProps) {
   const { videos, addVideo, removeVideo } = useCategoryVideoStore();
   const sectionRef = useRef<HTMLElement>(null);
@@ -135,31 +112,28 @@ export function CategoryVideoGallerySection({
   }, []);
 
   const activeSheet = useMemo(
-    () => categorySheets.find((s) => s.id === activeSheetId) ?? null,
+    () => (activeSheetId ? categorySheets.find((s) => s.id === activeSheetId) ?? null : null),
     [categorySheets, activeSheetId]
   );
 
-  // Group all uploaded videos under their respective category headings
+  // Strict category-by-category video filtering: selected category shows ONLY its own videos
   const groupedSections = useMemo(() => {
-    const groupsToShow =
-      activeCategory === 'all'
-        ? ORDERED_CATEGORY_GROUPS
-        : ORDERED_CATEGORY_GROUPS.filter((g) => g.id === activeCategory);
+    const sheetsToShow = activeSheet ? [activeSheet] : categorySheets;
 
-    return groupsToShow
-      .map((group) => {
+    return sheetsToShow
+      .map((sheet) => {
         const items = videos
-          .filter((v) => v.category === group.id)
-          .sort((a, b) => {
-            const aSheetMatch = a.sheetId && a.sheetId === activeSheetId ? 1 : 0;
-            const bSheetMatch = b.sheetId && b.sheetId === activeSheetId ? 1 : 0;
-            if (aSheetMatch !== bSheetMatch) return bSheetMatch - aSheetMatch;
-            return (b.createdAt ?? 0) - (a.createdAt ?? 0);
-          });
-        return { ...group, videos: items };
+          .filter((v) => videoMatchesCategorySheet(v, sheet.id))
+          .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+        return {
+          id: sheet.id,
+          code: sheet.indexCode,
+          label: sheet.title,
+          videos: items,
+        };
       })
-      .filter((group) => activeCategory !== 'all' || group.videos.length > 0);
-  }, [videos, activeCategory, activeSheetId]);
+      .filter((group) => activeSheet !== null || group.videos.length > 0);
+  }, [videos, activeSheet, categorySheets]);
 
   const visibleVideos = useMemo<StoredCategoryVideo[]>(
     () => groupedSections.flatMap((group) => group.videos),
@@ -203,26 +177,27 @@ export function CategoryVideoGallerySection({
     }
   }, [visibleVideos, playingId]);
 
-  const handleTogglePlay = (id: string) => {
-    setPlayingId((prev) => {
-      const next = prev === id ? null : id;
-      Object.entries(videoRefs.current).forEach(([vidKey, el]) => {
-        if (!el) return;
-        if (vidKey === next) {
-          el.muted = false;
-          const playPromise = el.play();
-          if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-              el.muted = true;
-              el.play().catch(() => {});
-            });
-          }
-        } else if (!el.paused) {
-          el.pause();
+  // Guarantee newly mounted <video> starts playing reliably when thumbnail is clicked
+  useEffect(() => {
+    Object.entries(videoRefs.current).forEach(([vidKey, el]) => {
+      if (!el) return;
+      if (vidKey === playingId) {
+        el.muted = false;
+        const playPromise = el.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            el.muted = true;
+            el.play().catch(() => {});
+          });
         }
-      });
-      return next;
+      } else if (!el.paused) {
+        el.pause();
+      }
     });
+  }, [playingId]);
+
+  const handleTogglePlay = (id: string) => {
+    setPlayingId((prev) => (prev === id ? null : id));
   };
 
   const handleAdminUpload = async (e: React.FormEvent) => {
@@ -259,6 +234,9 @@ export function CategoryVideoGallerySection({
       setUploadUrl('');
       setUploadFile(null);
       onSelectCategory(targetCategory);
+      if (chosenSheet) {
+        onSelectSheet(chosenSheet.id);
+      }
       setUploadOpen(false);
     } catch {
       setUploadFeedback('Unable to save video. Please verify the file or URL.');
@@ -267,17 +245,13 @@ export function CategoryVideoGallerySection({
     }
   };
 
-  const headlinePrimary =
-    activeCategory === 'all'
-      ? 'Architectural Systems in Motion.'
-      : `${CATEGORY_GROUP_LABELS[activeCategory]}.`;
+  const headlinePrimary = activeSheet
+    ? `${activeSheet.title}.`
+    : 'All Architectural Categories.';
 
-  const headlineSecondary =
-    activeCategory === 'all'
-      ? 'Select any category above or browse curated hardware films below.'
-      : activeSheet && activeSheet.filterCategory === activeCategory
-        ? `${activeSheet.indexCode} · ${activeSheet.title} — ${visibleVideos.length} ${visibleVideos.length === 1 ? 'video' : 'videos'}.`
-        : `Curated architectural footage — ${visibleVideos.length} ${visibleVideos.length === 1 ? 'video' : 'videos'}.`;
+  const headlineSecondary = activeSheet
+    ? `${activeSheet.indexCode} · ${activeSheet.title} — ${visibleVideos.length} ${visibleVideos.length === 1 ? 'video' : 'videos'}.`
+    : `Curated architectural footage across all categories — ${visibleVideos.length} ${visibleVideos.length === 1 ? 'video' : 'videos'}.`;
 
   return (
     <section
@@ -286,14 +260,14 @@ export function CategoryVideoGallerySection({
       aria-label="Category Video Gallery"
       className="relative scroll-mt-24 border-b border-[#D5E8F5]/60 bg-[#FFFFFF]/42 px-5 py-10 backdrop-blur-[2px] sm:px-8 sm:py-14"
     >
-      {/* Editorial Reverie-Inspired Header Row */}
+      {/* Editorial Header Row */}
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-3xl">
           <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
             CATEGORY VIDEO GALLERY // ARCHITECTURAL REELS
           </div>
           <ScaleYHeading
-            key={`gallery-heading-${activeCategory}`}
+            key={`gallery-heading-${activeSheet?.id ?? 'all'}`}
             tag="h2"
             className="mt-2 font-display text-2xl font-medium tracking-tight text-[#14367D] sm:text-4xl"
           >
@@ -305,23 +279,17 @@ export function CategoryVideoGallerySection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {CATEGORY_TABS.map((tab) => {
-            const active = activeCategory === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onSelectCategory(tab.id)}
-                className={`rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] transition-all duration-200 ${
-                  active
-                    ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] shadow-[0_8px_20px_-8px_rgba(20,54,125,0.55)]'
-                    : 'border-[#D5E8F5] bg-[#FFFFFF]/80 text-[#172B3A] hover:border-[#87CEEB] hover:bg-[#EAF6FF]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => onSelectSheet(null)}
+            className={`rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] transition-all duration-200 ${
+              activeSheet === null
+                ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] shadow-[0_8px_20px_-8px_rgba(20,54,125,0.55)]'
+                : 'border-[#D5E8F5] bg-[#FFFFFF]/80 text-[#172B3A] hover:border-[#87CEEB] hover:bg-[#EAF6FF]'
+            }`}
+          >
+            All Categories
+          </button>
 
           <button
             type="button"
@@ -469,10 +437,10 @@ export function CategoryVideoGallerySection({
                     video.thumbnailUrl || thumbnails[video.id] || posterCacheRef.current[video.id];
                   const spanClasses = getBentoSpan(idx, group.videos.length);
                   const inBlock = idx % 5;
-                  const categoryLabel = CATEGORY_GROUP_LABELS[video.category];
-                  const sheetMatch = video.sheetId
-                    ? categorySheets.find((s) => s.id === video.sheetId)
-                    : null;
+                  const sheetMatch = categorySheets.find((s) =>
+                    videoMatchesCategorySheet(video, s.id)
+                  );
+                  const categoryLabel = sheetMatch ? sheetMatch.title : group.label;
 
                   return (
                     <article
@@ -627,10 +595,14 @@ export function CategoryVideoGallerySection({
       ) : (
         <div className="mt-8 rounded-2xl border border-[#D5E8F5] bg-[#FFFFFF]/80 px-6 py-14 text-center backdrop-blur-sm">
           <div className="font-mono text-xs tracking-[0.22em] text-[#14367D]">
-            NO UPLOADED VIDEOS IN THIS CATEGORY
+            {activeSheet
+              ? `NO UPLOADED VIDEOS IN ${activeSheet.title.toUpperCase()}`
+              : 'NO UPLOADED VIDEOS IN THIS CATEGORY'}
           </div>
           <p className="mt-2 text-xs text-[#476277]">
-            Use Upload Video above to assign a video to this category.
+            {activeSheet
+              ? `Use Upload Video above to add videos to ${activeSheet.indexCode} · ${activeSheet.title}.`
+              : 'Use Upload Video above to assign a video to any category.'}
           </p>
         </div>
       )}

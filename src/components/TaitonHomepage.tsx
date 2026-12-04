@@ -34,15 +34,6 @@ interface TaitonHomepageProps {
   onReturnToShowroom: (targetProgress?: number) => void;
 }
 
-const HIDDEN_CATEGORY_TITLES = new Set([
-  'Glass Door Fittings',
-  'Shower Cubicle Fittings',
-  'Door Control Hardware',
-  'Hinges',
-  'Automatic Sensor Doors',
-  'Acoustic Movable Partition',
-]);
-
 const VIDEO_CATEGORY_GROUP_LABELS: Record<Exclude<HomepageCategory, 'all'>, string> = {
   'doors-pivots': 'Doors & Pivots',
   'shower-enclosures': 'Shower Enclosures',
@@ -56,7 +47,6 @@ interface CategorySheetMeta {
   indexCode: string;
   title: string;
   image: string;
-  restGrow: number;
 }
 
 const CATEGORY_SHEETS: CategorySheetMeta[] = [
@@ -66,7 +56,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '01',
     title: 'Glass Door Fittings',
     image: catAllSystemsImg,
-    restGrow: 1.04,
   },
   {
     id: 'shower-cubicle-fittings',
@@ -74,7 +63,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '02',
     title: 'Shower Cubicle Fittings',
     image: catShowerEnclosuresImg,
-    restGrow: 0.98,
   },
   {
     id: 'door-control-hardware',
@@ -82,7 +70,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '03',
     title: 'Door Control Hardware',
     image: catDoorsPivotsImg,
-    restGrow: 1.02,
   },
   {
     id: 'hinges',
@@ -90,7 +77,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '04',
     title: 'Hinges',
     image: catShowerEnclosuresImg,
-    restGrow: 0.92,
   },
   {
     id: 'automatic-sensor-doors',
@@ -98,7 +84,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '05',
     title: 'Automatic Sensor Doors',
     image: catAllSystemsImg,
-    restGrow: 1.06,
   },
   {
     id: 'acoustic-movable-partition',
@@ -106,7 +91,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '06',
     title: 'Acoustic Movable Partition',
     image: catPartitionsImg,
-    restGrow: 1.08,
   },
   {
     id: 'rfid-card-locks-digital-locks',
@@ -114,7 +98,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '07',
     title: 'RFID Card Locks & Digital Locks',
     image: catDoorsPivotsImg,
-    restGrow: 1.1,
   },
   {
     id: 'tavic',
@@ -122,7 +105,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '08',
     title: 'TAVIC',
     image: catAllSystemsImg,
-    restGrow: 0.94,
   },
   {
     id: 'office-partition',
@@ -130,7 +112,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '09',
     title: 'Office Partition',
     image: catPartitionsImg,
-    restGrow: 1.0,
   },
   {
     id: 'railing',
@@ -138,7 +119,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '10',
     title: 'Railing',
     image: catProfilesGlassImg,
-    restGrow: 0.96,
   },
   {
     id: '5d-embossed-glass-printing',
@@ -146,7 +126,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
     indexCode: '11',
     title: '5D Embossed Glass Printing',
     image: catProfilesGlassImg,
-    restGrow: 1.08,
   },
 ];
 
@@ -158,8 +137,8 @@ const CATEGORY_SHEET_ROWS: CategorySheetMeta[][] = [
 export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const { videos: allCategoryVideos } = useCategoryVideoStore();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
-  const [activeSheetId, setActiveSheetId] = useState<string>(CATEGORY_SHEETS[0].id);
+  const [activeCategory, setActiveCategory] = useState<HomepageCategory>(CATEGORY_SHEETS[0].filterCategory);
+  const [activeSheetId, setActiveSheetId] = useState<string | null>(CATEGORY_SHEETS[0].id);
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
   const galleryIntroRef = useRef<HTMLElement>(null);
@@ -299,6 +278,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       : { left: 0, top: 0, width: window.innerWidth, height: 320 };
     setVideoGallerySession({
       category: sheet.filterCategory,
+      sheetId: sheet.id,
       categoryTitle: sheet.title,
       categoryLabel: sheet.indexCode,
       coverImage: sheet.image,
@@ -710,7 +690,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           )}
 
-          {/* Scrolltide-Inspired Expandable Photographic Category Cards (11 Main PDF Categories) */}
+          {/* Scrolltide-Inspired Expandable Photographic Category Cards (11 PDF Categories) */}
           <div
             ref={categoryCardsRef}
             role="tablist"
@@ -721,123 +701,163 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 : 'mt-8 flex flex-col gap-3.5 scroll-mt-28'
             }
           >
-            {CATEGORY_SHEET_ROWS.map((rowSheets, rowIdx) => (
-              <div
-                key={rowIdx}
-                className="flex flex-col gap-3 lg:h-[300px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[320px]"
-              >
-                {rowSheets.map((sheet) => {
-                  const isActive = activeSheetId === sheet.id;
-                  const selectCard = () => {
-                    setActiveSheetId(sheet.id);
-                    setActiveCategory(sheet.filterCategory);
-                  };
+            {CATEGORY_SHEET_ROWS.map((rowSheets, rowIdx) => {
+              const rowHasActive = rowSheets.some((sheet) => sheet.id === activeSheetId);
+              return (
+                <div
+                  key={rowIdx}
+                  className="flex flex-col gap-3 lg:h-[320px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[348px]"
+                >
+                  {rowSheets.map((sheet) => {
+                    const isActive = activeSheetId === sheet.id;
+                    const expandGrow = rowSheets.length === 5 ? 3.2 : 3.6;
+                    const collapsedGrow = rowHasActive ? 0.78 : 1;
 
-                  return (
-                    <div
-                      key={sheet.id}
-                      ref={(el) => {
-                        sheetCardRefs.current[sheet.id] = el;
-                      }}
-                      role="tab"
-                      tabIndex={0}
-                      aria-selected={isActive}
-                      aria-label={sheet.title}
-                      onClick={selectCard}
-                      onDoubleClick={() => {
-                        if (isActive) handleOpenCategoryVideos(sheet);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          selectCard();
+                    const handleExpandCard = () => {
+                      setActiveSheetId(sheet.id);
+                      setActiveCategory(sheet.filterCategory);
+                    };
+
+                    const handleCollapseCard = (e?: React.MouseEvent) => {
+                      e?.stopPropagation();
+                      setActiveSheetId(null);
+                      setActiveCategory('all');
+                    };
+
+                    return (
+                      <div
+                        key={sheet.id}
+                        ref={(el) => {
+                          sheetCardRefs.current[sheet.id] = el;
+                        }}
+                        role="tab"
+                        tabIndex={0}
+                        aria-selected={isActive}
+                        aria-expanded={isActive}
+                        aria-label={sheet.title}
+                        title={sheet.title}
+                        onClick={() => {
+                          if (!isActive) {
+                            handleExpandCard();
+                          }
+                        }}
+                        onDoubleClick={() => {
+                          if (isActive) handleOpenCategoryVideos(sheet);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            if (isActive) {
+                              handleCollapseCard();
+                            } else {
+                              handleExpandCard();
+                            }
+                          }
+                        }}
+                        style={
+                          {
+                            '--sheet-grow': isActive ? expandGrow : collapsedGrow,
+                          } as CSSProperties
                         }
-                      }}
-                      style={{ '--sheet-grow': isActive ? 2.45 : sheet.restGrow } as CSSProperties}
-                      className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
-                        isActive
-                          ? 'h-[232px] shadow-[0_24px_54px_-18px_rgba(16,28,48,0.48)] ring-1 ring-white/25 lg:h-full'
-                          : 'h-[156px] shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-black/10 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.38)] lg:h-full'
-                      }`}
-                    >
-                      {/* Full-Bleed Architectural Hardware Photography */}
-                      <img
-                        src={sheet.image}
-                        alt={sheet.title}
-                        loading="eager"
-                        decoding="async"
-                        className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
                           isActive
-                            ? 'scale-100 [filter:brightness(0.88)_contrast(1.06)_saturate(0.88)_sepia(0.06)] group-hover:scale-[1.03]'
-                            : 'scale-[1.06] [filter:brightness(0.78)_contrast(1.06)_saturate(0.8)_sepia(0.1)] group-hover:scale-[1.11] group-hover:[filter:brightness(0.86)_contrast(1.06)_saturate(0.86)_sepia(0.08)]'
+                            ? 'h-[260px] sm:h-[290px] lg:h-full shadow-[0_28px_64px_-18px_rgba(20,54,125,0.52)] ring-2 ring-[#87CEEB]/85'
+                            : 'h-[108px] sm:h-[120px] lg:h-full shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-white/15 hover:-translate-y-0.5 hover:ring-[#87CEEB]/55 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.42)]'
                         }`}
-                      />
-
-                      {/* Subtle Muted Top & Bottom Gradient Vignettes for Clean Typography */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/80 transition-opacity duration-500"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
-                          isActive ? 'bg-black/10 opacity-100' : 'bg-[#120F0C]/20 opacity-100 group-hover:opacity-60'
-                        }`}
-                      />
-
-                      {/* Top Row: Category Number & Circular Plus/Close Control */}
-                      <div className="relative z-10 flex w-full items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-                        <span className="truncate font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
-                          {sheet.indexCode}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      >
+                        {/* Full-Bleed Architectural Hardware Photography (zero distortion via object-cover) */}
+                        <img
+                          src={sheet.image}
+                          alt={sheet.title}
+                          loading="eager"
+                          decoding="async"
+                          className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             isActive
-                              ? 'border-white/55 bg-black/35 text-white'
-                              : 'border-white/35 bg-black/25 text-white/90 group-hover:border-white/70 group-hover:bg-black/45'
+                              ? 'scale-100 [filter:brightness(0.92)_contrast(1.05)_saturate(0.94)] group-hover:scale-[1.02]'
+                              : 'scale-100 [filter:brightness(0.74)_contrast(1.06)_saturate(0.82)] group-hover:scale-[1.04] group-hover:[filter:brightness(0.86)_contrast(1.06)_saturate(0.9)]'
                           }`}
-                        >
-                          {isActive ? (
-                            <X className="h-3.5 w-3.5 transition-transform duration-500" />
-                          ) : (
-                            <Plus className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-90" />
-                          )}
-                        </span>
-                      </div>
+                        />
 
-                      {/* Bottom-Left Category Name (for non-excluded categories) */}
-                      <div className="relative z-10 flex w-full items-end justify-between gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
-                        {!HIDDEN_CATEGORY_TITLES.has(sheet.title) && (
-                          <div className="min-w-0 flex-1">
-                            <div
-                              className={`font-display font-semibold tracking-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                isActive
-                                  ? 'text-xl leading-[1.1] lg:text-2xl xl:text-[26px]'
-                                  : 'text-base leading-[1.16] lg:text-[17px] xl:text-[19px]'
-                              }`}
+                        {/* Readable Gradient Scrim (stronger at bottom when expanded for non-truncated category title) */}
+                        <div
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+                            isActive
+                              ? 'bg-gradient-to-b from-black/50 via-black/10 to-black/85'
+                              : 'bg-gradient-to-b from-black/60 via-black/15 to-black/65 group-hover:via-black/5'
+                          }`}
+                        />
+
+                        {/* Top Row: Category Number & Plus / Close Indicator */}
+                        <div className="relative z-10 flex w-full items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-all duration-500 ${
+                              isActive
+                                ? 'border border-[#87CEEB]/55 bg-[#14367D]/70 text-white backdrop-blur-md'
+                                : 'text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]'
+                            }`}
+                          >
+                            {sheet.indexCode}
+                          </span>
+
+                          {isActive ? (
+                            <button
+                              type="button"
+                              aria-label={`Collapse ${sheet.title}`}
+                              onClick={handleCollapseCard}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-black/45 text-white backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-white hover:bg-white hover:text-[#14367D]"
                             >
-                              {sheet.title}
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/40 bg-black/30 text-white/90 backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90 group-hover:border-white/75 group-hover:bg-black/50 group-hover:text-white"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Expanded State Only: Complete, Non-Truncated Category Title */}
+                        {isActive && (
+                          <div className="relative z-10 mt-auto flex w-full items-end justify-between gap-4 px-5 pb-5 sm:px-6 sm:pb-6">
+                            <div className="min-w-0 max-w-full">
+                              <div className="mb-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.26em] text-[#87CEEB] drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+                                SELECTED CATEGORY // {sheet.indexCode}
+                              </div>
+                              <h3 className="font-display text-xl font-semibold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] whitespace-normal break-words sm:text-2xl xl:text-[28px]">
+                                {sheet.title}
+                              </h3>
                             </div>
                           </div>
                         )}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </section>
 
         {/* ===================================================================
-            INLINE CATEGORY-WISE BENTO VIDEO GALLERY (Over Continuous 3D Wave)
+            INLINE CATEGORY-WISE VIDEO GALLERY (Over Continuous 3D Wave)
            =================================================================== */}
         <CategoryVideoGallerySection
           activeCategory={activeCategory}
           activeSheetId={activeSheetId}
           categorySheets={CATEGORY_SHEETS}
           onSelectCategory={setActiveCategory}
+          onSelectSheet={(sheetId) => {
+            setActiveSheetId(sheetId);
+            if (!sheetId) {
+              setActiveCategory('all');
+              return;
+            }
+            const found = CATEGORY_SHEETS.find((s) => s.id === sheetId);
+            setActiveCategory(found ? found.filterCategory : 'all');
+          }}
         />
 
         {/* ===================================================================
@@ -854,6 +874,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* Full-Screen Parapet-Inspired Category Video Gallery */}
         <TaitonCategoryVideoGallery
           session={videoGallerySession}
+          videos={allCategoryVideos}
           onCloseComplete={() => setVideoGallerySession(null)}
         />
 

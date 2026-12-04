@@ -15,6 +15,7 @@ export interface VideoGalleryOriginRect {
 
 export interface VideoGallerySession {
   category: HomepageCategory;
+  sheetId?: string;
   categoryTitle: string;
   categoryLabel: string;
   coverImage: string;
@@ -26,6 +27,7 @@ export interface VideoGallerySession {
 export interface CategoryVideoItem {
   id: string;
   category: Exclude<HomepageCategory, 'all'>;
+  sheetId?: string;
   title: string;
   filename: string;
   description: string;
@@ -35,6 +37,7 @@ export interface CategoryVideoItem {
 
 interface TaitonCategoryVideoGalleryProps {
   session: VideoGallerySession | null;
+  videos?: CategoryVideoItem[];
   onCloseComplete: () => void;
 }
 
@@ -49,10 +52,26 @@ const CATEGORY_DECK_META: Array<{ id: HomepageCategory; code: string; label: str
   { id: 'shower-enclosures', code: '05', label: 'SHOWER ENCLOSURES', x: 6.2 },
 ];
 
+export const LEGACY_CATEGORY_TO_SHEET_ID: Record<Exclude<HomepageCategory, 'all'>, string> = {
+  'doors-pivots': 'glass-door-fittings',
+  'shower-enclosures': 'shower-cubicle-fittings',
+  'profiles-glass': 'tavic',
+  partitions: 'office-partition',
+};
+
+export function videoMatchesCategorySheet(
+  video: Pick<CategoryVideoItem, 'category' | 'sheetId'>,
+  sheetId: string
+): boolean {
+  const resolvedSheet = video.sheetId || LEGACY_CATEGORY_TO_SHEET_ID[video.category];
+  return resolvedSheet === sheetId;
+}
+
 export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-se-01',
     category: 'shower-enclosures',
+    sheetId: 'shower-cubicle-fittings',
     title: 'Frameless Pivot Shower Enclosure',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -63,6 +82,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-se-02',
     category: 'shower-enclosures',
+    sheetId: 'shower-cubicle-fittings',
     title: 'Brushed Brass Hinge Articulation',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -73,6 +93,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-dp-01',
     category: 'doors-pivots',
+    sheetId: 'glass-door-fittings',
     title: 'Tubular Pull Bar & Pivot Door Leaf',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -83,6 +104,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-dp-02',
     category: 'doors-pivots',
+    sheetId: 'door-control-hardware',
     title: 'Synchronized Threshold Motion',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -93,6 +115,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pg-01',
     category: 'profiles-glass',
+    sheetId: 'tavic',
     title: 'Anodized Frame & Perimeter Channel',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -103,6 +126,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pg-02',
     category: 'profiles-glass',
+    sheetId: 'tavic',
     title: 'Low-Iron Glass Optical Clarity',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -113,6 +137,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pt-01',
     category: 'partitions',
+    sheetId: 'office-partition',
     title: 'Acoustic Glass Enclosure Division',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -123,6 +148,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pt-02',
     category: 'partitions',
+    sheetId: 'office-partition',
     title: 'Timber Baffle & Stone Interior Suite',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -133,6 +159,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-se-03',
     category: 'shower-enclosures',
+    sheetId: 'shower-cubicle-fittings',
     title: 'Overhead Rain Head & Splash Study',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -143,6 +170,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-se-04',
     category: 'shower-enclosures',
+    sheetId: 'shower-cubicle-fittings',
     title: 'Evening Marble Spa Reflection',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -153,6 +181,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-dp-03',
     category: 'doors-pivots',
+    sheetId: 'hinges',
     title: 'Concealed Hardware Clearance Check',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -163,6 +192,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pg-03',
     category: 'profiles-glass',
+    sheetId: 'tavic',
     title: 'Mitered Metallic Corner Joinery',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -173,6 +203,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pt-03',
     category: 'partitions',
+    sheetId: 'office-partition',
     title: 'Full-Height Monolithic Sightline',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -183,6 +214,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-dp-04',
     category: 'doors-pivots',
+    sheetId: 'glass-door-fittings',
     title: 'Vertical Stile Pull Integration',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -193,6 +225,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pg-04',
     category: 'profiles-glass',
+    sheetId: 'tavic',
     title: 'PVD Brushed Surface Endurance',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -203,6 +236,7 @@ export const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
   {
     id: 'vid-pt-04',
     category: 'partitions',
+    sheetId: 'acoustic-movable-partition',
     title: 'Floor-to-Ceiling Acoustic Seal',
     filename: UPLOADED_VIDEO_FILE,
     description:
@@ -466,6 +500,7 @@ function TaitonParapetTransitionScene({
 
 export function TaitonCategoryVideoGallery({
   session,
+  videos = UPLOADED_CATEGORY_VIDEOS,
   onCloseComplete,
 }: TaitonCategoryVideoGalleryProps) {
   const [mode, setMode] = useState<GalleryMode>('entering-3d');
@@ -497,9 +532,12 @@ export function TaitonCategoryVideoGallery({
 
   const categoryVideos = useMemo(() => {
     if (!session) return [];
-    if (session.category === 'all') return UPLOADED_CATEGORY_VIDEOS;
-    return UPLOADED_CATEGORY_VIDEOS.filter((v) => v.category === session.category);
-  }, [session]);
+    if (session.sheetId) {
+      return videos.filter((v) => videoMatchesCategorySheet(v, session.sheetId!));
+    }
+    if (session.category === 'all') return videos;
+    return videos.filter((v) => v.category === session.category);
+  }, [session, videos]);
 
   // Decode actual real poster frames for all category videos cleanly without blank black cards
   useEffect(() => {
