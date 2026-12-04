@@ -129,11 +129,6 @@ const CATEGORY_SHEETS: CategorySheetMeta[] = [
   },
 ];
 
-const CATEGORY_SHEET_ROWS: CategorySheetMeta[][] = [
-  CATEGORY_SHEETS.slice(0, 6),
-  CATEGORY_SHEETS.slice(6, 11),
-];
-
 export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const { videos: allCategoryVideos } = useCategoryVideoStore();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -690,7 +685,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
           )}
 
-          {/* Scrolltide-Inspired Expandable Photographic Category Cards (11 PDF Categories) */}
+          {/* Scrolltide-Inspired Single-Row Horizontal Expandable Category Cards (All 11 PDF Categories) */}
           <div
             ref={categoryCardsRef}
             role="tablist"
@@ -698,146 +693,159 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             className={
               trimmedSearchQuery.length > 0
                 ? 'hidden'
-                : 'mt-8 flex flex-col gap-3.5 scroll-mt-28'
+                : 'mt-8 scroll-mt-28'
             }
           >
-            {CATEGORY_SHEET_ROWS.map((rowSheets, rowIdx) => {
-              const rowHasActive = rowSheets.some((sheet) => sheet.id === activeSheetId);
-              return (
-                <div
-                  key={rowIdx}
-                  className="flex flex-col gap-3 lg:h-[320px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[348px]"
-                >
-                  {rowSheets.map((sheet) => {
-                    const isActive = activeSheetId === sheet.id;
-                    const expandGrow = rowSheets.length === 5 ? 3.2 : 3.6;
-                    const collapsedGrow = rowHasActive ? 0.78 : 1;
+            <div className="flex flex-col gap-2.5 md:h-[360px] md:flex-row md:items-stretch md:gap-2.5 md:overflow-x-auto md:pb-1 lg:h-[410px] lg:overflow-visible lg:pb-0 xl:h-[450px] xl:gap-3">
+              {CATEGORY_SHEETS.map((sheet) => {
+                const isActive = activeSheetId === sheet.id;
+                const expandGrow = 7.5;
+                const collapsedGrow = 1;
 
-                    const handleExpandCard = () => {
-                      setActiveSheetId(sheet.id);
-                      setActiveCategory(sheet.filterCategory);
-                    };
+                const handleExpandCard = () => {
+                  setActiveSheetId(sheet.id);
+                  setActiveCategory(sheet.filterCategory);
+                  sheetCardRefs.current[sheet.id]?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'nearest',
+                  });
+                };
 
-                    const handleCollapseCard = (e?: React.MouseEvent) => {
-                      e?.stopPropagation();
-                      setActiveSheetId(null);
-                      setActiveCategory('all');
-                    };
+                const handleCollapseCard = (e?: React.MouseEvent) => {
+                  e?.stopPropagation();
+                  setActiveSheetId(null);
+                  setActiveCategory('all');
+                };
 
-                    return (
-                      <div
-                        key={sheet.id}
-                        ref={(el) => {
-                          sheetCardRefs.current[sheet.id] = el;
-                        }}
-                        role="tab"
-                        tabIndex={0}
-                        aria-selected={isActive}
-                        aria-expanded={isActive}
-                        aria-label={sheet.title}
-                        title={sheet.title}
-                        onClick={() => {
-                          if (!isActive) {
-                            handleExpandCard();
-                          }
-                        }}
-                        onDoubleClick={() => {
-                          if (isActive) handleOpenCategoryVideos(sheet);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            if (isActive) {
-                              handleCollapseCard();
-                            } else {
-                              handleExpandCard();
-                            }
-                          }
-                        }}
-                        style={
-                          {
-                            '--sheet-grow': isActive ? expandGrow : collapsedGrow,
-                          } as CSSProperties
+                return (
+                  <div
+                    key={sheet.id}
+                    ref={(el) => {
+                      sheetCardRefs.current[sheet.id] = el;
+                    }}
+                    role="tab"
+                    tabIndex={0}
+                    aria-selected={isActive}
+                    aria-expanded={isActive}
+                    aria-label={sheet.title}
+                    title={sheet.title}
+                    onClick={() => {
+                      if (!isActive) {
+                        handleExpandCard();
+                      }
+                    }}
+                    onDoubleClick={() => {
+                      if (isActive) handleOpenCategoryVideos(sheet);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (isActive) {
+                          handleCollapseCard();
+                        } else {
+                          handleExpandCard();
                         }
-                        className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
+                      }
+                    }}
+                    style={
+                      {
+                        '--sheet-grow': isActive ? expandGrow : collapsedGrow,
+                      } as CSSProperties
+                    }
+                    className={`group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,min-width,transform,box-shadow,border-color] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] md:w-auto md:basis-0 md:[flex-grow:var(--sheet-grow)] ${
+                      isActive
+                        ? 'h-[244px] sm:h-[268px] md:h-full md:min-w-[300px] lg:min-w-0 shadow-[0_28px_64px_-18px_rgba(20,54,125,0.52)] ring-2 ring-[#87CEEB]/85'
+                        : 'h-[76px] sm:h-[84px] md:h-full md:min-w-[54px] lg:min-w-0 shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-white/15 hover:-translate-y-0.5 hover:ring-[#87CEEB]/55 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.42)]'
+                    }`}
+                  >
+                    {/* Full-Bleed Architectural Hardware Photography */}
+                    <img
+                      src={sheet.image}
+                      alt={sheet.title}
+                      loading="eager"
+                      decoding="async"
+                      className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-all duration-[750ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isActive
+                          ? 'scale-100 [filter:brightness(0.92)_contrast(1.05)_saturate(0.94)] group-hover:scale-[1.03]'
+                          : 'scale-[1.04] [filter:brightness(0.74)_contrast(1.06)_saturate(0.82)] group-hover:scale-[1.08] group-hover:[filter:brightness(0.86)_contrast(1.06)_saturate(0.9)]'
+                      }`}
+                    />
+
+                    {/* Subtle Gradient Overlay for Contrast & Depth */}
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+                        isActive
+                          ? 'bg-gradient-to-b from-black/45 via-black/10 to-black/85'
+                          : 'bg-gradient-to-b from-black/55 via-black/15 to-black/70 group-hover:via-black/5'
+                      }`}
+                    />
+
+                    {/* Top / Strip Controls:
+                        - Desktop collapsed strip: narrow vertical column with circular '+' at top and index number at bottom
+                        - Mobile collapsed bar: compact horizontal row with index number on left and circular '+' on right
+                        - Expanded card: top row with index pill on left and circular 'X' close button on right */}
+                    <div
+                      className={`relative z-10 flex w-full ${
+                        isActive
+                          ? 'flex-row items-center justify-between p-4 sm:p-5 lg:p-6'
+                          : 'h-full flex-row items-center justify-between px-4 md:flex-col-reverse md:items-center md:justify-between md:px-2 md:py-4'
+                      }`}
+                    >
+                      {/* Category Index Number */}
+                      <span
+                        className={`inline-flex w-fit items-center rounded-full font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-all duration-500 ${
                           isActive
-                            ? 'h-[260px] sm:h-[290px] lg:h-full shadow-[0_28px_64px_-18px_rgba(20,54,125,0.52)] ring-2 ring-[#87CEEB]/85'
-                            : 'h-[108px] sm:h-[120px] lg:h-full shadow-[0_14px_34px_-18px_rgba(23,43,58,0.28)] ring-1 ring-white/15 hover:-translate-y-0.5 hover:ring-[#87CEEB]/55 hover:shadow-[0_20px_44px_-18px_rgba(20,54,125,0.42)]'
+                            ? 'border border-[#87CEEB]/55 bg-[#14367D]/70 px-2.5 py-0.5 text-white backdrop-blur-md'
+                            : 'px-1 py-0.5 text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]'
                         }`}
                       >
-                        {/* Full-Bleed Architectural Hardware Photography (zero distortion via object-cover) */}
-                        <img
-                          src={sheet.image}
-                          alt={sheet.title}
-                          loading="eager"
-                          decoding="async"
-                          className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                            isActive
-                              ? 'scale-100 [filter:brightness(0.92)_contrast(1.05)_saturate(0.94)] group-hover:scale-[1.02]'
-                              : 'scale-100 [filter:brightness(0.74)_contrast(1.06)_saturate(0.82)] group-hover:scale-[1.04] group-hover:[filter:brightness(0.86)_contrast(1.06)_saturate(0.9)]'
-                          }`}
-                        />
+                        {sheet.indexCode}
+                      </span>
 
-                        {/* Readable Gradient Scrim (stronger at bottom when expanded for non-truncated category title) */}
-                        <div
+                      {/* Close Icon (Expanded) / Plus Icon (Collapsed) */}
+                      {isActive ? (
+                        <button
+                          type="button"
+                          aria-label={`Collapse ${sheet.title}`}
+                          onClick={handleCollapseCard}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-black/45 text-white backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-white hover:bg-white hover:text-[#14367D]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      ) : (
+                        <span
                           aria-hidden="true"
-                          className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
-                            isActive
-                              ? 'bg-gradient-to-b from-black/50 via-black/10 to-black/85'
-                              : 'bg-gradient-to-b from-black/60 via-black/15 to-black/65 group-hover:via-black/5'
-                          }`}
-                        />
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/45 bg-black/30 text-white/90 backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90 group-hover:border-white/80 group-hover:bg-black/55 group-hover:text-white xl:h-8 xl:w-8"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                    </div>
 
-                        {/* Top Row: Category Number & Plus / Close Indicator */}
-                        <div className="relative z-10 flex w-full items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-all duration-500 ${
-                              isActive
-                                ? 'border border-[#87CEEB]/55 bg-[#14367D]/70 text-white backdrop-blur-md'
-                                : 'text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]'
-                            }`}
-                          >
-                            {sheet.indexCode}
-                          </span>
-
-                          {isActive ? (
-                            <button
-                              type="button"
-                              aria-label={`Collapse ${sheet.title}`}
-                              onClick={handleCollapseCard}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-black/45 text-white backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-white hover:bg-white hover:text-[#14367D]"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          ) : (
-                            <span
-                              aria-hidden="true"
-                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/40 bg-black/30 text-white/90 backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90 group-hover:border-white/75 group-hover:bg-black/50 group-hover:text-white"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </span>
-                          )}
+                    {/* Expanded Category Title Overlay (positioned absolutely so zero flexbox reflow occurs during width animation) */}
+                    <div
+                      aria-hidden={!isActive}
+                      className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5 lg:p-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isActive
+                          ? 'translate-y-0 opacity-100 delay-150'
+                          : 'translate-y-3 opacity-0'
+                      }`}
+                    >
+                      <div className="w-[min(440px,calc(100vw-3.5rem))] max-w-full">
+                        <div className="mb-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.26em] text-[#87CEEB] drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+                          SELECTED CATEGORY // {sheet.indexCode}
                         </div>
-
-                        {/* Expanded State Only: Complete, Non-Truncated Category Title */}
-                        {isActive && (
-                          <div className="relative z-10 mt-auto flex w-full items-end justify-between gap-4 px-5 pb-5 sm:px-6 sm:pb-6">
-                            <div className="min-w-0 max-w-full">
-                              <div className="mb-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.26em] text-[#87CEEB] drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
-                                SELECTED CATEGORY // {sheet.indexCode}
-                              </div>
-                              <h3 className="font-display text-xl font-semibold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] whitespace-normal break-words sm:text-2xl xl:text-[28px]">
-                                {sheet.title}
-                              </h3>
-                            </div>
-                          </div>
-                        )}
+                        <h3 className="font-display text-xl font-semibold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] whitespace-normal break-words sm:text-2xl xl:text-[28px]">
+                          {sheet.title}
+                        </h3>
                       </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 

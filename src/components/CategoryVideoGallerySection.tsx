@@ -7,7 +7,6 @@ import {
   type StoredCategoryVideo,
 } from '../data/videoStore';
 import { videoMatchesCategorySheet } from './TaitonCategoryVideoGallery';
-import { ScaleYHeading } from './ScaleYHeading';
 
 export interface CategorySheetSummary {
   id: string;
@@ -266,13 +265,9 @@ export function CategoryVideoGallerySection({
           <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
             CATEGORY VIDEO GALLERY // ARCHITECTURAL REELS
           </div>
-          <ScaleYHeading
-            key={`gallery-heading-${activeSheet?.id ?? 'all'}`}
-            tag="h2"
-            className="mt-2 font-display text-2xl font-medium tracking-tight text-[#14367D] sm:text-4xl"
-          >
+          <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#14367D] transition-colors duration-300 sm:text-4xl">
             {headlinePrimary}
-          </ScaleYHeading>
+          </h2>
           <p className="mt-1 text-lg font-normal tracking-tight text-[#476277] sm:text-2xl">
             {headlineSecondary}
           </p>
