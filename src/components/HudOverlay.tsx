@@ -40,10 +40,10 @@ export function HudOverlay({
     activeScene.index === 5;
   const isCompactGalleryCard = activeScene.index === 6;
 
-  // Smooth fade-out for Scene 07 lower-left branding after a short scroll within Scene 07
-  const finaleFadeT = Math.min(1, Math.max(0, (scrollProgress - 0.942) / 0.02));
+  // Smooth fade-out for Scene 07 lower-left branding after brief overview visibility (0.88..0.908 -> fades 0.908..0.925)
+  const finaleFadeT = Math.min(1, Math.max(0, (scrollProgress - 0.908) / 0.017));
   const finaleOpacity = 1 - finaleFadeT * finaleFadeT * (3 - 2 * finaleFadeT);
-  const showFinaleBrand = isFinale && finaleOpacity > 0.01;
+  const showFinaleBrand = isFinale && scrollProgress < 0.925 && finaleOpacity > 0.01;
 
   useEffect(() => {
     if (!isMobile) {
@@ -266,8 +266,8 @@ export function HudOverlay({
               key="finale-brand-banner"
               initial={{ opacity: 0, x: -14 }}
               animate={{ opacity: finaleOpacity, x: 0 }}
-              exit={{ opacity: 0, transition: { duration: 0.2 } }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.14, ease: 'easeOut' }}
               className="sky-card pointer-events-none absolute bottom-3 left-0 z-10 w-fit max-w-[235px] rounded-sm px-3 py-2 backdrop-blur-md sm:bottom-8 sm:max-w-[280px] sm:px-3.5 sm:py-2.5"
             >
               <h2 className="font-display text-sm font-semibold leading-snug tracking-[0.14em] text-[#F4F1EB] sm:text-lg">
