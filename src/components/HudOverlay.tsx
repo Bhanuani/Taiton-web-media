@@ -33,6 +33,17 @@ export function HudOverlay({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isHero = activeScene.index === 1 && scrollProgress < 0.09;
   const isFinale = activeScene.index === 7;
+  const isCompactHeadingCard =
+    activeScene.index === 1 ||
+    activeScene.index === 3 ||
+    activeScene.index === 4 ||
+    activeScene.index === 5;
+  const isCompactGalleryCard = activeScene.index === 6;
+
+  // Smooth fade-out for Scene 07 lower-left branding after a short scroll within Scene 07
+  const finaleFadeT = Math.min(1, Math.max(0, (scrollProgress - 0.942) / 0.02));
+  const finaleOpacity = 1 - finaleFadeT * finaleFadeT * (3 - 2 * finaleFadeT);
+  const showFinaleBrand = isFinale && finaleOpacity > 0.01;
 
   useEffect(() => {
     if (!isMobile) {
@@ -186,7 +197,7 @@ export function HudOverlay({
           )}
         </AnimatePresence>
 
-        {/* Subtle Side Telemetry during Scenes 02–06 */}
+        {/* Subtle Side Telemetry during Scenes 01–06 */}
         <AnimatePresence>
           {!isHero && !isFinale && (
             <motion.div
@@ -195,25 +206,76 @@ export function HudOverlay({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="sky-card absolute bottom-3 left-0 z-10 max-w-xs rounded-sm px-3.5 py-2.5 backdrop-blur-md sm:bottom-8 sm:max-w-sm sm:px-4 sm:py-3"
+              className={`sky-card absolute left-0 z-10 rounded-sm backdrop-blur-md ${
+                isCompactGalleryCard
+                  ? 'bottom-2 max-w-[225px] px-2.5 py-1.5 sm:bottom-4 sm:max-w-[252px] sm:px-3 sm:py-2'
+                  : isCompactHeadingCard
+                    ? 'bottom-3 w-fit max-w-[270px] px-3 py-2 sm:bottom-8 sm:max-w-[330px] sm:px-3.5 sm:py-2.5'
+                    : 'bottom-3 max-w-xs px-3.5 py-2.5 sm:bottom-8 sm:max-w-sm sm:px-4 sm:py-3'
+              }`}
             >
-              <div className="mb-1.5 flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.26em] text-[#C6A46A]">
+              <div
+                className={`flex items-center gap-2 font-mono font-medium text-[#C6A46A] ${
+                  isCompactGalleryCard
+                    ? 'mb-1 text-[8.5px] tracking-[0.2em] sm:text-[9px]'
+                    : 'mb-1.5 text-[10px] tracking-[0.26em]'
+                }`}
+              >
                 <span>SCENE {activeScene.code}</span>
                 <span className="text-[#AEB8C2]/40">//</span>
                 <span className="text-[#AEB6BF]">{activeScene.cameraAngleLabel}</span>
               </div>
-              <h2 className="font-display text-lg font-semibold tracking-[0.14em] text-[#F4F1EB] sm:text-2xl">
+              <h2
+                className={`font-display font-semibold text-[#F4F1EB] ${
+                  isCompactGalleryCard
+                    ? 'text-sm leading-tight tracking-[0.12em] sm:text-base'
+                    : 'text-lg tracking-[0.14em] sm:text-2xl'
+                }`}
+              >
                 {activeScene.title}
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#AEB6BF] sm:text-[13px]">
-                {activeScene.caption}
-              </p>
+              {activeScene.caption && (
+                <p
+                  className={`text-[#AEB6BF] ${
+                    isCompactGalleryCard
+                      ? 'mt-1 text-[10px] leading-snug sm:text-[11px]'
+                      : 'mt-1.5 text-xs leading-relaxed sm:text-[13px]'
+                  }`}
+                >
+                  {activeScene.caption}
+                </p>
+              )}
               {!isMobile && (activeScene.index === 1 || activeScene.index === 3 || activeScene.index === 4 || activeScene.index === 5) && (
-                <div className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] text-[#AEB8C2]">
+                <div
+                  className={`${
+                    activeScene.caption ? 'mt-2.5' : 'mt-1.5'
+                  } inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] text-[#AEB8C2]`}
+                >
                   <Compass className="h-3 w-3 text-[#C6A46A]" />
                   <span>DRAG OBJECT TO INSPECT</span>
                 </div>
               )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Scene 07 Lower-Left Branding Overlay (fades smoothly after initial scroll in Scene 07) */}
+        <AnimatePresence>
+          {showFinaleBrand && (
+            <motion.div
+              key="finale-brand-banner"
+              initial={{ opacity: 0, x: -14 }}
+              animate={{ opacity: finaleOpacity, x: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="sky-card pointer-events-none absolute bottom-3 left-0 z-10 w-fit max-w-[235px] rounded-sm px-3 py-2 backdrop-blur-md sm:bottom-8 sm:max-w-[280px] sm:px-3.5 sm:py-2.5"
+            >
+              <h2 className="font-display text-sm font-semibold leading-snug tracking-[0.14em] text-[#F4F1EB] sm:text-lg">
+                TRILLIONS-ALUMINIUM DOORS
+              </h2>
+              <p className="mt-1 font-mono text-[10px] font-medium tracking-[0.22em] text-[#C6A46A] sm:text-[11px]">
+                powered by TAITON
+              </p>
             </motion.div>
           )}
         </AnimatePresence>
