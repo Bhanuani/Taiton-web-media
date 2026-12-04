@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
 import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
+import { InteractiveWaveSection } from './InteractiveWaveSection';
 import { ScaleYHeading } from './ScaleYHeading';
 import {
   TaitonCategoryVideoGallery,
@@ -925,6 +926,8 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           </motion.div>
         </div>
       </section>
+
+      <InteractiveWaveSection />
 
       {/* =====================================================================
           GALLERY INTRO & FILTER BAR (Direct entry into hardware grid)
