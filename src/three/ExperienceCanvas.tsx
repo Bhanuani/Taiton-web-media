@@ -88,7 +88,7 @@ export function ExperienceCanvas({
         style={{ touchAction: 'pan-y' }}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
-        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 140 }}
+        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 520 }}
         gl={{
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',

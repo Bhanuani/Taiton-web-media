@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei';
+import { Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei';
 import * as THREE from 'three';
 import { getProceduralTextures } from './textures';
 import type { DeviceTier } from '../types/scene';
@@ -9,6 +9,71 @@ interface AtmosphericEnvironmentProps {
   scrollProgressRef: React.MutableRefObject<number>;
   deviceTier: DeviceTier;
 }
+
+const NOISE_GLSL = /* glsl */ `
+  float hash31(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  vec3 hash33(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.xxy + p.yxx) * p.zyx);
+  }
+
+  float noise3(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+
+    float nxy0 = mix(nx00, nx10, f.y);
+    float nxy1 = mix(nx01, nx11, f.y);
+    return mix(nxy0, nxy1, f.z);
+  }
+
+  float fbm3(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat3 rot = mat3(
+      0.80, -0.60, 0.00,
+      0.60,  0.80, 0.00,
+      0.00,  0.00, 1.00
+    );
+    for (int i = 0; i < 4; i++) {
+      v += a * noise3(p);
+      p = rot * p * 2.07 + vec3(13.1, 7.7, 5.3);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  float starLayer(vec3 dir, float scale, float sharpness) {
+    vec3 p = dir * scale;
+    vec3 id = floor(p);
+    vec3 f = fract(p) - 0.5;
+    vec3 rnd = hash33(id);
+    vec3 offset = (rnd - 0.5) * 0.68;
+    float d = length(f - offset);
+    float mag = pow(rnd.x, 4.2);
+    return exp(-d * d * sharpness) * mag;
+  }
+`;
 
 const SPACE_SKY_VERT = /* glsl */ `
   varying vec3 vDir;
@@ -20,35 +85,237 @@ const SPACE_SKY_VERT = /* glsl */ `
 
 const SPACE_SKY_FRAG = /* glsl */ `
   varying vec3 vDir;
+  ${NOISE_GLSL}
+
   void main() {
     vec3 d = normalize(vDir);
-    float y = clamp(d.y, -0.25, 1.0);
 
-    // Deep navy outer-space atmosphere matching Reference Image 1
-    vec3 abyssNavy = vec3(0.012, 0.032, 0.082);
-    vec3 deepSpace = vec3(0.022, 0.068, 0.165);
-    vec3 horizonBlue = vec3(0.055, 0.215, 0.445);
+    // Deep obsidian cosmos base (high contrast, zero flat blue washout)
+    vec3 obsidian = vec3(0.004, 0.010, 0.026);
+    vec3 deepCosmos = vec3(0.009, 0.026, 0.068);
+    vec3 col = mix(deepCosmos, obsidian, smoothstep(-0.08, 0.45, d.y));
 
-    vec3 col = mix(horizonBlue, deepSpace, smoothstep(-0.02, 0.28, y));
-    col = mix(col, abyssNavy, smoothstep(0.22, 0.78, y));
+    // Domain-warped volumetric cosmic nebulae matching Reference Image 2
+    vec3 q = d * 3.8 + vec3(fbm3(d * 2.1), fbm3(d * 2.3 + 4.2), fbm3(d * 2.2 - 3.1)) * 1.15;
+    float nebNoise = fbm3(q * 1.45);
+    float dustLane = smoothstep(0.36, 0.68, fbm3(q * 3.1 + vec3(5.2, 1.8, 9.4)));
 
-    // Luminous blue nebula wisps on left and right flanks
-    float leftNebula = exp(-length((d.xy - vec2(-0.55, 0.18)) * vec2(1.4, 2.2)) * 2.8) * step(d.z, 0.2);
-    float rightNebula = exp(-length((d.xy - vec2(0.62, 0.14)) * vec2(1.5, 2.4)) * 3.0) * step(d.z, 0.2);
-    float ridge = 0.65 + 0.35 * sin(d.x * 11.0 + d.y * 9.0) * cos(d.y * 14.0 - d.z * 8.0);
-    col += vec3(0.11, 0.42, 0.85) * (leftNebula + rightNebula * 0.85) * ridge * 0.75;
-    col += vec3(0.32, 0.72, 1.0) * pow(leftNebula, 2.0) * 0.45;
+    float leftCloud = exp(-length((d.xy - vec2(-0.46, 0.11)) * vec2(1.45, 2.3)) * 3.4) * step(d.z, 0.15);
+    float rightCloud = exp(-length((d.xy - vec2(0.54, 0.05)) * vec2(1.5, 2.4)) * 3.6) * step(d.z, 0.15);
+    float milkyBand = exp(-abs(d.y * 0.85 + d.x * 0.34 - 0.06) * 4.5) * step(d.z, 0.25);
+
+    float nebulaField = (leftCloud * 1.25 + rightCloud * 1.1 + milkyBand * 0.42) * smoothstep(0.28, 0.82, nebNoise);
+    float cloudDensity = nebulaField * (1.0 - dustLane * 0.55);
+
+    col += vec3(0.035, 0.16, 0.42) * cloudDensity * 1.35;
+    col += vec3(0.14, 0.52, 0.96) * pow(cloudDensity, 1.55) * 1.15;
+    col += vec3(0.68, 0.90, 1.0) * pow(cloudDensity, 3.0) * 0.65;
+
+    // Bright icy-cyan nebula core knots on left and right flanks
+    float leftKnot = exp(-length((d.xy - vec2(-0.48, 0.12)) * vec2(3.6, 4.2)) * 4.8) * step(d.z, 0.15);
+    float rightKnot = exp(-length((d.xy - vec2(0.56, 0.06)) * vec2(3.8, 4.5)) * 5.2) * step(d.z, 0.15);
+    col += vec3(0.36, 0.78, 1.0) * (leftKnot + rightKnot * 0.85) * (0.55 + nebNoise * 0.65) * 0.72;
+
+    // Multi-tier pinpoint starfield (crisp sub-pixel stars, zero blurry dots)
+    float s1 = starLayer(d, 72.0, 260.0);
+    float s2 = starLayer(d + vec3(0.37, 0.19, 0.61), 135.0, 320.0);
+    float s3 = starLayer(d + vec3(0.83, 0.41, 0.17), 220.0, 420.0);
+    float brightStar = starLayer(d + vec3(0.11, 0.73, 0.29), 34.0, 190.0);
+
+    vec3 starTint = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.92, 0.78), hash31(floor(d * 72.0)));
+    col += starTint * (s1 * 1.15 + s2 * 0.85 + s3 * 0.55);
+    col += vec3(0.88, 0.95, 1.0) * brightStar * 2.4;
 
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-const EARTH_HORIZON_VERT = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
+const GALAXY_VERT = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const GALAXY_FRAG = /* glsl */ `
+  varying vec2 vUv;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm2(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 m = mat2(0.8, -0.6, 0.6, 0.8);
+    for (int i = 0; i < 4; i++) {
+      v += a * noise2(p);
+      p = m * p * 2.05 + vec2(7.3, 4.1);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    // Inclined elliptical disk coordinates
+    vec2 uv = (vUv - 0.5) * 2.0;
+    vec2 disk = vec2(uv.x, uv.y * 1.95);
+    float r = length(disk);
+    if (r > 0.98) discard;
+
+    float angle = atan(disk.y, abs(disk.x) < 1e-5 ? 1e-5 : disk.x);
+    float warp = fbm2(disk * 5.5 + vec2(1.4, 2.9));
+    float fineDust = fbm2(disk * 14.0 + vec2(warp * 1.5));
+
+    // Logarithmic spiral structure with fine organic arm filamentation (zero cartoon S-shape)
+    float logR = log(max(r, 0.025));
+    float phase = angle * 2.0 - logR * 5.6 + (warp - 0.5) * 1.65;
+    float armMain = pow(0.5 + 0.5 * cos(phase), 2.4);
+    float armSecondary = pow(0.5 + 0.5 * cos(phase * 2.0 + 1.2 + warp * 2.0), 3.0);
+    float dustAbsorption = smoothstep(0.38, 0.72, fineDust);
+
+    float diskFade = smoothstep(0.96, 0.14, r);
+    float armDensity = (armMain * 0.78 + armSecondary * 0.36) * diskFade * (1.0 - dustAbsorption * 0.58);
+    armDensity *= smoothstep(0.06, 0.24, r);
+
+    // Warm golden galactic bulge + luminous lavender-blue outer spiral arms
+    float bulge = exp(-r * 6.8) + exp(-r * 16.0) * 0.95;
+    vec3 coreCol = vec3(1.0, 0.90, 0.74);
+    vec3 armCol = mix(vec3(0.32, 0.56, 0.96), vec3(0.76, 0.88, 1.0), fineDust);
+    vec3 haloCol = vec3(0.14, 0.34, 0.76) * exp(-r * 3.1) * diskFade;
+
+    // Fine resolved star clusters along spiral ridges
+    float knots = pow(max(noise2(disk * 36.0) - 0.52, 0.0) * 2.1, 2.2) * armDensity;
+
+    vec3 col = haloCol * 0.55 + armCol * armDensity * 0.92 + coreCol * bulge * 1.25 + vec3(0.9, 0.95, 1.0) * knots * 1.3;
+    float alpha = clamp((bulge + armDensity + exp(-r * 3.5) * 0.32) * diskFade, 0.0, 1.0);
+
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const MOON_VERT = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  void main() {
+    vLocalPos = normalize(position);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const MOON_FRAG = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  ${NOISE_GLSL}
+
+  float craterField(vec3 p, float scale) {
+    vec3 sp = p * scale;
+    vec3 id = floor(sp);
+    vec3 f = fract(sp);
+    vec3 base = floor(f + 0.5) - 1.0;
+    float minD = 1.6;
+    float seed = 0.0;
+    for (int z = 0; z <= 1; z++) {
+      for (int y = 0; y <= 1; y++) {
+        for (int x = 0; x <= 1; x++) {
+          vec3 n = base + vec3(float(x), float(y), float(z));
+          vec3 cell = id + n;
+          vec3 rnd = hash33(cell);
+          vec3 pt = n + 0.22 + 0.56 * rnd - f;
+          float d = length(pt);
+          if (d < minD) {
+            minD = d;
+            seed = rnd.x;
+          }
+        }
+      }
+    }
+    float radius = 0.24 + seed * 0.28;
+    float t = clamp(minD / radius, 0.0, 1.4);
+    // Depressed crater floor + sharp raised rim
+    float bowl = -smoothstep(0.95, 0.12, t) * 0.55;
+    float rim = exp(-pow((t - 0.96) * 6.5, 2.0)) * 0.35;
+    return (bowl + rim) * smoothstep(0.25, 0.78, seed);
+  }
+
+  float lunarHeight(vec3 p) {
+    float mariaMask = fbm3(p * 2.2 + vec3(1.8, -0.7, 3.1));
+    float regolith = fbm3(p * 11.5) * 0.24 + fbm3(p * 28.0) * 0.1;
+    float largeCraters = craterField(p + vec3(0.4), 3.6) * 0.65;
+    float medCraters = craterField(p + vec3(2.1), 8.2) * 0.34;
+    float microCraters = craterField(p + vec3(5.7), 18.0) * 0.14;
+    return mariaMask * 0.25 + regolith + largeCraters + medCraters + microCraters;
+  }
+
+  void main() {
+    vec3 p = normalize(vLocalPos);
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+
+    // Finite-difference tangent-space normal perturbation for razor-sharp crater relief
+    vec3 upRef = abs(p.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 T = normalize(cross(upRef, p));
+    vec3 B = normalize(cross(p, T));
+    float eps = 0.008;
+    float h0 = lunarHeight(p);
+    float hx = lunarHeight(normalize(p + T * eps));
+    float hy = lunarHeight(normalize(p + B * eps));
+
+    vec3 wUp = abs(N.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 wT = normalize(cross(wUp, N));
+    vec3 wB = normalize(cross(N, wT));
+    float bumpStrength = 2.6;
+    vec3 N_bump = normalize(N - (wT * (hx - h0) + wB * (hy - h0)) / eps * bumpStrength * 0.028);
+
+    // Basaltic maria vs bright highland anorthosite albedo
+    float maria = smoothstep(0.42, 0.68, fbm3(p * 2.3 + vec3(1.8, -0.7, 3.1)) + fbm3(p * 6.0) * 0.18);
+    vec3 mariaCol = vec3(0.24, 0.28, 0.35);
+    vec3 highlandCol = vec3(0.76, 0.81, 0.89);
+    vec3 albedo = mix(highlandCol, mariaCol, maria);
+    albedo *= 0.84 + 0.32 * fbm3(p * 24.0);
+
+    // Crisp upper-left solar illumination creating crescent terminator shadow
+    vec3 sunDir = normalize(vec3(-0.82, 0.36, 0.44));
+    float ndotl = max(dot(N_bump, sunDir), 0.0);
+    float macroShadow = smoothstep(-0.04, 0.16, dot(N, sunDir));
+    float lunarDiffuse = pow(ndotl, 0.72) * macroShadow;
+
+    // Subtle Earthshine + cool space atmospheric rim glow
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+    vec3 sunlit = albedo * lunarDiffuse * 1.48;
+    vec3 nightSide = albedo * vec3(0.015, 0.032, 0.068) * (1.0 - macroShadow * 0.5);
+    vec3 rimGlow = vec3(0.32, 0.64, 0.96) * rim * (0.28 + 0.55 * macroShadow);
+
+    vec3 col = sunlit + nightSide + rimGlow;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+const EARTH_HORIZON_VERT = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    vLocalPos = normalize(position);
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vNormal = normalize(mat3(modelMatrix) * normal);
     vViewDir = normalize(cameraPosition - worldPos.xyz);
@@ -57,21 +324,78 @@ const EARTH_HORIZON_VERT = /* glsl */ `
 `;
 
 const EARTH_HORIZON_FRAG = /* glsl */ `
-  uniform sampler2D uEarthMap;
+  varying vec3 vLocalPos;
   varying vec3 vNormal;
   varying vec3 vViewDir;
-  varying vec2 vUv;
+  ${NOISE_GLSL}
 
   void main() {
-    vec3 texCol = texture2D(uEarthMap, vUv).rgb;
-    float fresnel = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewDir)), 0.0), 2.6);
+    vec3 p = normalize(vLocalPos);
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(vViewDir);
 
-    // Intense electric cyan-blue atmospheric limb glow along curved Earth horizon
-    vec3 limbCyan = vec3(0.22, 0.76, 1.0);
-    vec3 limbBright = vec3(0.74, 0.94, 1.0);
-    vec3 col = texCol + limbCyan * fresnel * 1.45 + limbBright * pow(fresnel, 2.2) * 1.1;
+    // Continental shelves & deep twilight oceans
+    vec3 warp = vec3(fbm3(p * 3.8), fbm3(p * 3.9 + 5.1), fbm3(p * 3.7 - 2.4));
+    float cont = fbm3(p * 4.8 + warp * 0.85);
+    float landMask = smoothstep(0.49, 0.59, cont);
+
+    vec3 deepOcean = vec3(0.014, 0.055, 0.145);
+    vec3 shelfOcean = vec3(0.032, 0.145, 0.34);
+    vec3 continentCol = vec3(0.048, 0.115, 0.21);
+    vec3 surface = mix(mix(deepOcean, shelfOcean, smoothstep(0.34, 0.49, cont)), continentCol, landMask);
+
+    // Swirled cyclonic cloud bands lit softly along planetary twilight
+    vec3 cloudP = vec3(p.x * 7.5, p.y * 14.0, p.z * 7.5) + warp * 1.4;
+    float clouds = smoothstep(0.46, 0.78, fbm3(cloudP));
+    float ndotv = max(dot(N, V), 0.0);
+    float horizonSun = pow(1.0 - ndotv, 1.75);
+
+    vec3 cloudLight = mix(vec3(0.18, 0.38, 0.65), vec3(0.84, 0.94, 1.0), horizonSun);
+    vec3 col = mix(surface, cloudLight, clouds * 0.68);
+
+    // Warm golden night-side city light networks & metropolitan hubs
+    float metroRegion = smoothstep(0.46, 0.72, fbm3(p * 11.0 + vec3(2.4, 8.1, 4.7)));
+    float filaments = pow(max(1.0 - abs(fbm3(p * 38.0) - 0.5) * 4.5, 0.0), 2.4);
+    float cityNodes = pow(max(noise3(p * 115.0) - 0.58, 0.0) * 2.38, 2.2);
+    float hubGlow = pow(max(noise3(p * 26.0) - 0.56, 0.0) * 2.27, 2.0);
+    float cityMask = landMask * metroRegion * (1.0 - clouds * 0.75) * smoothstep(0.02, 0.26, ndotv);
+
+    vec3 cityCol = vec3(1.0, 0.78, 0.40) * (filaments * 0.55 + hubGlow * 0.85) + vec3(1.0, 0.92, 0.72) * cityNodes * 1.5;
+    col += cityCol * cityMask * 1.45;
+
+    // Photorealistic Rayleigh & Mie atmospheric limb scatter matching Reference Image 2
+    float fresnel = 1.0 - ndotv;
+    float rayleigh = pow(fresnel, 2.2);
+    float mieLimb = pow(fresnel, 5.0);
+    col += vec3(0.09, 0.44, 0.92) * rayleigh * 1.15;
+    col += vec3(0.32, 0.78, 1.0) * pow(fresnel, 3.6) * 1.15;
+    col += vec3(0.82, 0.96, 1.0) * mieLimb * 1.25;
 
     gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+const EARTH_ATMO_VERT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    vViewDir = normalize(cameraPosition - wp.xyz);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const EARTH_ATMO_FRAG = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    float ndotv = dot(normalize(vNormal), normalize(vViewDir));
+    // BackSide outer shell (R=256.5) around Earth (R=252): abs(ndotv) is 0 at outer border and ~0.186 at Earth limb
+    float edgeT = clamp(abs(ndotv) / 0.186, 0.0, 1.0);
+    float halo = pow(edgeT, 2.2) * step(ndotv, 0.0);
+    vec3 col = mix(vec3(0.08, 0.42, 0.96), vec3(0.72, 0.94, 1.0), pow(edgeT, 2.8));
+    gl_FragColor = vec4(col, halo * 0.9);
   }
 `;
 
@@ -84,16 +408,16 @@ const PARTICLE_VERT = /* glsl */ `
 
   void main() {
     vec3 pos = position;
-    pos.y += sin(uTime * aSpeed + pos.x * 0.7) * 0.35;
-    pos.x += cos(uTime * aSpeed * 0.7 + pos.z * 0.4) * 0.25;
-    pos.z += sin(uScroll * 6.2831 + pos.y) * 0.6;
+    pos.y += sin(uTime * aSpeed + pos.x * 0.7) * 0.22;
+    pos.x += cos(uTime * aSpeed * 0.7 + pos.z * 0.4) * 0.16;
+    pos.z += sin(uScroll * 6.2831 + pos.y) * 0.4;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aScale * (96.0 / max(-mvPosition.z, 2.0));
+    gl_PointSize = aScale * (24.0 / max(-mvPosition.z, 2.0));
     gl_Position = projectionMatrix * mvPosition;
 
-    float distFade = smoothstep(42.0, 6.0, -mvPosition.z);
-    vAlpha = distFade * (0.2 + 0.24 * sin(uTime * 1.1 + aScale * 12.0));
+    float distFade = smoothstep(38.0, 8.0, -mvPosition.z);
+    vAlpha = distFade * (0.08 + 0.08 * sin(uTime * 1.1 + aScale * 12.0));
   }
 `;
 
@@ -101,181 +425,118 @@ const PARTICLE_FRAG = /* glsl */ `
   varying float vAlpha;
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
-    float circle = smoothstep(0.5, 0.08, d);
-    vec3 col = mix(vec3(0.58, 0.85, 1.0), vec3(0.92, 0.97, 1.0), 0.55);
-    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.45));
+    float circle = smoothstep(0.5, 0.05, d);
+    vec3 col = vec3(0.76, 0.90, 1.0);
+    gl_FragColor = vec4(col, circle * clamp(vAlpha, 0.0, 0.18));
   }
 `;
 
 function createSpaceSceneTextures() {
-  const randFactory = (seed0: number) => {
-    let s = seed0;
-    return () => {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
+  // 1. Continuous Dark Metallic-Glass Platform Albedo + Roughness (radial horizon fade, architectural panel joints)
+  const size = 1024;
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const aCtx = albedoCanvas.getContext('2d')!;
+
+  // Smooth distance vignette so the platform melts imperceptibly into the Earth horizon with zero hard border
+  const vignette = aCtx.createRadialGradient(size * 0.5, size * 0.62, size * 0.08, size * 0.5, size * 0.52, size * 0.52);
+  vignette.addColorStop(0, '#142947');
+  vignette.addColorStop(0.45, '#0B1B33');
+  vignette.addColorStop(0.82, '#040C1C');
+  vignette.addColorStop(1, '#020610');
+  aCtx.fillStyle = vignette;
+  aCtx.fillRect(0, 0, size, size);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rCtx = roughCanvas.getContext('2d')!;
+  rCtx.fillStyle = '#363636';
+  rCtx.fillRect(0, 0, size, size);
+
+  // Subtle architectural radial & rectilinear metallic panel expansion seams
+  aCtx.strokeStyle = 'rgba(130, 192, 255, 0.10)';
+  aCtx.lineWidth = 1.2;
+  rCtx.strokeStyle = '#686868';
+  rCtx.lineWidth = 1.5;
+
+  const gridCount = 24;
+  const step = size / gridCount;
+  for (let i = 1; i < gridCount; i++) {
+    const pos = i * step;
+    aCtx.beginPath();
+    aCtx.moveTo(pos, 0);
+    aCtx.lineTo(pos, size);
+    aCtx.moveTo(0, pos);
+    aCtx.lineTo(size, pos);
+    aCtx.stroke();
+
+    rCtx.beginPath();
+    rCtx.moveTo(pos, 0);
+    rCtx.lineTo(pos, size);
+    rCtx.moveTo(0, pos);
+    rCtx.lineTo(size, pos);
+    rCtx.stroke();
+  }
+
+  // Subtle micro-brushed directional streaks on the metallic glass surface
+  let seed = 5519;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
   };
-
-  // 1. Cratered Moon surface albedo + bump map
-  const moonCanvas = document.createElement('canvas');
-  moonCanvas.width = 512;
-  moonCanvas.height = 512;
-  const mCtx = moonCanvas.getContext('2d')!;
-  mCtx.fillStyle = '#9AA7B8';
-  mCtx.fillRect(0, 0, 512, 512);
-  const mRand = randFactory(3071);
-
-  // Dark lunar maria patches
-  for (let i = 0; i < 28; i++) {
-    const x = mRand() * 512;
-    const y = mRand() * 512;
-    const r = 24 + mRand() * 72;
-    const grad = mCtx.createRadialGradient(x, y, 2, x, y, r);
-    grad.addColorStop(0, 'rgba(62, 74, 92, 0.48)');
-    grad.addColorStop(1, 'rgba(62, 74, 92, 0)');
-    mCtx.fillStyle = grad;
-    mCtx.beginPath();
-    mCtx.arc(x, y, r, 0, Math.PI * 2);
-    mCtx.fill();
+  for (let i = 0; i < 1800; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const len = 18 + rand() * 85;
+    const v = Math.floor(38 + rand() * 34);
+    rCtx.strokeStyle = `rgba(${v},${v},${v},0.16)`;
+    rCtx.lineWidth = 0.8;
+    rCtx.beginPath();
+    rCtx.moveTo(x, y);
+    rCtx.lineTo(x + len, y + (rand() - 0.5) * 2);
+    rCtx.stroke();
   }
-  // Crisp impact craters & bright ejecta rims
-  for (let i = 0; i < 160; i++) {
-    const x = mRand() * 512;
-    const y = mRand() * 512;
-    const r = 3 + mRand() * 18;
-    mCtx.fillStyle = 'rgba(54, 65, 82, 0.35)';
-    mCtx.beginPath();
-    mCtx.arc(x, y, r, 0, Math.PI * 2);
-    mCtx.fill();
 
-    mCtx.strokeStyle = 'rgba(218, 232, 248, 0.35)';
-    mCtx.lineWidth = 1.2;
-    mCtx.beginPath();
-    mCtx.arc(x - 1, y - 1, r, 0.2, 3.2);
-    mCtx.stroke();
-  }
-  const moonTex = new THREE.CanvasTexture(moonCanvas);
-  moonTex.colorSpace = THREE.SRGBColorSpace;
+  const floorAlbedoTex = new THREE.CanvasTexture(albedoCanvas);
+  floorAlbedoTex.colorSpace = THREE.SRGBColorSpace;
+  floorAlbedoTex.anisotropy = 8;
 
-  // 2. Planet Earth night/twilight ocean, clouds, and city lights texture
-  const earthCanvas = document.createElement('canvas');
-  earthCanvas.width = 1024;
-  earthCanvas.height = 512;
-  const eCtx = earthCanvas.getContext('2d')!;
-  const eGrad = eCtx.createLinearGradient(0, 0, 0, 512);
-  eGrad.addColorStop(0, '#0C3E7A');
-  eGrad.addColorStop(0.45, '#082957');
-  eGrad.addColorStop(1, '#04122B');
-  eCtx.fillStyle = eGrad;
-  eCtx.fillRect(0, 0, 1024, 512);
+  const floorRoughnessTex = new THREE.CanvasTexture(roughCanvas);
+  floorRoughnessTex.anisotropy = 8;
 
-  const eRand = randFactory(7741);
-  // Subtle continental landmasses & twilight cloud bands
-  for (let i = 0; i < 75; i++) {
-    const x = eRand() * 1024;
-    const y = eRand() * 340;
-    const rx = 30 + eRand() * 130;
-    const ry = 10 + eRand() * 36;
-    const cGrad = eCtx.createRadialGradient(x, y, 2, x, y, rx);
-    cGrad.addColorStop(0, 'rgba(130, 195, 245, 0.28)');
-    cGrad.addColorStop(1, 'rgba(130, 195, 245, 0)');
-    eCtx.fillStyle = cGrad;
-    eCtx.save();
-    eCtx.translate(x, y);
-    eCtx.scale(1, ry / rx);
-    eCtx.beginPath();
-    eCtx.arc(0, 0, rx, 0, Math.PI * 2);
-    eCtx.fill();
-    eCtx.restore();
-  }
-  // Glowing golden city-light hubs & metropolitan veins along upper-mid horizon
-  for (let cluster = 0; cluster < 42; cluster++) {
-    const cx = eRand() * 1024;
-    const cy = 24 + eRand() * 240;
-    const hubGlow = eCtx.createRadialGradient(cx, cy, 1, cx, cy, 24);
-    hubGlow.addColorStop(0, 'rgba(255, 232, 168, 0.85)');
-    hubGlow.addColorStop(0.35, 'rgba(255, 196, 98, 0.35)');
-    hubGlow.addColorStop(1, 'rgba(255, 196, 98, 0)');
-    eCtx.fillStyle = hubGlow;
-    eCtx.beginPath();
-    eCtx.arc(cx, cy, 24, 0, Math.PI * 2);
-    eCtx.fill();
-
-    for (let s = 0; s < 26; s++) {
-      const sx = cx + (eRand() - 0.5) * 76;
-      const sy = cy + (eRand() - 0.5) * 28;
-      eCtx.fillStyle = 'rgba(255, 224, 148, 0.72)';
-      eCtx.fillRect(sx, sy, 1.8, 1.8);
-    }
-  }
-  const earthTex = new THREE.CanvasTexture(earthCanvas);
-  earthTex.colorSpace = THREE.SRGBColorSpace;
-  earthTex.wrapS = THREE.RepeatWrapping;
-
-  // 3. Spiral Galaxy texture (warm golden core + blue/violet spiral arms)
-  const galCanvas = document.createElement('canvas');
-  galCanvas.width = 512;
-  galCanvas.height = 512;
-  const gCtx = galCanvas.getContext('2d')!;
-  gCtx.clearRect(0, 0, 512, 512);
-  const gRand = randFactory(9913);
-
-  const coreGrad = gCtx.createRadialGradient(256, 256, 2, 256, 256, 220);
-  coreGrad.addColorStop(0, 'rgba(255, 248, 228, 0.98)');
-  coreGrad.addColorStop(0.14, 'rgba(255, 206, 142, 0.78)');
-  coreGrad.addColorStop(0.38, 'rgba(105, 152, 235, 0.36)');
-  coreGrad.addColorStop(0.75, 'rgba(54, 98, 196, 0.1)');
-  coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  gCtx.fillStyle = coreGrad;
-  gCtx.fillRect(0, 0, 512, 512);
-
-  for (let arm = 0; arm < 2; arm++) {
-    const baseAngle = arm * Math.PI;
-    for (let i = 0; i < 650; i++) {
-      const t = i / 650;
-      const r = 14 + t * 215;
-      const angle = baseAngle + t * 4.4 + (gRand() - 0.5) * 0.45;
-      const x = 256 + Math.cos(angle) * r;
-      const y = 256 + Math.sin(angle) * r;
-      const alpha = (1 - t) * (0.28 + gRand() * 0.45);
-      const size = 1.2 + (1 - t) * 4.2;
-      gCtx.fillStyle =
-        t < 0.25
-          ? `rgba(255, 230, 185, ${alpha})`
-          : `rgba(130, 185, 255, ${alpha * 0.85})`;
-      gCtx.beginPath();
-      gCtx.arc(x, y, size, 0, Math.PI * 2);
-      gCtx.fill();
-    }
-  }
-  const galaxyTex = new THREE.CanvasTexture(galCanvas);
-  galaxyTex.colorSpace = THREE.SRGBColorSpace;
-
-  // 4. Soft circular floor ring halo texture
+  // 2. Razor-crisp Precision Glowing Circular Floor Ring matching Reference Image 2
+  const ringSize = 1024;
   const ringCanvas = document.createElement('canvas');
-  ringCanvas.width = 256;
-  ringCanvas.height = 256;
-  const rCtx = ringCanvas.getContext('2d')!;
-  const rGrad = rCtx.createRadialGradient(128, 128, 92, 128, 128, 126);
-  rGrad.addColorStop(0, 'rgba(90, 195, 255, 0)');
-  rGrad.addColorStop(0.45, 'rgba(135, 222, 255, 0.35)');
-  rGrad.addColorStop(0.55, 'rgba(235, 250, 255, 0.92)');
-  rGrad.addColorStop(0.65, 'rgba(105, 200, 255, 0.35)');
-  rGrad.addColorStop(1, 'rgba(90, 195, 255, 0)');
-  rCtx.fillStyle = rGrad;
-  rCtx.fillRect(0, 0, 256, 256);
+  ringCanvas.width = ringSize;
+  ringCanvas.height = ringSize;
+  const ringCtx = ringCanvas.getContext('2d')!;
+  const half = ringSize * 0.5;
+  const ringRadius = ringSize * 0.42;
+
+  const rGrad = ringCtx.createRadialGradient(half, half, ringRadius - 22, half, half, ringRadius + 22);
+  rGrad.addColorStop(0, 'rgba(65, 175, 255, 0)');
+  rGrad.addColorStop(0.32, 'rgba(85, 195, 255, 0.14)');
+  rGrad.addColorStop(0.46, 'rgba(165, 232, 255, 0.62)');
+  rGrad.addColorStop(0.5, 'rgba(245, 252, 255, 1.0)');
+  rGrad.addColorStop(0.54, 'rgba(165, 232, 255, 0.62)');
+  rGrad.addColorStop(0.68, 'rgba(85, 195, 255, 0.14)');
+  rGrad.addColorStop(1, 'rgba(65, 175, 255, 0)');
+  ringCtx.fillStyle = rGrad;
+  ringCtx.fillRect(0, 0, ringSize, ringSize);
+
   const floorRingTex = new THREE.CanvasTexture(ringCanvas);
   floorRingTex.colorSpace = THREE.SRGBColorSpace;
+  floorRingTex.anisotropy = 8;
 
   return {
-    moonTex,
-    earthTex,
-    galaxyTex,
+    floorAlbedoTex,
+    floorRoughnessTex,
     floorRingTex,
     dispose: () => {
-      moonTex.dispose();
-      earthTex.dispose();
-      galaxyTex.dispose();
+      floorAlbedoTex.dispose();
+      floorRoughnessTex.dispose();
       floorRingTex.dispose();
     },
   };
@@ -305,29 +566,58 @@ export function AtmosphericEnvironment({
     []
   );
 
-  const earthUniforms = useMemo(
-    () => ({
-      uEarthMap: { value: spaceTextures.earthTex },
-    }),
-    [spaceTextures.earthTex]
+  const galaxyMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: GALAXY_VERT,
+        fragmentShader: GALAXY_FRAG,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    []
+  );
+
+  const moonMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: MOON_VERT,
+        fragmentShader: MOON_FRAG,
+        fog: false,
+      }),
+    []
   );
 
   const earthMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: earthUniforms,
         vertexShader: EARTH_HORIZON_VERT,
         fragmentShader: EARTH_HORIZON_FRAG,
         fog: false,
       }),
-    [earthUniforms]
+    []
+  );
+
+  const earthAtmoMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_ATMO_VERT,
+        fragmentShader: EARTH_ATMO_FRAG,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    []
   );
 
   const atmosphereStops = useMemo(
     () => ({
-      bgHero: new THREE.Color('#040D1E'),
-      bgMid: new THREE.Color('#06152E'),
-      bgFinale: new THREE.Color('#041024'),
+      bgHero: new THREE.Color('#020714'),
+      bgMid: new THREE.Color('#040D1E'),
+      bgFinale: new THREE.Color('#020816'),
     }),
     []
   );
@@ -341,7 +631,7 @@ export function AtmosphericEnvironment({
   );
 
   const particleGeometry = useMemo(() => {
-    const count = deviceTier.particleCount;
+    const count = Math.min(deviceTier.particleCount, 90);
     const positions = new Float32Array(count * 3);
     const scales = new Float32Array(count);
     const speeds = new Float32Array(count);
@@ -353,11 +643,11 @@ export function AtmosphericEnvironment({
     };
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (rand() - 0.5) * 26;
-      positions[i * 3 + 1] = rand() * 8.5 + 0.2;
-      positions[i * 3 + 2] = 14 - rand() * 76;
-      scales[i] = 0.6 + rand() * 1.9;
-      speeds[i] = 0.2 + rand() * 0.45;
+      positions[i * 3] = (rand() - 0.5) * 28;
+      positions[i * 3 + 1] = rand() * 8.5 + 0.35;
+      positions[i * 3 + 2] = 10 - rand() * 72;
+      scales[i] = 0.25 + rand() * 0.45;
+      speeds[i] = 0.2 + rand() * 0.4;
     }
 
     const geo = new THREE.BufferGeometry();
@@ -368,7 +658,7 @@ export function AtmosphericEnvironment({
   }, [deviceTier.particleCount]);
 
   const starGeometry = useMemo(() => {
-    const starCount = deviceTier.isMobile ? 650 : 1400;
+    const starCount = deviceTier.isMobile ? 450 : 900;
     const pos = new Float32Array(starCount * 3);
     let seed = 4817;
     const rand = () => {
@@ -378,8 +668,8 @@ export function AtmosphericEnvironment({
 
     for (let i = 0; i < starCount; i++) {
       const theta = rand() * Math.PI * 2;
-      const phi = rand() * Math.PI * 0.46;
-      const r = 88;
+      const phi = rand() * Math.PI * 0.47;
+      const r = 215;
       pos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
       pos[i * 3 + 1] = Math.cos(phi) * r + 1.0;
       pos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 22;
@@ -403,16 +693,88 @@ export function AtmosphericEnvironment({
     [particleUniforms]
   );
 
+  // Reusable brushed-aluminium & polished-silver materials for architectural pillars
+  const pillarMaterials = useMemo(() => {
+    const brushedSilver = new THREE.MeshStandardMaterial({
+      color: '#D8E3F0',
+      metalness: 0.91,
+      roughness: 0.26,
+      roughnessMap: textures.brushedRoughness,
+      bumpMap: textures.brushedBump,
+      bumpScale: 0.012,
+      envMapIntensity: 1.55,
+    });
+
+    const polishedEdgeTrim = new THREE.MeshStandardMaterial({
+      color: '#EEF5FF',
+      metalness: 0.97,
+      roughness: 0.1,
+      envMapIntensity: 1.85,
+    });
+
+    const darkShadowChannel = new THREE.MeshStandardMaterial({
+      color: '#102038',
+      metalness: 0.85,
+      roughness: 0.34,
+      envMapIntensity: 1.1,
+    });
+
+    const subtleChannelGlow = new THREE.MeshStandardMaterial({
+      color: '#C8ECFF',
+      emissive: '#78C8FF',
+      emissiveIntensity: 0.72,
+      roughness: 0.22,
+      metalness: 0.2,
+    });
+
+    const darkPlinthCollar = new THREE.MeshStandardMaterial({
+      color: '#0A1628',
+      metalness: 0.88,
+      roughness: 0.28,
+      envMapIntensity: 1.2,
+    });
+
+    return {
+      brushedSilver,
+      polishedEdgeTrim,
+      darkShadowChannel,
+      subtleChannelGlow,
+      darkPlinthCollar,
+      dispose: () => {
+        brushedSilver.dispose();
+        polishedEdgeTrim.dispose();
+        darkShadowChannel.dispose();
+        subtleChannelGlow.dispose();
+        darkPlinthCollar.dispose();
+      },
+    };
+  }, [textures.brushedRoughness, textures.brushedBump]);
+
   useEffect(() => {
     return () => {
       skyMaterial.dispose();
+      galaxyMaterial.dispose();
+      moonMaterial.dispose();
       earthMaterial.dispose();
+      earthAtmoMaterial.dispose();
       spaceTextures.dispose();
       particleGeometry.dispose();
       starGeometry.dispose();
       particleMaterial.dispose();
+      pillarMaterials.dispose();
     };
-  }, [skyMaterial, earthMaterial, spaceTextures, particleGeometry, starGeometry, particleMaterial]);
+  }, [
+    skyMaterial,
+    galaxyMaterial,
+    moonMaterial,
+    earthMaterial,
+    earthAtmoMaterial,
+    spaceTextures,
+    particleGeometry,
+    starGeometry,
+    particleMaterial,
+    pillarMaterials,
+  ]);
 
   useFrame((state) => {
     const p = scrollProgressRef.current;
@@ -432,137 +794,133 @@ export function AtmosphericEnvironment({
     if (keyLightRef.current) {
       const zFocus = THREE.MathUtils.lerp(2, -52, p);
       keyLightRef.current.position.set(
-        5 + Math.sin(p * Math.PI * 2) * 3.5,
-        9.5 - p * 1.5,
+        4.5 + Math.sin(p * Math.PI * 2) * 3.0,
+        9.2 - p * 1.4,
         zFocus + 6
       );
       keyLightRef.current.target.position.set(0, 1.4, zFocus);
       keyLightRef.current.target.updateMatrixWorld();
-      const finaleDim = 1 - THREE.MathUtils.smoothstep(p, 0.85, 0.95) * 0.4;
-      keyLightRef.current.intensity = (185 + Math.sin(p * Math.PI * 3) * 28) * finaleDim;
+      const finaleDim = 1 - THREE.MathUtils.smoothstep(p, 0.85, 0.95) * 0.35;
+      keyLightRef.current.intensity = (118 + Math.sin(p * Math.PI * 3) * 18) * finaleDim;
     }
 
     if (rimLightRef.current) {
-      rimLightRef.current.intensity = 2.4 + Math.cos(p * Math.PI * 4) * 0.3;
+      rimLightRef.current.intensity = 1.75 + Math.cos(p * Math.PI * 4) * 0.2;
     }
   });
 
   return (
     <>
-      <color ref={bgColorRef} attach="background" args={['#040D1E']} />
-      <fogExp2 ref={fogRef} attach="fog" args={['#040D1E', deviceTier.isMobile ? 0.015 : 0.011]} />
+      <color ref={bgColorRef} attach="background" args={['#020714']} />
+      <fogExp2 ref={fogRef} attach="fog" args={['#020714', deviceTier.isMobile ? 0.0042 : 0.0028]} />
 
-      {/* Deep Navy Outer-Space Sky Dome */}
+      {/* 360-Degree Photorealistic Deep-Space Skybox with Nebulae & Pinpoint Stars */}
       <mesh position={[0, 1.5, -22]} material={skyMaterial}>
-        <sphereGeometry args={[96, 36, 24]} />
+        <sphereGeometry args={[320, 48, 32]} />
       </mesh>
 
-      {/* 3D Star Field across Deep Space Hemisphere */}
+      {/* Subtle Parallax Foreground Pinpoint Stars */}
       <points geometry={starGeometry}>
         <pointsMaterial
           color="#DCEEFF"
-          size={0.28}
+          size={0.22}
           sizeAttenuation
           transparent
-          opacity={0.9}
+          opacity={0.78}
           fog={false}
           depthWrite={false}
         />
       </points>
 
-      {/* Spiral Galaxy in Upper-Left Space Sky (matching Reference Image 1) */}
-      <mesh
-        position={[-22, 22.5, -76]}
-        rotation={[0.42, 0.25, 0.56]}
-      >
-        <planeGeometry args={[28, 16]} />
-        <meshBasicMaterial
-          map={spaceTextures.galaxyTex}
-          transparent
-          opacity={0.95}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          fog={false}
-        />
+      {/* Photorealistic Inclined Spiral Galaxy (Upper-Left Space Vault) */}
+      <mesh position={[-46, 36, -165]} rotation={[0.35, 0.24, 0.48]} material={galaxyMaterial}>
+        <planeGeometry args={[58, 42]} />
       </mesh>
 
-      {/* Large Textured Moon on Right Side (matching Reference Image 1) */}
-      <group position={[22.5, 16.5, -74]}>
-        <pointLight position={[-12, 8, 14]} intensity={95} distance={48} decay={1.2} color="#E6F4FF" />
-        <mesh>
-          <sphereGeometry args={[8.4, 48, 36]} />
-          <meshStandardMaterial
-            map={spaceTextures.moonTex}
-            bumpMap={spaceTextures.moonTex}
-            bumpScale={0.14}
-            roughness={0.86}
-            metalness={0.04}
-            emissive="#142C4A"
-            emissiveIntensity={0.35}
-            fog={false}
-          />
+      {/* Detailed Cratered Photographic Moon (Upper-Right Space Vault) */}
+      <mesh position={[47.4, 29.7, -160]} material={moonMaterial}>
+        <sphereGeometry args={[13.6, 64, 48]} />
+      </mesh>
+
+      {/* Massive Curved Planet Earth Horizon + Rayleigh Atmospheric Scatter Limb */}
+      <group position={[0, -230, -215]} rotation={[0.08, -0.35, 0]}>
+        <mesh material={earthMaterial}>
+          <sphereGeometry args={[252, 96, 48, 0, Math.PI * 2, 0, 1.05]} />
+        </mesh>
+        <mesh material={earthAtmoMaterial}>
+          <sphereGeometry args={[256.5, 64, 32, 0, Math.PI * 2, 0, 1.08]} />
         </mesh>
       </group>
 
-      {/* Curved Planet Earth Horizon with Blue Atmospheric Rim Glow */}
-      <mesh position={[0, -85.6, -96]} rotation={[0.15, -0.4, 0]} material={earthMaterial}>
-        <sphereGeometry args={[92, 64, 32, 0, Math.PI * 2, 0, 0.85]} />
-      </mesh>
-
-      {/* Cinematic Blue Space & Studio HDRI Reflections */}
+      {/* Photorealistic HDR Space & Architectural Studio Reflection Environment */}
       <Environment resolution={deviceTier.envResolution} frames={1}>
-        <group rotation={[-Math.PI / 3, 0, 0.2]}>
-          <Lightformer
-            form="rect"
-            intensity={3.0}
-            color="#E8F4FF"
-            position={[0, 8, -4]}
-            scale={[18, 2.4, 1]}
-          />
+        <mesh scale={50}>
+          <sphereGeometry args={[1, 24, 16]} />
+          <meshBasicMaterial color="#030B1C" side={THREE.BackSide} />
+        </mesh>
+        <group>
+          {/* Crisp overhead cool-white softbox for clean silver specular edges */}
           <Lightformer
             form="rect"
             intensity={2.6}
-            color="#4CB8FF"
-            position={[-9, 3.5, 2]}
-            rotation={[0, Math.PI / 2, 0]}
-            scale={[14, 2.2, 1]}
+            color="#F0F7FF"
+            position={[0, 11, -6]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[24, 3.2, 1]}
+          />
+          {/* Left & Right vertical architectural kicker strips for pillar edge reflections */}
+          <Lightformer
+            form="rect"
+            intensity={3.0}
+            color="#DCEEFF"
+            position={[-14, 5, -14]}
+            rotation={[0, Math.PI / 2.4, 0]}
+            scale={[18, 8, 1]}
           />
           <Lightformer
             form="rect"
-            intensity={2.5}
-            color="#87CEEB"
-            position={[9, 4, -2]}
-            rotation={[0, -Math.PI / 2, 0]}
-            scale={[14, 2.0, 1]}
+            intensity={2.8}
+            color="#C4E4FF"
+            position={[14, 5, -14]}
+            rotation={[0, -Math.PI / 2.4, 0]}
+            scale={[18, 8, 1]}
+          />
+          {/* Distant Earth-limb cyan horizon bounce */}
+          <Lightformer
+            form="rect"
+            intensity={2.2}
+            color="#1E7AE0"
+            position={[0, 2.2, -24]}
+            scale={[38, 4.5, 1]}
           />
           <Lightformer
             form="ring"
-            intensity={1.1}
-            color="#194B8A"
-            position={[0, -5, 0]}
+            intensity={0.9}
+            color="#0B2E5C"
+            position={[0, -6, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
-            scale={16}
+            scale={22}
           />
         </group>
       </Environment>
 
-      {/* Cinematic Blue Rim Light + Crisp Showroom Spotlight */}
-      <ambientLight intensity={0.48} color="#8CBCEB" />
+      {/* Balanced Cool Space Illumination & Crisp Showroom Key Spotlight */}
+      <ambientLight intensity={0.22} color="#68A2DE" />
       <directionalLight
         ref={rimLightRef}
-        position={[-7, 8, -12]}
-        intensity={2.4}
-        color="#6CC4FF"
+        position={[-8, 9, -16]}
+        intensity={1.75}
+        color="#7AC8FF"
       />
       <spotLight
         ref={keyLightRef}
-        position={[5, 9.5, 6]}
-        angle={0.46}
-        penumbra={0.85}
-        intensity={185}
+        position={[4.5, 9.2, 6]}
+        angle={0.44}
+        penumbra={0.9}
+        intensity={118}
         distance={38}
-        decay={1.8}
-        color="#EEF6FF"
+        decay={1.85}
+        color="#F0F7FF"
         castShadow={!deviceTier.isMobile}
         shadow-mapSize-width={deviceTier.shadowMapSize}
         shadow-mapSize-height={deviceTier.shadowMapSize}
@@ -571,99 +929,108 @@ export function AtmosphericEnvironment({
         shadow-radius={3}
       />
 
-      {/* Reflective Glossy Blue Showroom Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -28]} receiveShadow>
-        <planeGeometry args={[90, 130]} />
+      {/* Continuous Reflective Metallic-Glass Platform blending into Earth Horizon */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -32]} receiveShadow>
+        <planeGeometry args={[220, 175]} />
         {deviceTier.isMobile ? (
           <meshPhysicalMaterial
-            color="#10294C"
-            metalness={0.58}
-            roughness={0.18}
+            map={spaceTextures.floorAlbedoTex}
+            roughnessMap={spaceTextures.floorRoughnessTex}
+            color="#D8E8FA"
+            metalness={0.84}
+            roughness={0.48}
             clearcoat={0.92}
-            clearcoatRoughness={0.12}
-            aoMap={textures.floorAo}
-            aoMapIntensity={0.45}
-            envMapIntensity={1.6}
+            clearcoatRoughness={0.14}
+            envMapIntensity={1.55}
           />
         ) : (
           <MeshReflectorMaterial
-            blur={[280, 90]}
+            blur={[260, 80]}
             resolution={deviceTier.isTablet ? 512 : 1024}
-            mixBlur={0.85}
-            mixStrength={1.5}
-            roughness={0.22}
-            depthScale={1.0}
-            minDepthThreshold={0.4}
-            maxDepthThreshold={1.4}
-            color="#132F58"
-            metalness={0.62}
-            mirror={0.7}
-            aoMap={textures.floorAo}
-            aoMapIntensity={0.4}
+            mixBlur={0.72}
+            mixStrength={2.15}
+            roughness={0.48}
+            roughnessMap={spaceTextures.floorRoughnessTex}
+            map={spaceTextures.floorAlbedoTex}
+            depthScale={0.85}
+            minDepthThreshold={0.35}
+            maxDepthThreshold={1.35}
+            color="#D4E6FA"
+            metalness={0.85}
+            mirror={0.82}
           />
         )}
       </mesh>
 
-      {/* Glowing Circular Floor Ring encircling the Hero Sliding Door */}
-      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Razor-Sharp Architectural Light Ring encircling Hero Sliding Door */}
+      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[12.8, 12.8]} />
         <meshBasicMaterial
           map={spaceTextures.floorRingTex}
           transparent
+          opacity={0.92}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
-          toneMapped={false}
         />
       </mesh>
 
-      {/* Subtle Glowing Blue Floor Guide Strips */}
+      {/* Subtle Specular Perspective Floor Seam Inlays */}
       {[-3.4, 3.4].map((x) => (
-        <mesh key={x} position={[x, -0.01, -22]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.024, 80]} />
-          <meshBasicMaterial color="#68C8FF" transparent opacity={0.42} />
+        <mesh key={x} position={[x, -0.014, -22]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.016, 84]} />
+          <meshBasicMaterial color="#4FA8E8" transparent opacity={0.22} depthWrite={false} />
         </mesh>
       ))}
 
-      {/* Tall Illuminated Architectural Pillars on Both Sides */}
+      {/* Brushed Aluminium & Polished Silver Architectural Pillars (Preserved Positions) */}
       {[-6, -20, -34, -48].map((z) =>
-        [-10.5, 10.5].map((x) => (
-          <group key={`${x}_${z}`} position={[x, 4.4, z]}>
-            <mesh receiveShadow>
-              <boxGeometry args={[0.58, 9.0, 1.38]} />
-              <meshStandardMaterial
-                color="#A6C1DF"
-                metalness={0.38}
-                roughness={0.28}
-                envMapIntensity={1.6}
-              />
-            </mesh>
-            {/* Bright inner-edge vertical light channel */}
-            <mesh position={[x < 0 ? 0.295 : -0.295, -0.2, 0]}>
-              <boxGeometry args={[0.03, 8.2, 0.14]} />
-              <meshBasicMaterial color="#E6F6FF" toneMapped={false} />
-            </mesh>
-            {/* Warm-cyan illuminated floor base collar */}
-            <mesh position={[0, -4.34, 0]}>
-              <boxGeometry args={[0.64, 0.16, 1.44]} />
-              <meshBasicMaterial color="#DDF2FF" toneMapped={false} />
-            </mesh>
-          </group>
-        ))
+        [-10.5, 10.5].map((x) => {
+          const innerSign = x < 0 ? 1 : -1;
+          return (
+            <group key={`${x}_${z}`} position={[x, -0.02, z]}>
+              {/* Dark Anodized Floor Shadow-Gap Base Plinth (Grounded Flush at y = -0.02) */}
+              <mesh position={[0, 0.03, 0]} material={pillarMaterials.darkPlinthCollar} receiveShadow>
+                <boxGeometry args={[0.62, 0.06, 1.42]} />
+              </mesh>
+
+              {/* Main Brushed Silver-Aluminium Architectural Column */}
+              <mesh position={[0, 4.53, 0]} material={pillarMaterials.brushedSilver} receiveShadow>
+                <boxGeometry args={[0.58, 8.94, 1.38]} />
+              </mesh>
+
+              {/* Polished Silver Specular Edge Bevel Strips for Crisp Natural Rim Reflections */}
+              <mesh
+                position={[innerSign * 0.285, 4.53, 0.675]}
+                material={pillarMaterials.polishedEdgeTrim}
+              >
+                <boxGeometry args={[0.028, 8.94, 0.036]} />
+              </mesh>
+              <mesh
+                position={[innerSign * 0.285, 4.53, -0.675]}
+                material={pillarMaterials.polishedEdgeTrim}
+              >
+                <boxGeometry args={[0.028, 8.94, 0.036]} />
+              </mesh>
+
+              {/* Recessed Architectural Reveal Channel + Soft Indirect Bounce Strip */}
+              <mesh
+                position={[innerSign * 0.291, 4.46, 0]}
+                material={pillarMaterials.darkShadowChannel}
+              >
+                <boxGeometry args={[0.016, 8.5, 0.14]} />
+              </mesh>
+              <mesh
+                position={[innerSign * 0.296, 4.46, 0]}
+                material={pillarMaterials.subtleChannelGlow}
+              >
+                <boxGeometry args={[0.008, 8.38, 0.045]} />
+              </mesh>
+            </group>
+          );
+        })
       )}
 
-      {!deviceTier.isMobile && (
-        <ContactShadows
-          position={[0, 0.002, 0]}
-          opacity={0.42}
-          scale={24}
-          blur={2.4}
-          far={5}
-          resolution={256}
-          color="#020816"
-        />
-      )}
-
-      {/* Floating cosmic dust particles */}
+      {/* Ultra-Subtle Fine Atmospheric Dust Motes */}
       <points ref={ambientDustRef} geometry={particleGeometry} material={particleMaterial} />
     </>
   );
