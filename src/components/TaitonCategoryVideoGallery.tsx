@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import * as THREE from 'three';
-import { ArrowUp, Pause, Play } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Pause, Play } from 'lucide-react';
 import type { HomepageCategory } from '../data/homepageCatalog';
 
 export interface VideoGalleryOriginRect {
@@ -210,6 +210,37 @@ const UPLOADED_CATEGORY_VIDEOS: CategoryVideoItem[] = [
     previewTime: 7.5,
   },
 ];
+
+function getReverieBentoSpan(index: number, total: number): string {
+  const blockStart = Math.floor(index / 5) * 5;
+  const inBlock = index % 5;
+  const blockCount = Math.min(5, total - blockStart);
+
+  if (blockCount === 1) {
+    return 'sm:col-span-2 lg:col-span-4 lg:row-span-2 min-h-[280px]';
+  }
+  if (blockCount === 2) {
+    return inBlock === 0
+      ? 'sm:col-span-1 lg:col-span-3 lg:row-span-2 min-h-[260px]'
+      : 'sm:col-span-1 lg:col-span-1 lg:row-span-2 min-h-[260px]';
+  }
+  if (blockCount === 3) {
+    if (inBlock === 0) return 'sm:col-span-2 lg:col-span-2 lg:row-span-2 min-h-[280px]';
+    return 'sm:col-span-1 lg:col-span-2 lg:row-span-1 min-h-[230px]';
+  }
+  if (blockCount === 4) {
+    if (inBlock === 0) return 'sm:col-span-1 sm:row-span-2 lg:col-span-1 lg:row-span-2 min-h-[280px]';
+    if (inBlock === 1) return 'sm:col-span-1 lg:col-span-1 lg:row-span-1 min-h-[220px]';
+    if (inBlock === 2) return 'sm:col-span-2 lg:col-span-2 lg:row-span-1 min-h-[220px]';
+    return 'sm:col-span-2 lg:col-span-3 lg:row-span-1 min-h-[220px]';
+  }
+  // Standard 5-card Reverie Bento composition (2 + 1 + 2 + 2 + 1 = 8 grid cells)
+  if (inBlock === 0) return 'sm:col-span-1 sm:row-span-2 lg:col-span-1 lg:row-span-2 min-h-[280px]';
+  if (inBlock === 1) return 'sm:col-span-1 lg:col-span-1 lg:row-span-1 min-h-[220px]';
+  if (inBlock === 2) return 'sm:col-span-2 lg:col-span-2 lg:row-span-1 min-h-[220px]';
+  if (inBlock === 3) return 'sm:col-span-2 lg:col-span-2 lg:row-span-1 min-h-[220px]';
+  return 'sm:col-span-2 lg:col-span-1 lg:row-span-1 min-h-[220px]';
+}
 
 type GalleryMode = 'entering-3d' | 'gallery-2d' | 'exiting-3d';
 
@@ -441,6 +472,7 @@ export function TaitonCategoryVideoGallery({
   const [gallery2DOpacity, setGallery2DOpacity] = useState(0);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [videoErrors, setVideoErrors] = useState<Record<string, boolean>>({});
+  const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -467,6 +499,83 @@ export function TaitonCategoryVideoGallery({
     if (session.category === 'all') return UPLOADED_CATEGORY_VIDEOS;
     return UPLOADED_CATEGORY_VIDEOS.filter((v) => v.category === session.category);
   }, [session]);
+
+  // Decode actual real poster frames for all category videos cleanly without blank black cards
+  useEffect(() => {
+    setThumbnails({});
+    if (!session || categoryVideos.length === 0) return;
+    let cancelled = false;
+
+    const captureVideoPosters = async () => {
+      const grouped = new Map<string, CategoryVideoItem[]>();
+      for (const item of categoryVideos) {
+        const list = grouped.get(item.videoSrc) ?? [];
+        list.push(item);
+        grouped.set(item.videoSrc, list);
+      }
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      for (const [src, items] of grouped.entries()) {
+        if (cancelled) return;
+        const probe = document.createElement('video');
+        probe.muted = true;
+        probe.playsInline = true;
+        probe.preload = 'auto';
+        probe.src = src;
+
+        await new Promise<void>((resolve) => {
+          probe.addEventListener('loadeddata', () => resolve(), { once: true });
+          probe.addEventListener('error', () => resolve(), { once: true });
+          probe.load();
+        });
+
+        if (cancelled || probe.readyState < 2 || !probe.videoWidth || !probe.videoHeight) {
+          probe.removeAttribute('src');
+          probe.load();
+          continue;
+        }
+
+        const targetW = 720;
+        const targetH = Math.round((targetW * probe.videoHeight) / probe.videoWidth);
+        canvas.width = targetW;
+        canvas.height = targetH;
+
+        for (const item of items) {
+          if (cancelled) break;
+          const clampedTime =
+            probe.duration > 0
+              ? Math.min(item.previewTime, Math.max(0.05, probe.duration - 0.15))
+              : item.previewTime;
+
+          await new Promise<void>((resolve) => {
+            probe.addEventListener('seeked', () => resolve(), { once: true });
+            probe.currentTime = clampedTime;
+            window.setTimeout(resolve, 480);
+          });
+
+          if (cancelled) break;
+          try {
+            ctx.drawImage(probe, 0, 0, targetW, targetH);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            setThumbnails((prev) => ({ ...prev, [item.id]: dataUrl }));
+          } catch {
+            // Ignore frame draw errors cleanly
+          }
+        }
+
+        probe.removeAttribute('src');
+        probe.load();
+      }
+    };
+
+    captureVideoPosters();
+    return () => {
+      cancelled = true;
+    };
+  }, [session, categoryVideos]);
 
   const pauseAllVideos = useCallback(() => {
     Object.values(videoRefs.current).forEach((el) => {
@@ -668,7 +777,7 @@ export function TaitonCategoryVideoGallery({
       role="dialog"
       aria-modal="true"
       aria-label={`${session.categoryTitle} Video Gallery`}
-      className="fixed inset-0 z-50 bg-[#FFFFFF] text-[#172B3A]"
+      className="fixed inset-0 z-50 bg-[#0A0A0D] text-white"
     >
       {/* 3D Transition Layer — Mounted ONLY during Enter & Exit */}
       {show3DCanvas && (
@@ -696,7 +805,7 @@ export function TaitonCategoryVideoGallery({
         </div>
       )}
 
-      {/* Normal 2D Scrollable Video Gallery Layer (TAITON Theme + AIShotStudio Vertical Scroll) */}
+      {/* Normal 2D Scrollable Dark Charcoal Reverie-Inspired Bento Video Gallery */}
       <div
         ref={scrollContainerRef}
         onScroll={(e) => {
@@ -707,19 +816,29 @@ export function TaitonCategoryVideoGallery({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className={`relative z-10 h-full w-full overflow-x-hidden overflow-y-auto bg-[#FFFFFF] ${
+        className={`relative z-10 h-full w-full overflow-x-hidden overflow-y-auto bg-[#0A0A0D] ${
           mode !== 'gallery-2d' ? 'pointer-events-none' : 'pointer-events-auto'
         }`}
         style={{ opacity: gallery2DOpacity }}
       >
-        {/* Clean Sticky TAITON Gallery Header */}
-        <header className="sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-[1460px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+        {/* Subtle Architectural Film Grain Texture Overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-20 opacity-[0.04] mix-blend-overlay"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+          }}
+        />
+
+        {/* Minimal Sticky Top Navigation Bar */}
+        <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#0A0A0D]/85 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
             <div className="flex items-center gap-3">
-              <span className="border border-[#D5E8F5] bg-[#EAF6FF] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#14367D]">
+              <span className="rounded-md border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.2em] text-[#87CEEB]">
                 {session.categoryLabel}
               </span>
-              <span className="font-display text-base font-medium tracking-[0.04em] text-[#14367D] sm:text-lg">
+              <span className="text-sm font-medium tracking-tight text-white/90 sm:text-base">
                 {session.categoryTitle}
               </span>
             </div>
@@ -727,7 +846,7 @@ export function TaitonCategoryVideoGallery({
             <button
               type="button"
               onClick={triggerReverse3DExit}
-              className="inline-flex items-center gap-2 border border-[#D5E8F5] bg-[#EAF6FF] px-3.5 py-1.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#14367D] transition-colors hover:border-[#14367D] hover:bg-[#14367D] hover:text-[#FFFFFF]"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[10px] font-medium tracking-[0.16em] text-white/85 transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0D]"
             >
               <ArrowUp className="h-3.5 w-3.5" />
               <span>SCROLL UP TO RETURN</span>
@@ -735,52 +854,68 @@ export function TaitonCategoryVideoGallery({
           </div>
         </header>
 
-        {/* Category Intro Band */}
-        <section className="border-b border-[#D5E8F5] bg-[#EAF6FF]/55 px-5 py-8 sm:px-8 sm:py-10">
-          <div className="mx-auto flex max-w-[1460px] flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        {/* Reverie-Style Dual-Tone Editorial Headline Band */}
+        <section className="mx-auto max-w-[1400px] px-5 pt-10 pb-6 sm:px-8 sm:pt-12 sm:pb-8">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
-              <div className="font-mono text-[10px] font-medium tracking-[0.28em] text-[#14367D]">
-                TAITON VIDEO GALLERY // {session.categoryLabel}
-              </div>
-              <h2 className="mt-1.5 font-display text-3xl font-normal tracking-[0.04em] text-[#14367D] sm:text-4xl">
-                {session.categoryTitle}
+              <h2 className="font-display text-3xl font-medium tracking-tight text-white sm:text-4xl lg:text-[42px]">
+                {session.categoryTitle}.
               </h2>
+              <p className="mt-1 text-xl font-normal tracking-tight text-[#787B83] sm:text-2xl lg:text-[28px]">
+                Curated architectural footage · {categoryVideos.length}{' '}
+                {categoryVideos.length === 1 ? 'video' : 'videos'}.
+              </p>
             </div>
-            <div className="font-mono text-[11px] tracking-[0.18em] text-[#476277]">
-              {categoryVideos.length} {categoryVideos.length === 1 ? 'VIDEO' : 'VIDEOS'} · SCROLL DOWN
-              TO EXPLORE
-            </div>
+
+            <button
+              type="button"
+              onClick={triggerReverse3DExit}
+              className="self-start border-b border-white/35 pb-0.5 text-xs font-medium tracking-wide text-white/85 transition-colors hover:border-white hover:text-white sm:self-end"
+            >
+              Return to Categories
+            </button>
           </div>
         </section>
 
-        {/* Stable, Flat 2D Video Grid (AIShotStudio Layout in TAITON Colours) */}
-        <main className="mx-auto max-w-[1460px] px-5 py-8 sm:px-8 sm:py-12">
+        {/* Asymmetrical Reverie Bento Grid (Adapts dynamically to 1, 2, 4, 5, 10+ videos) */}
+        <main className="mx-auto max-w-[1400px] px-5 pb-16 sm:px-8 sm:pb-20">
           {categoryVideos.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {categoryVideos.map((video) => {
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[236px] xl:auto-rows-[254px]">
+              {categoryVideos.map((video, idx) => {
                 const isPlaying = playingId === video.id;
                 const hasError = Boolean(videoErrors[video.id]);
+                const posterUrl = thumbnails[video.id];
+                const spanClasses = getReverieBentoSpan(idx, categoryVideos.length);
+                const inBlock = idx % 5;
 
                 return (
                   <article
                     key={`${session.category}-${video.id}`}
-                    className="flex flex-col border border-[#D5E8F5] bg-[#EAF6FF]/65 p-4 transition-colors duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF]"
+                    onClick={() => {
+                      if (!hasError && !isPlaying) handleTogglePlay(video.id);
+                    }}
+                    className={`group relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-white/[0.09] bg-[#121318] shadow-[0_22px_54px_-22px_rgba(0,0,0,0.9)] transition-all duration-300 hover:border-white/25 ${
+                      !isPlaying && !hasError ? 'cursor-pointer' : ''
+                    } ${spanClasses}`}
                   >
-                    {/* 16:9 Actual Uploaded Video Preview — Zero Cropping / Zero Distortion */}
-                    <div
-                      onClick={() => {
-                        if (!hasError && !isPlaying) handleTogglePlay(video.id);
-                      }}
-                      className={`relative aspect-video w-full overflow-hidden border border-[#D5E8F5] bg-[#0B1526] ${
-                        !isPlaying && !hasError ? 'cursor-pointer' : ''
-                      }`}
-                    >
+                    {/* Atmospheric Blurred Backdrop + Crisp Uncropped 16:9 Uploaded Video */}
+                    <div className="absolute inset-0 overflow-hidden bg-[#0A0B0E]">
+                      {posterUrl && !isPlaying && (
+                        <img
+                          src={posterUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+                        />
+                      )}
+
                       {!hasError ? (
                         <video
                           ref={(el) => {
                             videoRefs.current[video.id] = el;
                           }}
-                          src={`${video.videoSrc}#t=${video.previewTime}`}
+                          src={video.videoSrc}
+                          poster={posterUrl}
                           preload="metadata"
                           muted={!isPlaying}
                           playsInline
@@ -792,85 +927,109 @@ export function TaitonCategoryVideoGallery({
                           onError={() => {
                             setVideoErrors((prev) => ({ ...prev, [video.id]: true }));
                           }}
-                          className="h-full w-full object-contain object-center"
+                          className={`relative z-[1] h-full w-full object-contain object-center transition-transform duration-700 ease-out ${
+                            isPlaying ? 'scale-100' : 'group-hover:scale-[1.02]'
+                          }`}
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center font-mono text-[10px] tracking-[0.2em] text-white/75">
+                        <div className="relative z-[1] flex h-full w-full items-center justify-center font-mono text-[10px] tracking-[0.2em] text-white/55">
                           VIDEO UNAVAILABLE
                         </div>
                       )}
+                    </div>
 
-                      {!isPlaying && !hasError && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#14367D]/10 transition-colors hover:bg-[#14367D]/20">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#FFFFFF]/90 text-[#14367D] shadow-md">
-                            <Play className="ml-0.5 h-4 w-4" />
+                    {/* Cinematic Gradient Overlay (Fades away smoothly during active playback) */}
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-300 ${
+                        isPlaying
+                          ? 'opacity-0'
+                          : 'bg-gradient-to-b from-black/65 via-black/15 to-black/88 opacity-100 group-hover:via-black/5'
+                      }`}
+                    />
+
+                    {/* Card Top Strip (Matches Reverie top labels / corner arrow / active Pause control) */}
+                    <div className="relative z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
+                      {!isPlaying ? (
+                        <>
+                          <span className="truncate font-mono text-[10px] tracking-[0.16em] text-white/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
+                            {video.filename}
                           </span>
-                        </div>
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/85 backdrop-blur-md transition-all duration-300 group-hover:border-white/60 group-hover:bg-white group-hover:text-[#0A0A0D]">
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleTogglePlay(video.id);
+                          }}
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/75 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-white backdrop-blur-md hover:border-white hover:bg-white hover:text-[#0A0A0D]"
+                        >
+                          <Pause className="h-3 w-3" />
+                          <span>Pause</span>
+                        </button>
                       )}
                     </div>
 
-                    {/* Video Title & Uploaded Filename */}
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <h3 className="truncate font-display text-sm font-medium tracking-[0.02em] text-[#14367D]">
-                        {video.title}
-                      </h3>
-                      <span className="shrink-0 font-mono text-[10px] text-[#476277]">
-                        {video.filename}
-                      </span>
-                    </div>
-
-                    {/* Clean White Inset Description Box */}
-                    <div className="mt-2.5 min-h-[78px] flex-1 border border-[#D5E8F5] bg-[#FFFFFF] p-3 font-mono text-[11px] leading-relaxed text-[#476277]">
-                      {video.description}
-                    </div>
-
-                    {/* Bottom-Right Play Video Button */}
-                    <div className="mt-3 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePlay(video.id)}
-                        disabled={hasError}
-                        className={`inline-flex items-center gap-1.5 border px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                          isPlaying
-                            ? 'border-[#14367D] bg-[#87CEEB] text-[#14367D]'
-                            : 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] hover:bg-[#0F2A63]'
+                    {/* Card Bottom Metadata & Play Pill (Hidden cleanly when controls are active) */}
+                    <div
+                      className={`relative z-10 mt-auto p-4 transition-opacity duration-300 sm:p-5 ${
+                        isPlaying ? 'pointer-events-none opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      <h3
+                        className={`font-display font-medium tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] ${
+                          inBlock === 0 || inBlock === 3
+                            ? 'text-lg leading-snug sm:text-xl'
+                            : 'text-base leading-snug sm:text-lg'
                         }`}
                       >
-                        {isPlaying ? (
-                          <>
-                            <Pause className="h-3 w-3" />
-                            <span>Pause</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3 w-3" />
-                            <span>Play Video</span>
-                          </>
-                        )}
-                      </button>
+                        {video.title}
+                      </h3>
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/75 drop-shadow-[0_1px_8px_rgba(0,0,0,0.9)]">
+                        {video.description}
+                      </p>
+
+                      <div className="mt-3.5 flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleTogglePlay(video.id);
+                          }}
+                          disabled={hasError}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-3.5 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-all duration-200 hover:border-white hover:bg-white hover:text-[#0A0A0D] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Play className="h-3 w-3" />
+                          <span>Play Video</span>
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
               })}
             </div>
           ) : (
-            <div className="border border-[#D5E8F5] bg-[#EAF6FF]/60 px-6 py-16 text-center">
-              <div className="font-mono text-xs tracking-[0.22em] text-[#14367D]">
+            <div className="rounded-2xl border border-white/10 bg-[#121318] px-6 py-16 text-center">
+              <div className="font-mono text-xs tracking-[0.22em] text-white/80">
                 NO UPLOADED VIDEOS IN THIS CATEGORY
               </div>
-              <p className="mt-2 text-xs text-[#476277]">
+              <p className="mt-2 text-xs text-white/50">
                 Scroll up to return to the category cards section.
               </p>
             </div>
           )}
 
           {/* Bottom Footer Return Strip */}
-          <div className="mt-14 flex items-center justify-between border-t border-[#D5E8F5] pt-6 font-mono text-[10px] tracking-[0.2em] text-[#476277]">
+          <div className="mt-14 flex items-center justify-between border-t border-white/10 pt-6 font-mono text-[10px] tracking-[0.2em] text-white/50">
             <span>TAITON // {session.categoryTitle.toUpperCase()}</span>
             <button
               type="button"
               onClick={triggerReverse3DExit}
-              className="font-semibold text-[#14367D] transition-colors hover:text-[#87CEEB]"
+              className="font-semibold text-white/85 transition-colors hover:text-[#87CEEB]"
             >
               ↑ RETURN TO CATEGORIES
             </button>
