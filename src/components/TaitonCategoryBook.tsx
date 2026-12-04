@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { HomepageCategory } from '../data/homepageCatalog';
 import imgAllSystems from '../assets/categories/all-systems.jpg';
 import imgDoorsPivots from '../assets/categories/doors-pivots.jpg';
@@ -258,14 +258,7 @@ const BOOK_DATA_BY_CATEGORY: Record<HomepageCategory, CategoryBookData> = {
   },
 };
 
-type BookPhase =
-  | 'closed'
-  | 'opening-forward'
-  | 'open'
-  | 'opening-reverse-start'
-  | 'reversing-to-front'
-  | 'auto-closing'
-  | 'manual-closing';
+type BookPhase = 'closed' | 'opening' | 'open' | 'closing';
 
 const PAGE_TURN_MS = 860;
 const SEQUENCE_STEP_MS = 740;
@@ -290,10 +283,9 @@ export function TaitonCategoryBook({
   const [phase, setPhase] = useState<BookPhase>('closed');
   const [isTurning, setIsTurning] = useState(false);
   const [videoErrors, setVideoErrors] = useState<Record<number, boolean>>({});
+  const [endedPages, setEndedPages] = useState<Record<number, boolean>>({});
   const [videoProgress, setVideoProgress] = useState(0);
 
-  // Track which categories completed forward playback naturally via video `onEnded`
-  const completedForwardRef = useRef<Partial<Record<HomepageCategory, boolean>>>({});
   const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
   const savedTimesRef = useRef<Record<string, number>>({});
   const timersRef = useRef<number[]>([]);
@@ -337,7 +329,7 @@ export function TaitonCategoryBook({
     []
   );
 
-  // Open / Reopen state machine whenever a category card is clicked
+  // Open book state machine whenever a category card is clicked
   useEffect(() => {
     if (!session) return;
 
@@ -345,55 +337,24 @@ export function TaitonCategoryBook({
     pauseAllVideos();
     mountedCategoryRef.current = session.category;
     setVideoErrors({});
+    setEndedPages({});
     setVideoProgress(0);
 
-    const shouldRewindFromEnd = Boolean(completedForwardRef.current[session.category]);
-    const pagesLen = BOOK_DATA_BY_CATEGORY[session.category].pages.length;
+    // Standard cinematic opening from closed cover -> Page 01
+    setTurnedLeaves(0);
+    setTurningLeaf(null);
+    setPhase('opening');
+    setIsTurning(true);
 
-    if (shouldRewindFromEnd) {
-      // Section 6: Reopen directly onto the last video page, then step reverse page turns to page 1
-      setTurnedLeaves(0);
-      setPhase('opening-reverse-start');
-      setIsTurning(true);
-
+    scheduleTimer(() => {
+      setTurningLeaf(0);
+      setTurnedLeaves(1);
       scheduleTimer(() => {
-        setTurnedLeaves(pagesLen);
-
-        let step = pagesLen;
-        const stepBack = () => {
-          if (step <= 1) {
-            completedForwardRef.current[session.category] = false;
-            setTurningLeaf(null);
-            setPhase('open');
-            setIsTurning(false);
-            return;
-          }
-          step -= 1;
-          setTurningLeaf(step);
-          setPhase('reversing-to-front');
-          setTurnedLeaves(step);
-          scheduleTimer(stepBack, SEQUENCE_STEP_MS);
-        };
-
-        scheduleTimer(stepBack, PAGE_TURN_MS + 140);
-      }, 120);
-    } else {
-      // Standard cinematic opening from closed cover -> Page 01
-      setTurnedLeaves(0);
-      setTurningLeaf(null);
-      setPhase('opening-forward');
-      setIsTurning(true);
-
-      scheduleTimer(() => {
-        setTurningLeaf(0);
-        setTurnedLeaves(1);
-        scheduleTimer(() => {
-          setTurningLeaf(null);
-          setPhase('open');
-          setIsTurning(false);
-        }, PAGE_TURN_MS);
-      }, 120);
-    }
+        setTurningLeaf(null);
+        setPhase('open');
+        setIsTurning(false);
+      }, PAGE_TURN_MS);
+    }, 120);
 
     return clearScheduledTimers;
   }, [session, clearScheduledTimers, pauseAllVideos, scheduleTimer]);
@@ -423,66 +384,56 @@ export function TaitonCategoryBook({
         }
       }
 
-      const playPromise = el.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Autoplay handled gracefully via muted + playsInline attributes
-        });
+      if (!endedPages[idx]) {
+        const playPromise = el.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // Autoplay handled gracefully via muted + playsInline attributes
+          });
+        }
       }
     });
-  }, [session, phase, isTurning, turnedLeaves]);
+  }, [session, phase, isTurning, turnedLeaves, endedPages]);
 
-  // Trigger reverse page-turn closing sequence (used both on final video ended & manual close)
-  const runCloseSequence = useCallback(
-    (autoCompleted: boolean) => {
-      if (!session || isTurning || turnedLeaves <= 0) return;
+  // Reverse page-turn closing sequence triggered ONLY when user clicks the X close button
+  const handleManualClose = useCallback(() => {
+    if (!session || isTurning || turnedLeaves <= 0) return;
 
-      clearScheduledTimers();
-      pauseAllVideos(autoCompleted ? undefined : activePageIdx);
-      setIsTurning(true);
-      setPhase(autoCompleted ? 'auto-closing' : 'manual-closing');
+    clearScheduledTimers();
+    pauseAllVideos(activePageIdx);
+    setIsTurning(true);
+    setPhase('closing');
 
-      if (autoCompleted) {
-        completedForwardRef.current[session.category] = true;
-        // Clear saved times so reverse rewind starts fresh when clicking forward again
-        for (let i = 0; i < totalPages; i++) {
-          delete savedTimesRef.current[`${session.category}:${i}`];
-        }
+    let remaining = turnedLeaves;
+    const closeStep = () => {
+      if (remaining <= 0) {
+        setTurningLeaf(null);
+        setPhase('closed');
+        setIsTurning(false);
+        scheduleTimer(() => {
+          onRequestReturnToCategories();
+          scheduleTimer(onDismiss, 680);
+        }, 260);
+        return;
       }
+      remaining -= 1;
+      setTurningLeaf(remaining);
+      setTurnedLeaves(remaining);
+      scheduleTimer(closeStep, remaining === 0 ? PAGE_TURN_MS : Math.min(460, SEQUENCE_STEP_MS));
+    };
 
-      let remaining = turnedLeaves;
-      const closeStep = () => {
-        if (remaining <= 0) {
-          setTurningLeaf(null);
-          setPhase('closed');
-          setIsTurning(false);
-          scheduleTimer(() => {
-            onRequestReturnToCategories();
-            scheduleTimer(onDismiss, 680);
-          }, 260);
-          return;
-        }
-        remaining -= 1;
-        setTurningLeaf(remaining);
-        setTurnedLeaves(remaining);
-        scheduleTimer(closeStep, remaining === 0 ? PAGE_TURN_MS : Math.min(460, SEQUENCE_STEP_MS));
-      };
-
-      scheduleTimer(closeStep, 180);
-    },
-    [
-      session,
-      isTurning,
-      turnedLeaves,
-      clearScheduledTimers,
-      pauseAllVideos,
-      activePageIdx,
-      totalPages,
-      scheduleTimer,
-      onRequestReturnToCategories,
-      onDismiss,
-    ]
-  );
+    scheduleTimer(closeStep, 180);
+  }, [
+    session,
+    isTurning,
+    turnedLeaves,
+    clearScheduledTimers,
+    pauseAllVideos,
+    activePageIdx,
+    scheduleTimer,
+    onRequestReturnToCategories,
+    onDismiss,
+  ]);
 
   const handleTurnNext = useCallback(() => {
     if (isTurning || phase !== 'open') return;
@@ -517,17 +468,16 @@ export function TaitonCategoryBook({
     }, PAGE_TURN_MS);
   }, [isTurning, phase, turnedLeaves, pauseAllVideos, activePageIdx, scheduleTimer]);
 
-  // Keyboard navigation while book is open
+  // Arrow-key page navigation while book is open (closing happens strictly via X button)
   useEffect(() => {
     if (!session || phase === 'closed') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') handleTurnNext();
       if (e.key === 'ArrowLeft') handleTurnPrev();
-      if (e.key === 'Escape') runCloseSequence(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [session, phase, handleTurnNext, handleTurnPrev, runCloseSequence]);
+  }, [session, phase, handleTurnNext, handleTurnPrev]);
 
   if (!session) return null;
 
@@ -551,9 +501,9 @@ export function TaitonCategoryBook({
         }}
       />
 
-      <div className="relative z-10 mx-auto max-w-[1260px]">
+      <div className="relative z-10 mx-auto max-w-[1560px]">
         {/* Subtle Minimal Header Controls */}
-        <div className="mb-6 flex items-center justify-between gap-4 sm:mb-8">
+        <div className="mb-6 flex items-center justify-between gap-4 sm:mb-7">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[10px] tracking-[0.2em] text-[#87CEEB]">
               3D EDITION
@@ -565,8 +515,8 @@ export function TaitonCategoryBook({
 
           <button
             type="button"
-            onClick={() => runCloseSequence(false)}
-            disabled={isTurning && (phase === 'auto-closing' || phase === 'manual-closing')}
+            onClick={handleManualClose}
+            disabled={isTurning || phase === 'closing'}
             aria-label="Close 3D architectural book"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-white hover:text-[#0E1117] disabled:opacity-40"
           >
@@ -578,20 +528,20 @@ export function TaitonCategoryBook({
             3D PERSPECTIVE BOOK STAGE
            ================================================================ */}
         <div
-          className="relative mx-auto flex w-full items-center justify-center py-2 sm:py-4"
-          style={{ perspective: '2400px' }}
+          className="relative mx-auto flex w-full items-center justify-center py-2 sm:py-3"
+          style={{ perspective: '2800px' }}
         >
           {/* Studio Ground Shadow beneath the Physical Book */}
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute -bottom-3 left-1/2 h-10 -translate-x-1/2 rounded-full bg-black/80 blur-2xl transition-all duration-700 ${
-              isCoverOpen ? 'w-[86%] max-w-[980px] opacity-90' : 'w-[44%] max-w-[460px] opacity-75'
+            className={`pointer-events-none absolute -bottom-3 left-1/2 h-12 -translate-x-1/2 rounded-full bg-black/80 blur-2xl transition-all duration-700 ${
+              isCoverOpen ? 'w-[88%] max-w-[1340px] opacity-90' : 'w-[46%] max-w-[640px] opacity-75'
             }`}
           />
 
-          {/* Desktop 2-Page Physical Book Container (md+) / Single Folio Mobile */}
+          {/* Expanded Large Hardcover Book Container (md+ two-page spread / mobile single folio) */}
           <div
-            className={`relative h-[430px] w-full max-w-[420px] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-[500px] md:max-w-[960px] lg:h-[540px] lg:max-w-[1040px] ${
+            className={`relative h-[460px] w-full max-w-[460px] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-[min(68vh,620px)] md:max-w-[1100px] lg:h-[min(70vh,680px)] lg:max-w-[1280px] xl:h-[min(72vh,740px)] xl:max-w-[1440px] ${
               isCoverOpen ? 'md:translate-x-0' : 'md:-translate-x-[25%]'
             }`}
             style={{ transformStyle: 'preserve-3d' }}
@@ -849,14 +799,9 @@ export function TaitonCategoryBook({
                             }}
                             onEnded={() => {
                               if (!isCurrentVideoPage || phase !== 'open') return;
-                              if (idx === totalPages - 1) {
-                                // Section 5: Final uploaded video completed -> auto reverse-close book
-                                runCloseSequence(true);
-                              } else {
-                                // Advance to next page when non-final video finishes naturally or wait?
-                                // Hold end frame cleanly so user clicks single page turn (Section 4), OR keep paused on end frame:
-                                savedTimesRef.current[`${session.category}:${idx}`] = 0;
-                              }
+                              // Keep book open cleanly on final frame; closing is strictly manual via X
+                              setEndedPages((prev) => ({ ...prev, [idx]: true }));
+                              setVideoProgress(100);
                             }}
                             onError={() => {
                               setVideoErrors((prev) => ({ ...prev, [idx]: true }));
@@ -897,7 +842,9 @@ export function TaitonCategoryBook({
                           <ChevronRight className="h-3 w-3" />
                         </span>
                       ) : (
-                        <span className="text-[#87CEEB]">FINAL CHAPTER · AUTO-CLOSES AT END</span>
+                        <span className="text-[#87CEEB]">
+                          {endedPages[idx] ? 'FINAL CHAPTER · PLAYBACK COMPLETE' : 'FINAL CHAPTER'}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -1013,12 +960,7 @@ export function TaitonCategoryBook({
           </div>
 
           <div className="flex items-center gap-4 font-mono text-[10px] tracking-[0.2em] text-white/65">
-            {phase === 'reversing-to-front' || phase === 'opening-reverse-start' ? (
-              <span className="inline-flex items-center gap-1.5 text-[#87CEEB]">
-                <RotateCcw className="h-3 w-3 animate-spin" />
-                <span>REVERSING TO PAGE 01</span>
-              </span>
-            ) : phase === 'auto-closing' || phase === 'manual-closing' ? (
+            {phase === 'closing' ? (
               <span className="text-[#87CEEB]">CLOSING BOOK</span>
             ) : (
               <span>
