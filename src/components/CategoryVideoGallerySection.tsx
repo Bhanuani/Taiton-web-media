@@ -37,6 +37,17 @@ const CATEGORY_GROUP_LABELS: Record<Exclude<HomepageCategory, 'all'>, string> = 
   partitions: 'Partitions',
 };
 
+const ORDERED_CATEGORY_GROUPS: Array<{
+  id: Exclude<HomepageCategory, 'all'>;
+  code: string;
+  label: string;
+}> = [
+  { id: 'doors-pivots', code: '01', label: 'Doors & Pivots' },
+  { id: 'shower-enclosures', code: '02', label: 'Shower Enclosures' },
+  { id: 'profiles-glass', code: '03', label: 'Profiles & Glass' },
+  { id: 'partitions', code: '04', label: 'Partitions' },
+];
+
 function getBentoSpan(index: number, total: number): string {
   const blockStart = Math.floor(index / 5) * 5;
   const inBlock = index % 5;
@@ -128,36 +139,32 @@ export function CategoryVideoGallerySection({
     [categorySheets, activeSheetId]
   );
 
-  // Filter videos dynamically by selected category, keeping all admin uploads & category entries in sync
-  const visibleVideos = useMemo<StoredCategoryVideo[]>(() => {
-    if (activeCategory === 'all') {
-      const adminUploads = videos.filter((v) => v.isAdminUpload);
-      const representativePerGroup: StoredCategoryVideo[] = [];
-      const seenGroups = new Set<string>();
+  // Group all uploaded videos under their respective category headings
+  const groupedSections = useMemo(() => {
+    const groupsToShow =
+      activeCategory === 'all'
+        ? ORDERED_CATEGORY_GROUPS
+        : ORDERED_CATEGORY_GROUPS.filter((g) => g.id === activeCategory);
 
-      for (const v of videos) {
-        if (v.isAdminUpload) continue;
-        if (!seenGroups.has(v.category)) {
-          seenGroups.add(v.category);
-          representativePerGroup.push(v);
-        }
-      }
-      // Include one extra featured study so default view presents a balanced 5-card Reverie grid
-      const extraFeatured = videos.find(
-        (v) => !v.isAdminUpload && !representativePerGroup.some((r) => r.id === v.id)
-      );
-      const base = extraFeatured ? [...representativePerGroup, extraFeatured] : representativePerGroup;
-      return [...adminUploads, ...base];
-    }
-
-    const matching = videos.filter((v) => v.category === activeCategory);
-    return [...matching].sort((a, b) => {
-      const aSheetMatch = a.sheetId && a.sheetId === activeSheetId ? 1 : 0;
-      const bSheetMatch = b.sheetId && b.sheetId === activeSheetId ? 1 : 0;
-      if (aSheetMatch !== bSheetMatch) return bSheetMatch - aSheetMatch;
-      return (b.createdAt ?? 0) - (a.createdAt ?? 0);
-    });
+    return groupsToShow
+      .map((group) => {
+        const items = videos
+          .filter((v) => v.category === group.id)
+          .sort((a, b) => {
+            const aSheetMatch = a.sheetId && a.sheetId === activeSheetId ? 1 : 0;
+            const bSheetMatch = b.sheetId && b.sheetId === activeSheetId ? 1 : 0;
+            if (aSheetMatch !== bSheetMatch) return bSheetMatch - aSheetMatch;
+            return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+          });
+        return { ...group, videos: items };
+      })
+      .filter((group) => activeCategory !== 'all' || group.videos.length > 0);
   }, [videos, activeCategory, activeSheetId]);
+
+  const visibleVideos = useMemo<StoredCategoryVideo[]>(
+    () => groupedSections.flatMap((group) => group.videos),
+    [groupedSections]
+  );
 
   // Lazy-extract poster thumbnails for visible videos and cache across category switches
   useEffect(() => {
@@ -438,167 +445,184 @@ export function CategoryVideoGallerySection({
         </form>
       )}
 
-      {/* Editorial Asymmetrical Bento / Masonry Video Grid Over Continuous 3D Wave */}
+      {/* Category-Grouped Asymmetrical Bento Video Galleries Over Continuous 3D Wave */}
       {visibleVideos.length > 0 ? (
-        <div className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[232px] xl:auto-rows-[252px]">
-          {visibleVideos.map((video, idx) => {
-            const isPlaying = playingId === video.id;
-            const hasError = Boolean(videoErrors[video.id]);
-            const posterUrl =
-              video.thumbnailUrl || thumbnails[video.id] || posterCacheRef.current[video.id];
-            const spanClasses = getBentoSpan(idx, visibleVideos.length);
-            const inBlock = idx % 5;
-            const categoryLabel = CATEGORY_GROUP_LABELS[video.category];
-            const sheetMatch = video.sheetId
-              ? categorySheets.find((s) => s.id === video.sheetId)
-              : null;
-
-            return (
-              <article
-                key={video.id}
-                onClick={() => {
-                  if (!hasError && !isPlaying) handleTogglePlay(video.id);
-                }}
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#14367D]/20 bg-[#0B1628]/88 shadow-[0_22px_50px_-22px_rgba(20,54,125,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#87CEEB]/70 hover:shadow-[0_26px_56px_-20px_rgba(20,54,125,0.58)] ${
-                  !isPlaying && !hasError ? 'cursor-pointer' : ''
-                } ${spanClasses}`}
-              >
-                {/* Media Layer: Lazy-decoded poster thumbnail when idle; mounted <video> only on play */}
-                <div className="absolute inset-0 overflow-hidden bg-[#0A1322]">
-                  {isPlaying && !hasError ? (
-                    <video
-                      ref={(el) => {
-                        videoRefs.current[video.id] = el;
-                      }}
-                      src={video.videoSrc}
-                      poster={posterUrl}
-                      autoPlay
-                      controls
-                      playsInline
-                      disablePictureInPicture
-                      onEnded={() => {
-                        setPlayingId((curr) => (curr === video.id ? null : curr));
-                      }}
-                      onError={() => {
-                        setVideoErrors((prev) => ({ ...prev, [video.id]: true }));
-                        setPlayingId((curr) => (curr === video.id ? null : curr));
-                      }}
-                      className="relative z-[1] h-full w-full object-contain object-center bg-[#070E1A]"
-                    />
-                  ) : hasError ? (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 font-mono text-[10px] tracking-[0.2em] text-white/60">
-                      <Film className="h-5 w-5 text-[#87CEEB]/70" />
-                      <span>VIDEO UNAVAILABLE</span>
-                    </div>
-                  ) : posterUrl ? (
-                    <img
-                      src={posterUrl}
-                      alt={video.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_30%_25%,rgba(135,206,235,0.2),rgba(11,22,40,0.95))]">
-                      <Film className="h-6 w-6 text-[#87CEEB]/60" />
-                    </div>
-                  )}
+        <div className="mt-9 space-y-12">
+          {groupedSections.map((group) => (
+            <div key={group.id} className="space-y-4">
+              {/* Category Heading Strip */}
+              <div className="flex items-center justify-between border-b border-[#D5E8F5]/75 bg-[#EAF6FF]/65 px-4 py-3 backdrop-blur-sm">
+                <div className="flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#14367D]">
+                  <span>{group.code} //</span>
+                  <span>{group.label}</span>
                 </div>
+                <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-[#476277]">
+                  {group.videos.length} {group.videos.length === 1 ? 'VIDEO' : 'VIDEOS'}
+                </span>
+              </div>
 
-                {/* Readable Gradient Scrim (fades out cleanly while playing) */}
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-300 ${
-                    isPlaying
-                      ? 'opacity-0'
-                      : 'bg-gradient-to-b from-[#071020]/65 via-[#071020]/20 to-[#071020]/90 opacity-100 group-hover:via-[#071020]/10'
-                  }`}
-                />
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[232px] xl:auto-rows-[252px]">
+                {group.videos.map((video, idx) => {
+                  const isPlaying = playingId === video.id;
+                  const hasError = Boolean(videoErrors[video.id]);
+                  const posterUrl =
+                    video.thumbnailUrl || thumbnails[video.id] || posterCacheRef.current[video.id];
+                  const spanClasses = getBentoSpan(idx, group.videos.length);
+                  const inBlock = idx % 5;
+                  const categoryLabel = CATEGORY_GROUP_LABELS[video.category];
+                  const sheetMatch = video.sheetId
+                    ? categorySheets.find((s) => s.id === video.sheetId)
+                    : null;
 
-                {/* Top Row: Category Badge & Subtle Corner Indicator / Pause */}
-                <div className="relative z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
-                  {!isPlaying ? (
-                    <>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0A1426]/55 px-2.5 py-1 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-[#EAF6FF] backdrop-blur-md">
-                        <span>{sheetMatch ? sheetMatch.title : categoryLabel}</span>
-                      </span>
+                  return (
+                    <article
+                      key={video.id}
+                      onClick={() => {
+                        if (!hasError && !isPlaying) handleTogglePlay(video.id);
+                      }}
+                      className={`group relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#14367D]/20 bg-[#0B1628]/88 shadow-[0_22px_50px_-22px_rgba(20,54,125,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#87CEEB]/70 hover:shadow-[0_26px_56px_-20px_rgba(20,54,125,0.58)] ${
+                        !isPlaying && !hasError ? 'cursor-pointer' : ''
+                      } ${spanClasses}`}
+                    >
+                      {/* Media Layer: Lazy-decoded poster thumbnail when idle; mounted <video> only on play */}
+                      <div className="absolute inset-0 overflow-hidden bg-[#0A1322]">
+                        {isPlaying && !hasError ? (
+                          <video
+                            ref={(el) => {
+                              videoRefs.current[video.id] = el;
+                            }}
+                            src={video.videoSrc}
+                            poster={posterUrl}
+                            autoPlay
+                            controls
+                            playsInline
+                            disablePictureInPicture
+                            onEnded={() => {
+                              setPlayingId((curr) => (curr === video.id ? null : curr));
+                            }}
+                            onError={() => {
+                              setVideoErrors((prev) => ({ ...prev, [video.id]: true }));
+                              setPlayingId((curr) => (curr === video.id ? null : curr));
+                            }}
+                            className="relative z-[1] h-full w-full bg-[#070E1A] object-contain object-center"
+                          />
+                        ) : hasError ? (
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-2 font-mono text-[10px] tracking-[0.2em] text-white/60">
+                            <Film className="h-5 w-5 text-[#87CEEB]/70" />
+                            <span>VIDEO UNAVAILABLE</span>
+                          </div>
+                        ) : posterUrl ? (
+                          <img
+                            src={posterUrl}
+                            alt={video.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_30%_25%,rgba(135,206,235,0.2),rgba(11,22,40,0.95))]">
+                            <Film className="h-6 w-6 text-[#87CEEB]/60" />
+                          </div>
+                        )}
+                      </div>
 
-                      <div className="flex items-center gap-1.5">
-                        {video.isAdminUpload && (
+                      {/* Readable Gradient Scrim (fades out cleanly while playing) */}
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-300 ${
+                          isPlaying
+                            ? 'opacity-0'
+                            : 'bg-gradient-to-b from-[#071020]/65 via-[#071020]/20 to-[#071020]/90 opacity-100 group-hover:via-[#071020]/10'
+                        }`}
+                      />
+
+                      {/* Top Row: Category Badge & Subtle Corner Indicator / Pause */}
+                      <div className="relative z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
+                        {!isPlaying ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0A1426]/55 px-2.5 py-1 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-[#EAF6FF] backdrop-blur-md">
+                              <span>{sheetMatch ? sheetMatch.title : categoryLabel}</span>
+                            </span>
+
+                            <div className="flex items-center gap-1.5">
+                              {video.isAdminUpload && (
+                                <button
+                                  type="button"
+                                  aria-label={`Remove uploaded video ${video.title}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeVideo(video.id);
+                                  }}
+                                  className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-[#0A1426]/65 text-white/80 opacity-0 backdrop-blur-md transition-all hover:border-red-300 hover:bg-red-500/80 hover:text-white group-hover:opacity-100"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              )}
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#0A1426]/55 text-white/90 backdrop-blur-md transition-all duration-300 group-hover:border-[#87CEEB] group-hover:bg-[#FFFFFF] group-hover:text-[#14367D]">
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                              </span>
+                            </div>
+                          </>
+                        ) : (
                           <button
                             type="button"
-                            aria-label={`Remove uploaded video ${video.title}`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              removeVideo(video.id);
+                              handleTogglePlay(video.id);
                             }}
-                            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-[#0A1426]/65 text-white/80 opacity-0 backdrop-blur-md transition-all hover:border-red-300 hover:bg-red-500/80 hover:text-white group-hover:opacity-100"
+                            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#0A1426]/80 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-white backdrop-blur-md hover:border-white hover:bg-white hover:text-[#14367D]"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Pause className="h-3 w-3" />
+                            <span>Pause</span>
                           </button>
                         )}
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#0A1426]/55 text-white/90 backdrop-blur-md transition-all duration-300 group-hover:border-[#87CEEB] group-hover:bg-[#FFFFFF] group-hover:text-[#14367D]">
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </span>
                       </div>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTogglePlay(video.id);
-                      }}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#0A1426]/80 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-white backdrop-blur-md hover:border-white hover:bg-white hover:text-[#14367D]"
-                    >
-                      <Pause className="h-3 w-3" />
-                      <span>Pause</span>
-                    </button>
-                  )}
-                </div>
 
-                {/* Bottom Overlay: Title, Subtle Play Indicator, and Hover Description */}
-                <div
-                  className={`relative z-10 mt-auto p-4 transition-opacity duration-300 sm:p-5 ${
-                    isPlaying ? 'pointer-events-none opacity-0' : 'opacity-100'
-                  }`}
-                >
-                  <h3
-                    className={`font-display font-medium tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] ${
-                      inBlock === 0 || inBlock === 3
-                        ? 'text-lg leading-snug sm:text-xl'
-                        : 'text-base leading-snug sm:text-lg'
-                    }`}
-                  >
-                    {video.title}
-                  </h3>
+                      {/* Bottom Overlay: Title, Subtle Play Indicator, and Hover Description */}
+                      <div
+                        className={`relative z-10 mt-auto p-4 transition-opacity duration-300 sm:p-5 ${
+                          isPlaying ? 'pointer-events-none opacity-0' : 'opacity-100'
+                        }`}
+                      >
+                        <h3
+                          className={`font-display font-medium tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] ${
+                            inBlock === 0 || inBlock === 3
+                              ? 'text-lg leading-snug sm:text-xl'
+                              : 'text-base leading-snug sm:text-lg'
+                          }`}
+                        >
+                          {video.title}
+                        </h3>
 
-                  <p className="mt-1 line-clamp-2 max-h-0 overflow-hidden text-xs leading-relaxed text-[#EAF6FF]/85 opacity-0 transition-all duration-300 group-hover:max-h-14 group-hover:opacity-100">
-                    {video.description}
-                  </p>
+                        <p className="mt-1 line-clamp-2 max-h-0 overflow-hidden text-xs leading-relaxed text-[#EAF6FF]/85 opacity-0 transition-all duration-300 group-hover:max-h-14 group-hover:opacity-100">
+                          {video.description}
+                        </p>
 
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={hasError}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTogglePlay(video.id);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#FFFFFF]/15 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md transition-all duration-200 hover:border-white hover:bg-white hover:text-[#14367D] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Play className="h-3 w-3 fill-current" />
-                      <span>Play Video</span>
-                    </button>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            disabled={hasError}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleTogglePlay(video.id);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#FFFFFF]/15 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md transition-all duration-200 hover:border-white hover:bg-white hover:text-[#14367D] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                            <span>Play Video</span>
+                          </button>
 
-                    <span className="truncate font-mono text-[9px] tracking-[0.14em] text-white/60 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                      {video.filename}
-                    </span>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                          <span className="truncate font-mono text-[9px] tracking-[0.14em] text-white/60 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                            {video.filename}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="mt-8 rounded-2xl border border-[#D5E8F5] bg-[#FFFFFF]/80 px-6 py-14 text-center backdrop-blur-sm">
