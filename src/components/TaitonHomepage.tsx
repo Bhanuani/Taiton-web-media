@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
 import taitonLogoImg from '../assets/taiton-logo.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
-import { InteractiveWaveSection } from './InteractiveWaveSection';
+import { DynamicCategoryBackground } from './DynamicCategoryBackground';
 import { ScaleYHeading } from './ScaleYHeading';
 import { LiquidGlassCircleCarousel } from './LiquidGlassCircleCarousel';
 import { CategoryVideoGallerySection } from './CategoryVideoGallerySection';
@@ -556,11 +556,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         </div>
       </section>
 
-      {/* Fixed 3D Wave Background Layer (Enters with forward camera push-in on scroll past hero) */}
-      <InteractiveWaveSection heroRef={heroSectionRef} />
+      {/* Dynamic Category-Based Architectural Studio Background (Crossfades behind categories & video gallery) */}
+      <DynamicCategoryBackground activeSheetId={activeSheetId} />
 
       {/* =====================================================================
-          GALLERY INTRO & FILTER BAR (Layered over fixed 3D wave background)
+          GALLERY INTRO & FILTER BAR (Layered over dynamic category background)
          ===================================================================== */}
       <main className="relative z-10 mx-auto max-w-[1800px] border-x border-[#D5E8F5]/45 bg-transparent">
         <section ref={galleryIntroRef} id="gallery-intro" className="scroll-mt-24 border-b border-[#D5E8F5]/60 bg-[#FFFFFF]/58 px-5 py-8 backdrop-blur-[2px] sm:px-8 sm:py-11">
