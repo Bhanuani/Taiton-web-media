@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import taitonLogoImg from '../assets/taiton-logo.png';
+import { TaitonCategoryBook, type BookTriggerSession } from './TaitonCategoryBook';
 import catAllSystemsImg from '../assets/categories/all-systems.jpg';
 import catDoorsPivotsImg from '../assets/categories/doors-pivots.jpg';
 import catProfilesGlassImg from '../assets/categories/profiles-glass.jpg';
@@ -395,6 +396,8 @@ function ArchitecturalGridCard({
 export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<HomepageCategory>('all');
+  const [bookSession, setBookSession] = useState<BookTriggerSession | null>(null);
+  const categoryCardsRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModalItem, setActiveModalItem] = useState<HomepageHardwareItem | null>(null);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
@@ -455,6 +458,19 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  };
+
+  const handleSelectCategoryCard = (category: HomepageCategory) => {
+    setActiveCategory(category);
+    setBookSession((prev) => ({ category, nonce: (prev?.nonce ?? 0) + 1 }));
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.getElementById('category-book-experience');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
   };
 
   return (
@@ -773,9 +789,10 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
 
           {/* Scrolltide-Inspired Expandable Photographic Category Cards */}
           <div
+            ref={categoryCardsRef}
             role="tablist"
             aria-label="Product Category Sheets"
-            className="mt-8 flex flex-col gap-3 lg:h-[348px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[372px]"
+            className="mt-8 flex flex-col gap-3 scroll-mt-28 lg:h-[348px] lg:flex-row lg:items-stretch lg:gap-3.5 xl:h-[372px]"
           >
             {CATEGORY_SHEETS.map((sheet) => {
               const isActive = activeCategory === sheet.id;
@@ -785,7 +802,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveCategory(sheet.id)}
+                  onClick={() => handleSelectCategoryCard(sheet.id)}
                   style={{ '--sheet-grow': isActive ? 2.45 : sheet.restGrow } as CSSProperties}
                   className={`group relative flex w-full flex-col justify-between overflow-hidden rounded-2xl text-left transition-[height,flex-grow,transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14367D] lg:w-auto lg:min-w-0 lg:basis-0 lg:[flex-grow:var(--sheet-grow)] ${
                     isActive
@@ -865,6 +882,17 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             })}
           </div>
         </section>
+
+        {/* ===================================================================
+            INTERACTIVE 3D QUARTO-INSPIRED CATEGORY BOOK EXPERIENCE
+           =================================================================== */}
+        <TaitonCategoryBook
+          session={bookSession}
+          onRequestReturnToCategories={() => {
+            categoryCardsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+          onDismiss={() => setBookSession(null)}
+        />
 
         {/* ===================================================================
             SECTION I — CORE ARCHITECTURAL SYSTEMS (3-Column Hairline Grid)
