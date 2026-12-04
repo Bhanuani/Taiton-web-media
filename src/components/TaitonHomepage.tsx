@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import heroArchitectureImg from '../assets/hero-architecture.webp';
+import taitonLogoImg from '../assets/taiton-logo.png';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -421,36 +422,16 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="flex items-center gap-3 text-left focus:outline-none"
+              aria-label="TAITON Architectural Hardware Home"
+              className="flex items-center text-left focus:outline-none"
             >
-              <svg width="28" height="28" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <polygon
-                  points="15,4 33,4 44,15 44,33 33,44 15,44 4,33 4,15"
-                  stroke={headerScrolled ? '#14367D' : '#87CEEB'}
-                  strokeWidth="2.0"
-                />
-                <path
-                  d="M14 17H34M24 17V34"
-                  stroke={headerScrolled ? '#172B3A' : '#FFFFFF'}
-                  strokeWidth="2.1"
-                />
-              </svg>
-              <div>
-                <span
-                  className={`block font-display text-sm font-semibold tracking-[0.34em] transition-colors ${
-                    headerScrolled ? 'text-[#14367D]' : 'text-[#FFFFFF]'
-                  }`}
-                >
-                  TAITON
-                </span>
-                <span
-                  className={`hidden font-mono text-[9px] tracking-[0.24em] transition-colors sm:block ${
-                    headerScrolled ? 'text-[#476277]' : 'text-[#EAF6FF]'
-                  }`}
-                >
-                  ARCHITECTURAL HARDWARE
-                </span>
-              </div>
+              <img
+                src={taitonLogoImg}
+                alt="TAITON Architectural Hardware"
+                className={`h-8 w-auto object-contain transition-all duration-300 sm:h-10 ${
+                  headerScrolled ? '' : 'rounded-[2px] bg-[#FFFFFF]/95 px-1.5 py-0.5 shadow-sm'
+                }`}
+              />
             </button>
           </div>
 
