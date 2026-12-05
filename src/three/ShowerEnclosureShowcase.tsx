@@ -36,6 +36,7 @@ export function ShowerEnclosureShowcase({
   const rootRef = useRef<THREE.Group>(null);
   const turntableRef = useRef<THREE.Group>(null);
   const pivotDoorRef = useRef<THREE.Group>(null);
+  const rightPivotDoorRef = useRef<THREE.Group>(null);
   const [doorOpen, setDoorOpen] = useState(true);
   const userToggledDoor = useRef(false);
   const dragState = useRef({
@@ -178,18 +179,27 @@ export function ShowerEnclosureShowcase({
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
-    // Click-to-operate hinged pivot glass door on its floor-spring hinge axis (x = -1.04)
+    // Both left and right glass doors open simultaneously in opposite directions around their outer hinges
     const scrollOpen = THREE.MathUtils.smoothstep(p, swingRange[0], swingRange[1]);
     const targetSwing = userToggledDoor.current
       ? doorOpen
-        ? 1.38
-        : 0.04
-      : 0.85 + scrollOpen * 0.52;
+        ? 1.25
+        : 0.03
+      : 0.65 + scrollOpen * 0.6;
 
     if (pivotDoorRef.current) {
       pivotDoorRef.current.rotation.y = THREE.MathUtils.damp(
         pivotDoorRef.current.rotation.y,
         -targetSwing,
+        5.5,
+        dt
+      );
+    }
+
+    if (rightPivotDoorRef.current) {
+      rightPivotDoorRef.current.rotation.y = THREE.MathUtils.damp(
+        rightPivotDoorRef.current.rotation.y,
+        targetSwing,
         5.5,
         dt
       );
@@ -261,13 +271,29 @@ export function ShowerEnclosureShowcase({
           <boxGeometry args={[0.14, 0.052, 0.04]} />
         </mesh>
 
-        {/* Flush Floor Pivot Plate underneath Left Door Hinge Axis */}
+        {/* Flush Floor Pivot Plates underneath BOTH Left & Right Door Hinge Axes */}
         <mesh
           position={[-0.96, 0.004, 0.05]}
           material={localMaterials.satinStainless}
           receiveShadow
         >
           <boxGeometry args={[0.24, 0.008, 0.095]} />
+        </mesh>
+        <mesh
+          position={[0.98, 0.004, 0.05]}
+          material={localMaterials.satinStainless}
+          receiveShadow
+        >
+          <boxGeometry args={[0.24, 0.008, 0.095]} />
+        </mesh>
+
+        {/* Top-Right Jamb Pivot Bracket connecting Transom Rail to Right Door Pivot Axis */}
+        <mesh
+          position={[1.01, topEdgeY - 0.036, 0]}
+          material={localMaterials.satinStainless}
+          castShadow
+        >
+          <boxGeometry args={[0.14, 0.052, 0.04]} />
         </mesh>
 
         {/* =====================================================================
@@ -351,9 +377,10 @@ export function ShowerEnclosureShowcase({
         </group>
 
         {/* =====================================================================
-            RIGHT FIXED / SLIDING TEMPERED GLASS PANEL
+            RIGHT PIVOTING TEMPERED GLASS DOOR LEAF (hinged at x = +1.06, swings +Y opposite left leaf)
            ===================================================================== */}
-        <group position={[0.02, 0, 0]}>
+        <group ref={rightPivotDoorRef} name="RightPivotDoorGroup" position={[1.06, 0, 0]} rotation={[0, 1.25, 0]}>
+          <group position={[-1.04, 0, 0]}>
           {/* Right Frameless Tempered Glass Panel */}
           <mesh
             position={[PANEL_WIDTH / 2, panelCenterY, 0]}
@@ -402,15 +429,6 @@ export function ShowerEnclosureShowcase({
             <boxGeometry args={[0.116, 0.046, GLASS_THICKNESS + 0.016]} />
           </mesh>
 
-          {/* Flush Floor Base Guide Plate underneath Bottom-Right Bracket */}
-          <mesh
-            position={[PANEL_WIDTH - 0.06, 0.004, 0.01]}
-            material={localMaterials.satinStainless}
-            receiveShadow
-          >
-            <boxGeometry args={[0.18, 0.008, 0.075]} />
-          </mesh>
-
           {/* Vertical Stainless Steel Handle mounted near Lower-Left Edge of Right Panel */}
           <group position={[0.115, 1.06, 0]}>
             <mesh
@@ -438,6 +456,7 @@ export function ShowerEnclosureShowcase({
                 <cylinderGeometry args={[0.009, 0.009, GLASS_THICKNESS + 0.064, 14]} />
               </mesh>
             ))}
+          </group>
           </group>
         </group>
       </group>

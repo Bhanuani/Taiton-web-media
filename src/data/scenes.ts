@@ -1,14 +1,31 @@
 import type { ApplicationSpec, CameraKeyframe, SceneMetadata } from '../types/scene';
 
 /**
- * Flat architectural exhibition promenade metrics shared across all 13 chronological scenes (2017 -> 2027).
- * Every showcase sits grounded flush at y = 0 inside its own spacious architectural display bay (no staircase steps).
+ * Architectural Pavilion coordinates across all 13 chronological scenes (2017 -> 2027).
+ * Each scene sits in its own isolated, spacious architectural exhibition environment
+ * rather than on one continuous narrow platform or staircase.
  */
-export const JOURNEY_STEP_Z = 18;
+export const PAVILION_ORIGINS: [number, number, number][] = [
+  [0, 0, 0],       // 01 · 2017: Glass & Door Controller Atrium
+  [18, 0, -28],    // 02 · 2018: Automatic Doors Entrance Vestibule
+  [-16, 0, -56],   // 03 · 2019: RFID & Digital Locks Gallery
+  [16, 0, -84],    // 04 · 2019: MAXIA Luxury Shower Suite
+  [-18, 0, -112],  // 05 · 2020: Wardrobe Profiles Dressing Atelier
+  [18, 0, -140],   // 06 · 2021: TAVIC Office Partition & Automatic Door Suite
+  [-16, 0, -168],  // 07 · 2022: Sunset Sky-Deck Railing Terrace
+  [18, 0, -196],   // 08 · 2023: External Sliding Folding Patio Pavilion
+  [-16, 0, -224],  // 09 · 2024: Times Glass Architectural Studio
+  [16, 0, -252],   // 10 · 2024: 5D Emboss Glass Lounge
+  [-18, 0, -280],  // 11 · 2025: Kitchen Profiles Culinary Island
+  [0, 0, -310],    // 12 · 2026: Trillions Doors Grand Hall
+  [0, 0, -342],    // 13 · 2027: Trillions Aluminium Windows Pavilion
+];
+
+export const JOURNEY_STEP_Z = 28;
 export const JOURNEY_STEP_Y = 0;
 
 export function getMilestoneOrigin(zeroBasedIndex: number): [number, number, number] {
-  return [0, 0, -zeroBasedIndex * JOURNEY_STEP_Z];
+  return PAVILION_ORIGINS[zeroBasedIndex] ?? [0, 0, -zeroBasedIndex * JOURNEY_STEP_Z];
 }
 
 export type CameraMovementType =

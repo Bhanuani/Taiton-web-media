@@ -793,16 +793,17 @@ export function AtmosphericEnvironment({
     }
 
     if (keyLightRef.current) {
-      const zFocus = THREE.MathUtils.lerp(2, -216, p);
+      const zFocus = THREE.MathUtils.lerp(0, -342, p);
+      const xFocus = Math.sin(p * Math.PI * 5) * 14;
       const yFocus = 1.65;
       keyLightRef.current.position.set(
-        4.5 + Math.sin(p * Math.PI * 3) * 3.0,
-        yFocus + 7.6,
-        zFocus + 6
+        xFocus + 4.5,
+        yFocus + 8.5,
+        zFocus + 7
       );
-      keyLightRef.current.target.position.set(0, yFocus, zFocus);
+      keyLightRef.current.target.position.set(xFocus, yFocus, zFocus);
       keyLightRef.current.target.updateMatrixWorld();
-      keyLightRef.current.intensity = 120 + Math.sin(p * Math.PI * 6) * 14;
+      keyLightRef.current.intensity = 124;
     }
 
     if (rimLightRef.current) {
@@ -930,9 +931,9 @@ export function AtmosphericEnvironment({
         shadow-radius={3}
       />
 
-      {/* Continuous Flat Reflective Architectural Exhibition Floor (flush at y = 0.00) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -108]} receiveShadow>
-        <planeGeometry args={[300, 360]} />
+      {/* Continuous Wide Exhibition Grounds Plane (flush at y = 0.00 across all 13 isolated pavilions) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -172]} receiveShadow>
+        <planeGeometry args={[420, 480]} />
         {deviceTier.isMobile ? (
           <meshPhysicalMaterial
             map={spaceTextures.floorAlbedoTex}
@@ -963,88 +964,20 @@ export function AtmosphericEnvironment({
         )}
       </mesh>
 
-      {/* Razor-Sharp Architectural Light Ring encircling Scene 01 Display Bay */}
-      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[12.8, 12.8]} />
-        <meshBasicMaterial
-          map={spaceTextures.floorRingTex}
-          transparent
-          opacity={0.92}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </mesh>
-
-      {/* Subtle Specular Perspective Exhibition Nave Inlays spanning all 13 scenes */}
-      {[-4.8, 4.8].map((x) => (
-        <mesh key={x} position={[x, 0.002, -108]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.02, 252]} />
-          <meshBasicMaterial color="#4FA8E8" transparent opacity={0.22} depthWrite={false} />
-        </mesh>
-      ))}
-
-      {/* Flush Exhibition Bay Zone Demarcations on Flat Floor (Zero Staircase Steps) */}
+      {/* Subtle Individual Architectural Pavilion Ground Demarcations (No Continuous Narrow Corridor or Steps) */}
       <group>
         {SCENES.map((scene, idx) => {
           const [ox, , oz] = getMilestoneOrigin(idx);
           return (
-            <group key={scene.id} position={[ox, 0.002, oz]}>
-              <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[3.85, 3.92, 64]} />
-                <meshBasicMaterial color="#87CEEB" transparent opacity={0.22} depthWrite={false} />
+            <group key={scene.id} position={[ox, 0, oz]}>
+              <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[4.2, 4.28, 64]} />
+                <meshBasicMaterial color="#87CEEB" transparent opacity={0.28} depthWrite={false} />
               </mesh>
             </group>
           );
         })}
       </group>
-
-      {/* Wide Brushed Aluminium & Polished Silver Exhibition Colonnade (x = ±14.5, clear of 360° orbits) */}
-      {[-9, -27, -45, -63, -81, -99, -117, -135, -153, -171, -189, -207, -225].map((z) =>
-        [-14.5, 14.5].map((x) => {
-          const innerSign = x < 0 ? 1 : -1;
-          return (
-            <group key={`${x}_${z}`} position={[x, 0, z]}>
-              {/* Dark Anodized Floor Shadow-Gap Base Plinth (Grounded Flush at y = -0.02) */}
-              <mesh position={[0, 0.03, 0]} material={pillarMaterials.darkPlinthCollar} receiveShadow>
-                <boxGeometry args={[0.62, 0.06, 1.42]} />
-              </mesh>
-
-              {/* Main Brushed Silver-Aluminium Architectural Column */}
-              <mesh position={[0, 8.23, 0]} material={pillarMaterials.brushedSilver} receiveShadow>
-                <boxGeometry args={[0.58, 16.4, 1.38]} />
-              </mesh>
-
-              {/* Polished Silver Specular Edge Bevel Strips for Crisp Natural Rim Reflections */}
-              <mesh
-                position={[innerSign * 0.285, 8.23, 0.675]}
-                material={pillarMaterials.polishedEdgeTrim}
-              >
-                <boxGeometry args={[0.028, 16.4, 0.036]} />
-              </mesh>
-              <mesh
-                position={[innerSign * 0.285, 8.23, -0.675]}
-                material={pillarMaterials.polishedEdgeTrim}
-              >
-                <boxGeometry args={[0.028, 16.4, 0.036]} />
-              </mesh>
-
-              {/* Recessed Architectural Reveal Channel + Soft Indirect Bounce Strip */}
-              <mesh
-                position={[innerSign * 0.291, 8.15, 0]}
-                material={pillarMaterials.darkShadowChannel}
-              >
-                <boxGeometry args={[0.016, 15.8, 0.14]} />
-              </mesh>
-              <mesh
-                position={[innerSign * 0.296, 8.15, 0]}
-                material={pillarMaterials.subtleChannelGlow}
-              >
-                <boxGeometry args={[0.008, 15.6, 0.045]} />
-              </mesh>
-            </group>
-          );
-        })
-      )}
 
       {/* Ultra-Subtle Fine Atmospheric Dust Motes */}
       <points ref={ambientDustRef} geometry={particleGeometry} material={particleMaterial} />

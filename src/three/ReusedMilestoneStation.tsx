@@ -208,14 +208,28 @@ export function ReusedMilestoneStation({
       <pointLight position={[2.2, 3.6, 2.8]} intensity={24} distance={12} decay={2} color="#FFF6E5" />
       <pointLight position={[-2.2, 2.8, -2.2]} intensity={14} distance={11} decay={2} color="#C8E4FF" />
 
-      {/* Grounded Architectural Circular Pedestal & Sky-Blue Highlight Ring (flush at y = 0..0.12) */}
-      <mesh position={[0, 0.06, 0]} receiveShadow castShadow material={materials.anodizedAluminium}>
-        <cylinderGeometry args={[2.15, 2.35, 0.12, 48]} />
-      </mesh>
-      <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[2.02, 2.08, 48]} />
-        <meshBasicMaterial color="#87CEEB" transparent opacity={0.62} side={THREE.DoubleSide} />
-      </mesh>
+      {/* Distinct Architectural Pavilion Ground Slab matching Product Environment (flush at y = 0..0.12) */}
+      {modelType === 'shower-cubicle' ? (
+        <group>
+          {/* Dark Nero Marble Wet-Zone Suite Plinth + Warm Champagne Trim */}
+          <mesh position={[0, 0.055, 0]} receiveShadow castShadow material={materials.architecturalStone}>
+            <boxGeometry args={[4.2, 0.11, 3.2]} />
+          </mesh>
+          <mesh position={[0, 0.115, 0]} material={galleryMaterials.goldFrame} receiveShadow>
+            <boxGeometry args={[3.95, 0.01, 2.95]} />
+          </mesh>
+        </group>
+      ) : (
+        <group>
+          {/* Exterior Basalt Stone Patio Slab for Bi-Fold Facade */}
+          <mesh position={[0, 0.055, 0]} receiveShadow castShadow material={materials.architecturalStone}>
+            <boxGeometry args={[4.5, 0.11, 2.8]} />
+          </mesh>
+          <mesh position={[0, 0.115, 0]} material={materials.anodizedAluminium} receiveShadow>
+            <boxGeometry args={[4.25, 0.01, 2.55]} />
+          </mesh>
+        </group>
+      )}
 
       <group ref={spinGroupRef} position={[0, 0.12, 0]} scale={resolvedScale}>
         {modelType === 'shower-cubicle' && <ShowerEnclosureModel gm={galleryMaterials} isOpen={doorOpen} />}

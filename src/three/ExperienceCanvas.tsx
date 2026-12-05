@@ -25,6 +25,18 @@ const LazyReusedMilestoneStation = lazy(() =>
 const LazyTaitonFinale = lazy(() =>
   import('./TaitonFinale').then((m) => ({ default: m.TaitonFinale }))
 );
+const LazyRfidLocksShowcase = lazy(() =>
+  import('./RfidLocksShowcase').then((m) => ({ default: m.RfidLocksShowcase }))
+);
+const LazyTavicPartitionShowcase = lazy(() =>
+  import('./TavicPartitionShowcase').then((m) => ({ default: m.TavicPartitionShowcase }))
+);
+const LazyRailingShowcase = lazy(() =>
+  import('./RailingShowcase').then((m) => ({ default: m.RailingShowcase }))
+);
+const LazyTrillionsWindowsShowcase = lazy(() =>
+  import('./TrillionsWindowsShowcase').then((m) => ({ default: m.TrillionsWindowsShowcase }))
+);
 
 interface ExperienceCanvasProps {
   scrollProgressRef: React.MutableRefObject<number>;
@@ -142,9 +154,8 @@ export function ExperienceCanvas({
             swingRange={[0.015, 0.07]}
           />
 
-          {/* Scene 03 (2019): RFID, Digital Locks & Lockers */}
-          <MilestonePlaceholderScene
-            asset={MILESTONE_PLACEHOLDER_ASSETS['03']}
+          {/* Scene 03 (2019): RFID, Digital Locks & Lockers — Real 3D 4-Lock Showcase */}
+          <LazyRfidLocksShowcase
             position={getMilestoneOrigin(2)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}
@@ -177,22 +188,18 @@ export function ExperienceCanvas({
             spinCenter={0.34}
           />
 
-          {/* Scene 06 (2021): TAVIC Office Partition & Telescopic Sliding Doors */}
-          <LazyReusedMilestoneStation
-            sceneIndex={6}
-            modelType="office-partition"
+          {/* Scene 06 (2021): TAVIC Office Partition & Automatic Door Bay */}
+          <LazyTavicPartitionShowcase
             position={getMilestoneOrigin(5)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.33, 0.51]}
             isMobile={deviceTier.isMobile}
-            scale={1.48}
             isDraggingObjectRef={isDraggingDoorRef}
           />
 
-          {/* Scene 07 (2022): Railing */}
-          <MilestonePlaceholderScene
-            asset={MILESTONE_PLACEHOLDER_ASSETS['07']}
+          {/* Scene 07 (2022): Railing — Real 3D L-Corner Tempered Glass Terrace Balustrade */}
+          <LazyRailingShowcase
             position={getMilestoneOrigin(6)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}
@@ -260,9 +267,8 @@ export function ExperienceCanvas({
             visibilityRange={[0.77, 0.96]}
           />
 
-          {/* Scene 13 (2027): Trillions Windows */}
-          <MilestonePlaceholderScene
-            asset={MILESTONE_PLACEHOLDER_ASSETS['13']}
+          {/* Scene 13 (2027): Trillions Windows — Real 3D Gunmetal Aluminium Window System */}
+          <LazyTrillionsWindowsShowcase
             position={getMilestoneOrigin(12)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}

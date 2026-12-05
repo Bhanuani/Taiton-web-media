@@ -12,6 +12,14 @@ export interface MilestonePlaceholderAsset {
   imageUrl: string | null;
 }
 
+export const AUTOMATIC_DOOR_ASSET_SLOT: MilestonePlaceholderAsset = {
+  sceneCode: '06-auto-door',
+  year: 2021,
+  title: 'Automatic Door System',
+  subtitle: 'READY FOR AUTOMATIC DOOR REFERENCE IMAGE',
+  imageUrl: null,
+};
+
 export const MILESTONE_PLACEHOLDER_ASSETS: Record<
   '03' | '07' | '09' | '10' | '11' | '13',
   MilestonePlaceholderAsset

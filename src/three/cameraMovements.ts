@@ -37,89 +37,90 @@ function lerpPose(a: CameraPose, b: CameraPose, alpha: number): CameraPose {
 
 /**
  * Scene 01 (2017): Cosmic Hyper Zoom
- * High-velocity warp rush from deep outer-space perspective tightening FOV smoothly onto the glass hardware assembly.
+ * High-velocity warp rush from deep outer-space perspective tightening FOV cleanly onto the twin opening glass doors,
+ * then holding a clear composed front 3/4 view showing the entire grounded assembly.
  */
 export function camera01CosmicHyperZoom(origin: [number, number, number], u: number): CameraPose {
   const e = easeOutQuart(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
   return {
     position: [
-      ox + THREE.MathUtils.lerp(-2.2, 0.35, e),
-      oy + THREE.MathUtils.lerp(7.2, 1.18, e),
-      oz + THREE.MathUtils.lerp(22.0, 4.75, e),
+      ox + THREE.MathUtils.lerp(-2.2, 0.25, e),
+      oy + THREE.MathUtils.lerp(7.2, 1.32, e),
+      oz + THREE.MathUtils.lerp(21.0, 5.15, e),
     ],
-    target: [ox, oy + THREE.MathUtils.lerp(2.2, 1.08, e), oz],
-    fov: THREE.MathUtils.lerp(68, 42, e),
-    roll: THREE.MathUtils.lerp(-0.08, 0, e),
+    target: [ox, oy + THREE.MathUtils.lerp(2.2, 1.12, e), oz],
+    fov: THREE.MathUtils.lerp(66, 44, e),
+    roll: THREE.MathUtils.lerp(-0.075, 0, e),
   };
 }
 
 /**
  * Scene 02 (2018): Tilt Up
- * Low floor-track grazing shot tilting cleanly upward from bottom sill rail to full twin-track overhead header.
+ * Starts low along the brushed slate threshold track and tilts upward cleanly to frame the full Automatic Door assembly.
  */
 export function camera02TiltUp(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutCubic(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
   return {
     position: [
-      ox + THREE.MathUtils.lerp(0.35, 0, e),
-      oy + THREE.MathUtils.lerp(0.46, 2.05, e),
-      oz + THREE.MathUtils.lerp(6.8, 8.6, e),
+      ox + THREE.MathUtils.lerp(0.3, 0, e),
+      oy + THREE.MathUtils.lerp(0.45, 1.65, e),
+      oz + THREE.MathUtils.lerp(5.2, 6.45, e),
     ],
     target: [
       ox,
-      oy + THREE.MathUtils.lerp(0.35, 2.48, e),
+      oy + THREE.MathUtils.lerp(0.32, 1.72, e),
       oz,
     ],
-    fov: THREE.MathUtils.lerp(38, 44, e),
+    fov: THREE.MathUtils.lerp(38, 45, e),
     roll: 0,
   };
 }
 
 /**
  * Scene 03 (2019): Fast 360 Orbit
- * Energetic full 360° circular orbit sweeping completely around the RFID & Digital Lock display bay.
+ * Full 360° circular orbit sweeping completely around the 4 RFID & Digital Locks, ending with a crisp front gallery hold.
  */
 export function camera03Fast360Orbit(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutCubic(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
-  const radius = 5.4;
+  const radius = 5.6;
   const angle = e * Math.PI * 2;
   return {
     position: [
       ox + Math.sin(angle) * radius,
-      oy + 1.58 + Math.sin(angle) * 0.42,
+      oy + 1.56 + Math.sin(angle) * 0.38,
       oz + Math.cos(angle) * radius,
     ],
-    target: [ox, oy + 1.45, oz],
-    fov: THREE.MathUtils.lerp(44, 41, Math.sin(e * Math.PI)),
-    roll: Math.sin(angle) * 0.045,
+    target: [ox, oy + 1.25, oz],
+    fov: THREE.MathUtils.lerp(44, 42, Math.sin(e * Math.PI)),
+    roll: Math.sin(angle) * 0.04,
   };
 }
 
 /**
  * Scene 04 (2019): Crane Down
- * High vertical studio crane drop descending smoothly to eye level in front of the MAXIA Luxury Shower Cubicle.
+ * High vertical studio crane drop descending smoothly to hold the MAXIA Luxury Shower Cubicle centered in frame.
  */
 export function camera04CraneDown(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutSine(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
   return {
     position: [
-      ox + THREE.MathUtils.lerp(2.1, 1.05, e),
-      oy + THREE.MathUtils.lerp(7.4, 1.52, e),
-      oz + THREE.MathUtils.lerp(6.6, 5.2, e),
+      ox + THREE.MathUtils.lerp(2.2, 1.05, e),
+      oy + THREE.MathUtils.lerp(7.2, 1.52, e),
+      oz + THREE.MathUtils.lerp(6.4, 5.45, e),
     ],
-    target: [ox, oy + THREE.MathUtils.lerp(1.65, 1.32, e), oz],
-    fov: THREE.MathUtils.lerp(36, 40, e),
+    target: [ox, oy + THREE.MathUtils.lerp(1.6, 1.32, e), oz],
+    fov: THREE.MathUtils.lerp(36, 42, e),
     roll: THREE.MathUtils.lerp(0.03, 0, e),
   };
 }
 
 /**
  * Scene 05 (2020): Epic Drone Reveal
- * Sweeping wide left-colonnade aerial approach soaring across the cosmic hall down to a crisp 3/4 extrusion reveal.
+ * Sweeping wide left aerial approach curving across to hold a crisp 3/4 macro reveal of Wardrobe Profiles.
  */
 export function camera05EpicDroneReveal(origin: [number, number, number], u: number): CameraPose {
   const e = easeOutExpo(THREE.MathUtils.clamp(u, 0, 1));
@@ -127,19 +128,19 @@ export function camera05EpicDroneReveal(origin: [number, number, number], u: num
   const arc = Math.sin(e * Math.PI);
   return {
     position: [
-      ox + THREE.MathUtils.lerp(-9.2, 1.45, e) - arc * 1.4,
-      oy + THREE.MathUtils.lerp(6.4, 1.55, e) + arc * 0.8,
-      oz + THREE.MathUtils.lerp(10.5, 4.35, e),
+      ox + THREE.MathUtils.lerp(-8.8, 1.45, e) - arc * 1.2,
+      oy + THREE.MathUtils.lerp(6.2, 1.55, e) + arc * 0.7,
+      oz + THREE.MathUtils.lerp(9.8, 4.6, e),
     ],
-    target: [ox, oy + 1.38, oz],
-    fov: THREE.MathUtils.lerp(54, 36, e),
-    roll: -arc * 0.055,
+    target: [ox, oy + 1.35, oz],
+    fov: THREE.MathUtils.lerp(54, 38, e),
+    roll: -arc * 0.05,
   };
 }
 
 /**
  * Scene 06 (2021): FPV Drone Aggressive
- * Controlled high-energy multi-apex FPV drone slalom banking past the exhibition hall before snapping centered.
+ * Controlled high-energy multi-apex FPV drone slalom banking past TAVIC Office Partition & Automatic Door bay before holding level.
  */
 export function camera06FpvDroneAggressive(origin: [number, number, number], u: number): CameraPose {
   const t = THREE.MathUtils.clamp(u, 0, 1);
@@ -149,50 +150,50 @@ export function camera06FpvDroneAggressive(origin: [number, number, number], u: 
   const decay = 1 - easeOutQuart(t);
   return {
     position: [
-      ox + slalom * 5.2 * (0.35 + decay * 0.65) + THREE.MathUtils.lerp(-5.8, 0.35, e),
-      oy + 1.45 + Math.cos(t * Math.PI * 2) * 1.55 * decay + (1 - e) * 1.4,
-      oz + THREE.MathUtils.lerp(9.6, 5.4, e),
+      ox + slalom * 4.8 * (0.35 + decay * 0.65) + THREE.MathUtils.lerp(-5.4, 0.25, e),
+      oy + 1.52 + Math.cos(t * Math.PI * 2) * 1.45 * decay + (1 - e) * 1.3,
+      oz + THREE.MathUtils.lerp(9.8, 5.85, e),
     ],
     target: [
-      ox + slalom * 0.55 * decay,
-      oy + THREE.MathUtils.lerp(1.1, 1.38, e),
+      ox + slalom * 0.45 * decay,
+      oy + THREE.MathUtils.lerp(1.1, 1.36, e),
       oz,
     ],
     fov: THREE.MathUtils.lerp(56, 44, e),
-    roll: slalom * 0.13 * decay,
+    roll: slalom * 0.12 * decay,
   };
 }
 
 /**
  * Scene 07 (2022): Bullet Time (Frozen Moment)
- * Tight telephoto orbital arc sweeping steadily across a controlled frozen-moment trajectory around the Railing bay.
+ * Telephoto lateral sweep carving cleanly around the L-corner Tempered Glass Railing terrace before holding.
  */
 export function camera07BulletTime(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutSine(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
-  const radius = 5.6;
-  const angle = THREE.MathUtils.lerp(-1.12, 0.42, e);
+  const radius = 6.2;
+  const angle = THREE.MathUtils.lerp(-1.08, 0.46, e);
   return {
     position: [
       ox + Math.sin(angle) * radius,
-      oy + 1.52,
+      oy + 1.48,
       oz + Math.cos(angle) * radius,
     ],
-    target: [ox, oy + 1.45, oz],
-    fov: 31,
+    target: [ox, oy + 0.92, oz],
+    fov: 33,
     roll: 0,
   };
 }
 
 /**
  * Scene 08 (2023): Large Scale Drone Orbit
- * Wide high-altitude stadium drone arc orbiting 205° around the external bi-fold folding door facade.
+ * Wide high-altitude stadium drone arc orbiting 205° around the external bi-fold folding door facade, holding full front view.
  */
 export function camera08LargeScaleDroneOrbit(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutCubic(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
-  const radius = THREE.MathUtils.lerp(8.6, 5.8, e);
-  const angle = THREE.MathUtils.lerp(-Math.PI * 0.92, 0.22, e);
+  const radius = THREE.MathUtils.lerp(8.8, 5.85, e);
+  const angle = THREE.MathUtils.lerp(-Math.PI * 0.92, 0.18, e);
   return {
     position: [
       ox + Math.sin(angle) * radius,
@@ -200,14 +201,14 @@ export function camera08LargeScaleDroneOrbit(origin: [number, number, number], u
       oz + Math.cos(angle) * radius,
     ],
     target: [ox, oy + 1.32, oz],
-    fov: THREE.MathUtils.lerp(48, 41, e),
+    fov: THREE.MathUtils.lerp(48, 42, e),
     roll: THREE.MathUtils.lerp(-0.04, 0, e),
   };
 }
 
 /**
- * Scene 09 (2024): Epic Drone Reveal (Distinct Right-Flank Reverse Environmental Path)
- * Launches high behind the right flank looking inward across the reflective space floor before descending front-left.
+ * Scene 09 (2024): Epic Drone Reveal (Distinct Right-Flank High Reverse Path vs Scene 05)
+ * Launches high behind right flank looking back across reflective glazing floor before holding crisp left 3/4 view.
  */
 export function camera09EpicDroneRevealAlt(origin: [number, number, number], u: number): CameraPose {
   const e = easeOutQuart(THREE.MathUtils.clamp(u, 0, 1));
@@ -215,19 +216,19 @@ export function camera09EpicDroneRevealAlt(origin: [number, number, number], u: 
   const sweep = Math.sin(e * Math.PI);
   return {
     position: [
-      ox + THREE.MathUtils.lerp(9.6, -1.25, e) + sweep * 1.2,
+      ox + THREE.MathUtils.lerp(9.4, -1.25, e) + sweep * 1.15,
       oy + THREE.MathUtils.lerp(7.8, 1.55, e),
-      oz + THREE.MathUtils.lerp(-6.5, 5.5, e),
+      oz + THREE.MathUtils.lerp(-6.2, 5.65, e),
     ],
     target: [ox, oy + 1.45, oz],
-    fov: THREE.MathUtils.lerp(52, 40, e),
+    fov: THREE.MathUtils.lerp(52, 41, e),
     roll: sweep * 0.05,
   };
 }
 
 /**
  * Scene 10 (2024): Crane Up (High Angle Reveal)
- * Begins low at plinth floor edge and climbs cleanly into a dramatic high-angle downward overview.
+ * Opens low near plinth floor level and climbs cleanly up to a commanding high-angle overview of 5D Emboss Glass.
  */
 export function camera10CraneUpHighAngle(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutCubic(THREE.MathUtils.clamp(u, 0, 1));
@@ -235,10 +236,10 @@ export function camera10CraneUpHighAngle(origin: [number, number, number], u: nu
   return {
     position: [
       ox + THREE.MathUtils.lerp(0.65, 0, e),
-      oy + THREE.MathUtils.lerp(0.88, 5.2, e),
-      oz + THREE.MathUtils.lerp(5.1, 6.6, e),
+      oy + THREE.MathUtils.lerp(0.9, 4.95, e),
+      oz + THREE.MathUtils.lerp(5.2, 6.75, e),
     ],
-    target: [ox, oy + THREE.MathUtils.lerp(1.4, 1.15, e), oz],
+    target: [ox, oy + THREE.MathUtils.lerp(1.4, 1.2, e), oz],
     fov: THREE.MathUtils.lerp(38, 45, e),
     roll: 0,
   };
@@ -246,13 +247,13 @@ export function camera10CraneUpHighAngle(origin: [number, number, number], u: nu
 
 /**
  * Scene 11 (2025): Slow Cinematic Arc
- * Whisper-smooth horizontal anamorphic arc glide keeping tight editorial composition on Kitchen Profiles.
+ * Smooth horizontal anamorphic arc sweeping across Kitchen Profiles before holding crisp front composition.
  */
 export function camera11SlowCinematicArc(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutSine(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
-  const radius = 5.65;
-  const angle = THREE.MathUtils.lerp(-0.68, 0.24, e);
+  const radius = 5.75;
+  const angle = THREE.MathUtils.lerp(-0.68, 0.22, e);
   return {
     position: [
       ox + Math.sin(angle) * radius,
@@ -260,14 +261,14 @@ export function camera11SlowCinematicArc(origin: [number, number, number], u: nu
       oz + Math.cos(angle) * radius,
     ],
     target: [ox, oy + 1.45, oz],
-    fov: 35,
+    fov: 36,
     roll: 0,
   };
 }
 
 /**
  * Scene 12 (2026): Pedestal Down
- * Pure vertical hydraulic pedestal descent keeping all 5 Trillions Doors framed horizontally across the bay.
+ * Pure vertical hydraulic pedestal descent framing all 5 Trillions Doors edge-to-edge on their marble plinth & holding.
  */
 export function camera12PedestalDown(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutCubic(THREE.MathUtils.clamp(u, 0, 1));
@@ -275,12 +276,12 @@ export function camera12PedestalDown(origin: [number, number, number], u: number
   return {
     position: [
       ox,
-      oy + THREE.MathUtils.lerp(4.65, 1.56, e),
-      oz + THREE.MathUtils.lerp(7.6, 7.9, e),
+      oy + THREE.MathUtils.lerp(4.7, 1.6, e),
+      oz + THREE.MathUtils.lerp(8.2, 8.65, e),
     ],
     target: [
       ox,
-      oy + THREE.MathUtils.lerp(2.15, 1.42, e),
+      oy + THREE.MathUtils.lerp(2.2, 1.45, e),
       oz,
     ],
     fov: 46,
@@ -290,19 +291,19 @@ export function camera12PedestalDown(origin: [number, number, number], u: number
 
 /**
  * Scene 13 (2027): Slow Dolly Out
- * Intimate macro starting frame pulling smoothly backward to reveal the grand architectural exhibition vista.
+ * Begins close on the gunmetal Aluminium Window mullions & lower security louvers and dollies cleanly back to frame the full window facade.
  */
 export function camera13SlowDollyOut(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutSine(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
   return {
     position: [
-      ox,
-      oy + THREE.MathUtils.lerp(1.55, 2.05, e),
-      oz + THREE.MathUtils.lerp(3.2, 8.2, e),
+      ox + THREE.MathUtils.lerp(0.35, 0, e),
+      oy + THREE.MathUtils.lerp(1.42, 1.72, e),
+      oz + THREE.MathUtils.lerp(3.8, 7.6, e),
     ],
-    target: [ox, oy + THREE.MathUtils.lerp(1.5, 1.38, e), oz],
-    fov: THREE.MathUtils.lerp(34, 48, e),
+    target: [ox, oy + THREE.MathUtils.lerp(1.38, 1.32, e), oz],
+    fov: THREE.MathUtils.lerp(36, 46, e),
     roll: 0,
   };
 }

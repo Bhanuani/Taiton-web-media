@@ -305,7 +305,7 @@ export function HeroMonolith({
         dragRotation.current.targetY = 0;
       }}
     >
-      <group ref={spinGroupRef}>
+      <group ref={spinGroupRef} scale={isMobile ? 0.56 : 0.68}>
         {/* Stepped Architectural Limestone & Brushed Aluminium Threshold Plinth (flush on y = 0) */}
         <mesh geometry={geometries.plinthOuter} material={materials.architecturalStone} position={[0, 0.04, 0]} receiveShadow castShadow />
         <mesh geometry={geometries.plinthInner} material={materials.silverAluminium} position={[0, 0.105, 0]} receiveShadow castShadow />
