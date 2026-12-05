@@ -1,15 +1,30 @@
 import type { ApplicationSpec, CameraKeyframe, SceneMetadata } from '../types/scene';
 
 /**
- * Staircase spatial metrics shared across all 13 chronological scenes (2017 -> 2027).
- * Each milestone ascends cleanly along -Z and +Y like an architectural promenade.
+ * Flat architectural exhibition promenade metrics shared across all 13 chronological scenes (2017 -> 2027).
+ * Every showcase sits grounded flush at y = 0 inside its own spacious architectural display bay (no staircase steps).
  */
-export const JOURNEY_STEP_Z = 12;
-export const JOURNEY_STEP_Y = 0.65;
+export const JOURNEY_STEP_Z = 18;
+export const JOURNEY_STEP_Y = 0;
 
 export function getMilestoneOrigin(zeroBasedIndex: number): [number, number, number] {
-  return [0, zeroBasedIndex * JOURNEY_STEP_Y, -zeroBasedIndex * JOURNEY_STEP_Z];
+  return [0, 0, -zeroBasedIndex * JOURNEY_STEP_Z];
 }
+
+export type CameraMovementType =
+  | 'cosmic-hyper-zoom'
+  | 'tilt-up'
+  | 'fast-360-orbit'
+  | 'crane-down'
+  | 'epic-drone-reveal'
+  | 'fpv-drone-aggressive'
+  | 'bullet-time'
+  | 'large-scale-drone-orbit'
+  | 'epic-drone-reveal-alt'
+  | 'crane-up-high-angle'
+  | 'slow-cinematic-arc'
+  | 'pedestal-down'
+  | 'slow-dolly-out';
 
 export const SCENES: SceneMetadata[] = [
   {
@@ -21,7 +36,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2017 · FOUNDATION MILESTONE',
     caption: 'Frameless tempered glass patch fittings, transom bars, and hydraulic floor door controllers.',
     range: [0.0, 0.08],
-    cameraAngleLabel: 'ESTABLISHING · 2017',
+    cameraAngleLabel: 'COSMIC HYPER ZOOM · 2017',
     accentHex: '#14367D',
   },
   {
@@ -33,7 +48,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2018 · KINETIC ENTRANCE',
     caption: 'Synchronized bi-parting automatic sliding door systems gliding along concealed overhead tracks.',
     range: [0.08, 0.155],
-    cameraAngleLabel: 'APPROACH · 2018',
+    cameraAngleLabel: 'TILT UP · 2018',
     accentHex: '#87CEEB',
   },
   {
@@ -45,7 +60,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2019 · SMART ACCESS SYSTEMS',
     caption: 'Keyless RFID hospitality cards, biometric architectural digital locks, and smart locker controls.',
     range: [0.155, 0.23],
-    cameraAngleLabel: 'STEP 03 · 2019',
+    cameraAngleLabel: 'FAST 360 ORBIT · 2019',
     accentHex: '#14367D',
     isPlaceholder: true,
   },
@@ -58,7 +73,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2019 · WET-ZONE ARCHITECTURE',
     caption: 'Brushed gold 316L marine steel enclosures pairing low-iron glass with precision pivot hardware.',
     range: [0.23, 0.305],
-    cameraAngleLabel: 'ENCLOSURE · 2019',
+    cameraAngleLabel: 'CRANE DOWN · 2019',
     accentHex: '#87CEEB',
   },
   {
@@ -70,7 +85,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2020 · EXTRUSION ENGINEERING',
     caption: 'Precision multi-chamber anodized champagne and black wardrobe frame extrusions.',
     range: [0.305, 0.38],
-    cameraAngleLabel: 'MACRO · 2020',
+    cameraAngleLabel: 'EPIC DRONE REVEAL · 2020',
     accentHex: '#14367D',
   },
   {
@@ -82,7 +97,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2021 · ACOUSTIC WORKSPACES',
     caption: 'Slimline modular demountable office glass partitions and synchronized telescopic portals.',
     range: [0.38, 0.455],
-    cameraAngleLabel: 'PARTITIONS · 2021',
+    cameraAngleLabel: 'FPV DRONE AGGRESSIVE · 2021',
     accentHex: '#87CEEB',
   },
   {
@@ -94,7 +109,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2022 · ARCHITECTURAL BALUSTRADES',
     caption: 'Frameless structural glass railing channels and brushed stainless handrail systems.',
     range: [0.455, 0.53],
-    cameraAngleLabel: 'STEP 07 · 2022',
+    cameraAngleLabel: 'BULLET TIME · 2022',
     accentHex: '#14367D',
     isPlaceholder: true,
   },
@@ -107,7 +122,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2023 · WEATHER-SEALED FACADES',
     caption: 'Heavy-duty external bi-fold accordion glass door systems engineered for wide architectural spans.',
     range: [0.53, 0.605],
-    cameraAngleLabel: 'FACADE · 2023',
+    cameraAngleLabel: 'LARGE SCALE DRONE ORBIT · 2023',
     accentHex: '#87CEEB',
   },
   {
@@ -119,7 +134,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2024 · GLASS MANUFACTURING',
     caption: 'Integrated architectural glazing, tempering, and laminated safety glass production.',
     range: [0.605, 0.68],
-    cameraAngleLabel: 'STEP 09 · 2024',
+    cameraAngleLabel: 'EPIC DRONE REVEAL · 2024',
     accentHex: '#14367D',
     isPlaceholder: true,
   },
@@ -132,7 +147,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2024 · TEXTURED GLAZING INNOVATION',
     caption: 'Deep tactile architectural 5D embossed decorative glass surfaces for signature interiors.',
     range: [0.68, 0.755],
-    cameraAngleLabel: 'STEP 10 · 2024',
+    cameraAngleLabel: 'CRANE UP · 2024',
     accentHex: '#87CEEB',
     isPlaceholder: true,
   },
@@ -145,7 +160,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2025 · CULINARY EXTRUSION SYSTEMS',
     caption: 'Integrated handleless G-profile, shadow-gap trims, and anodized glass kitchen shutter frames.',
     range: [0.755, 0.83],
-    cameraAngleLabel: 'STEP 11 · 2025',
+    cameraAngleLabel: 'SLOW CINEMATIC ARC · 2025',
     accentHex: '#14367D',
     isPlaceholder: true,
   },
@@ -158,7 +173,7 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2026 · ARCHITECTURAL DOOR COLLECTION',
     caption: 'Signature Trillions full-height timber, satin, and vision-glass interior architectural doors.',
     range: [0.83, 0.915],
-    cameraAngleLabel: 'COLLECTION · 2026',
+    cameraAngleLabel: 'PEDESTAL DOWN · 2026',
     accentHex: '#87CEEB',
   },
   {
@@ -170,68 +185,30 @@ export const SCENES: SceneMetadata[] = [
     subtitle: '2027 · NEXT-GENERATION FENESTRATION',
     caption: 'Precision thermal-break aluminium architectural windows completing the 2017–2027 journey.',
     range: [0.915, 1.0],
-    cameraAngleLabel: 'ZENITH · 2027',
+    cameraAngleLabel: 'SLOW DOLLY OUT · 2027',
     accentHex: '#14367D',
     isPlaceholder: true,
   },
 ];
 
 /**
- * Continuous ascending staircase spline keyframes across [0..1] for Scenes 01..13 (2017..2027).
- * Camera rises smoothly step-by-step from y = 0 (z = 0) up to y = 7.8 (z = -144).
+ * Level architectural exhibition keyframes (legacy fallback & overview reference) across [0..1] for Scenes 01..13.
+ * Primary per-scene choreography is evaluated by 13 dedicated camera functions in src/three/cameraMovements.ts.
  */
 export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
-  // Scene 01 (2017): Glass & Door Controller Hardware at [0, 0.0, 0]
-  { progress: 0.0, position: [0, 2.35, 9.6], target: [0, 1.3, 0], fov: 44, roll: 0 },
-  { progress: 0.055, position: [2.25, 1.48, 3.65], target: [0, 1.25, 0], fov: 38, roll: -0.012 },
-
-  // Scene 02 (2018): Introducing Automatic Doors at [0, 0.65, -12]
-  { progress: 0.095, position: [1.65, 2.25, -4.4], target: [0, 2.75, -12], fov: 41, roll: 0.01 },
-  { progress: 0.14, position: [-1.45, 2.55, -7.1], target: [0, 2.75, -12], fov: 38, roll: 0 },
-
-  // Scene 03 (2019): RFID, Digital Locks & Lockers at [0, 1.30, -24]
-  { progress: 0.17, position: [-1.6, 2.95, -17.5], target: [0, 2.75, -24], fov: 40, roll: 0.01 },
-  { progress: 0.215, position: [1.45, 2.9, -18.8], target: [0, 2.75, -24], fov: 37, roll: -0.008 },
-
-  // Scene 04 (2019): MAXIA Luxury Shower Cubicles at [0, 1.95, -36]
-  { progress: 0.245, position: [2.1, 3.65, -29.6], target: [0, 3.35, -36], fov: 39, roll: -0.01 },
-  { progress: 0.29, position: [-1.85, 3.55, -31.2], target: [0, 3.35, -36], fov: 36, roll: 0.008 },
-
-  // Scene 05 (2020): Wardrobe Profiles at [0, 2.60, -48]
-  { progress: 0.32, position: [1.95, 4.15, -45.0], target: [0, 4.0, -48], fov: 34, roll: -0.014 },
-  { progress: 0.365, position: [-1.35, 4.25, -46.1], target: [0, 4.0, -48], fov: 32, roll: 0.01 },
-
-  // Scene 06 (2021): TAVIC Office Partition & Telescopic Sliding Doors at [0, 3.25, -60]
-  { progress: 0.395, position: [-1.95, 4.85, -53.6], target: [0, 4.65, -60], fov: 39, roll: 0.01 },
-  { progress: 0.44, position: [1.65, 4.75, -55.0], target: [0, 4.65, -60], fov: 37, roll: -0.008 },
-
-  // Scene 07 (2022): Railing at [0, 3.90, -72]
-  { progress: 0.47, position: [1.55, 5.5, -65.5], target: [0, 5.35, -72], fov: 40, roll: -0.008 },
-  { progress: 0.515, position: [-1.45, 5.45, -66.8], target: [0, 5.35, -72], fov: 37, roll: 0.008 },
-
-  // Scene 08 (2023): External Sliding Folding Doors at [0, 4.55, -84]
-  { progress: 0.545, position: [-2.05, 6.2, -77.6], target: [0, 5.95, -84], fov: 39, roll: 0.01 },
-  { progress: 0.59, position: [1.85, 6.1, -79.0], target: [0, 5.95, -84], fov: 36, roll: -0.008 },
-
-  // Scene 09 (2024): Times Glass Glass Industries at [0, 5.20, -96]
-  { progress: 0.62, position: [1.6, 6.8, -89.5], target: [0, 6.65, -96], fov: 40, roll: -0.008 },
-  { progress: 0.665, position: [-1.45, 6.75, -90.8], target: [0, 6.65, -96], fov: 37, roll: 0.008 },
-
-  // Scene 10 (2024): 5D Emboss Glass at [0, 5.85, -108]
-  { progress: 0.695, position: [-1.6, 7.45, -101.5], target: [0, 7.3, -108], fov: 40, roll: 0.008 },
-  { progress: 0.74, position: [1.45, 7.4, -102.8], target: [0, 7.3, -108], fov: 37, roll: -0.008 },
-
-  // Scene 11 (2025): Kitchen Profiles at [0, 6.50, -120]
-  { progress: 0.77, position: [1.6, 8.1, -113.5], target: [0, 7.95, -120], fov: 40, roll: -0.008 },
-  { progress: 0.815, position: [-1.45, 8.05, -114.8], target: [0, 7.95, -120], fov: 37, roll: 0.008 },
-
-  // Scene 12 (2026): Trillions Doors at [0, 7.15, -132]
-  { progress: 0.845, position: [0, 8.95, -124.2], target: [0, 8.45, -132], fov: 42, roll: 0 },
-  { progress: 0.895, position: [0, 8.75, -126.4], target: [0, 8.45, -132], fov: 40, roll: 0 },
-
-  // Scene 13 (2027): Trillions Windows at [0, 7.80, -144] (rise smoothly over doors to summit)
-  { progress: 0.935, position: [1.35, 10.0, -137.4], target: [0, 9.25, -144], fov: 40, roll: -0.006 },
-  { progress: 1.0, position: [0, 9.45, -138.6], target: [0, 9.25, -144], fov: 38, roll: 0 },
+  { progress: 0.0, position: [0, 1.25, 4.8], target: [0, 1.15, 0], fov: 44, roll: 0 },
+  { progress: 0.08, position: [0, 1.95, -9.8], target: [0, 2.35, -18], fov: 45, roll: 0 },
+  { progress: 0.16, position: [0, 1.65, -30.2], target: [0, 1.45, -36], fov: 42, roll: 0 },
+  { progress: 0.24, position: [1.15, 1.55, -48.6], target: [0, 1.25, -54], fov: 40, roll: 0 },
+  { progress: 0.32, position: [1.5, 1.65, -67.6], target: [0, 1.38, -72], fov: 36, roll: 0 },
+  { progress: 0.4, position: [-0.4, 1.55, -84.6], target: [0, 1.38, -90], fov: 44, roll: 0 },
+  { progress: 0.48, position: [0.9, 1.55, -102.6], target: [0, 1.45, -108], fov: 32, roll: 0 },
+  { progress: 0.56, position: [-1.2, 1.55, -120.2], target: [0, 1.35, -126], fov: 42, roll: 0 },
+  { progress: 0.64, position: [-1.4, 1.6, -138.4], target: [0, 1.45, -144], fov: 40, roll: 0 },
+  { progress: 0.72, position: [0, 5.2, -155.4], target: [0, 1.35, -162], fov: 44, roll: 0 },
+  { progress: 0.8, position: [1.2, 1.62, -174.4], target: [0, 1.45, -180], fov: 35, roll: 0 },
+  { progress: 0.88, position: [0, 1.58, -190.2], target: [0, 1.42, -198], fov: 46, roll: 0 },
+  { progress: 1.0, position: [0, 2.05, -207.8], target: [0, 1.55, -216], fov: 48, roll: 0 },
 ];
 
 export const APPLICATIONS: ApplicationSpec[] = [

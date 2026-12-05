@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CAMERA_KEYFRAMES } from '../data/scenes';
+import { SCENES } from '../data/scenes';
+import { evaluateJourneyCamera, SCENE_CAMERA_EVALUATORS } from './cameraMovements';
+import { getMilestoneOrigin } from '../data/scenes';
 import type { DeviceTier } from '../types/scene';
 
 interface CameraRigProps {
@@ -13,34 +15,31 @@ interface CameraRigProps {
   onCrossedDoorway: () => void;
 }
 
-function sampleKeyframes(progress: number) {
-  const p = THREE.MathUtils.clamp(progress, 0, 1);
-  let i = 0;
-  while (i < CAMERA_KEYFRAMES.length - 2 && p > CAMERA_KEYFRAMES[i + 1].progress) {
-    i++;
+function getSceneIndexForProgress(p: number): number {
+  let idx = 0;
+  for (let i = 0; i < SCENES.length; i++) {
+    if (p >= SCENES[i].range[0]) {
+      idx = i;
+    }
   }
-  const a = CAMERA_KEYFRAMES[i];
-  const b = CAMERA_KEYFRAMES[i + 1];
-  const span = Math.max(b.progress - a.progress, 0.0001);
-  const rawT = THREE.MathUtils.clamp((p - a.progress) / span, 0, 1);
-  // Smoothstep cubic-like easing between spline segments
-  const t = rawT * rawT * (3 - 2 * rawT);
-
-  return {
-    position: [
-      THREE.MathUtils.lerp(a.position[0], b.position[0], t),
-      THREE.MathUtils.lerp(a.position[1], b.position[1], t),
-      THREE.MathUtils.lerp(a.position[2], b.position[2], t),
-    ] as [number, number, number],
-    target: [
-      THREE.MathUtils.lerp(a.target[0], b.target[0], t),
-      THREE.MathUtils.lerp(a.target[1], b.target[1], t),
-      THREE.MathUtils.lerp(a.target[2], b.target[2], t),
-    ] as [number, number, number],
-    fov: THREE.MathUtils.lerp(a.fov, b.fov, t),
-    roll: THREE.MathUtils.lerp(a.roll ?? 0, b.roll ?? 0, t),
-  };
+  return idx;
 }
+
+const SCENE_CHOREOGRAPHY_DURATION = [
+  2.4, // 01 Cosmic Hyper Zoom
+  2.6, // 02 Tilt Up
+  3.2, // 03 Fast 360 Orbit
+  2.6, // 04 Crane Down
+  2.8, // 05 Epic Drone Reveal
+  2.8, // 06 FPV Drone Aggressive
+  3.0, // 07 Bullet Time
+  3.4, // 08 Large Scale Drone Orbit
+  2.8, // 09 Epic Drone Reveal Alt
+  2.6, // 10 Crane Up
+  3.0, // 11 Slow Cinematic Arc
+  2.5, // 12 Pedestal Down
+  3.0, // 13 Slow Dolly Out
+];
 
 export function CameraRig({
   scrollProgressRef,
@@ -53,72 +52,94 @@ export function CameraRig({
   void onCrossedDoorway;
   const { camera, pointer } = useThree();
   const smoothedProgress = useRef(0);
-  const currentPos = useRef(new THREE.Vector3(0, 2.35, 9.6));
-  const currentTarget = useRef(new THREE.Vector3(0, 1.3, 0));
+  const prevTargetProgress = useRef(0);
+  const activeSceneIdxRef = useRef(0);
+  const arrivalElapsedRef = useRef(0);
+
+  const initialPose = useMemo(() => SCENE_CAMERA_EVALUATORS[0](getMilestoneOrigin(0), 0), []);
+  const currentPos = useRef(new THREE.Vector3(...initialPose.position));
+  const currentTarget = useRef(new THREE.Vector3(...initialPose.target));
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const rollQuat = useMemo(() => new THREE.Quaternion(), []);
   const zAxis = useMemo(() => new THREE.Vector3(0, 0, 1), []);
 
-  // Snap camera cleanly when jumping to a milestone or returning from homepage
+  // Re-trigger entry camera choreography cleanly on return from homepage
   useEffect(() => {
     const p = scrollProgressRef.current;
-    const kf = sampleKeyframes(p);
+    const idx = getSceneIndexForProgress(p);
     smoothedProgress.current = p;
-    currentPos.current.set(kf.position[0], kf.position[1], kf.position[2]);
-    currentTarget.current.set(kf.target[0], kf.target[1], kf.target[2]);
+    prevTargetProgress.current = p;
+    activeSceneIdxRef.current = idx;
+    arrivalElapsedRef.current = 0;
+
+    const startPose = SCENE_CAMERA_EVALUATORS[idx](getMilestoneOrigin(idx), 0);
+    currentPos.current.set(...startPose.position);
+    currentTarget.current.set(...startPose.target);
     camera.position.copy(currentPos.current);
     camera.lookAt(currentTarget.current);
   }, [showroomReturnKey, camera, scrollProgressRef]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
     const targetProgress = scrollProgressRef.current;
+    const targetIdx = getSceneIndexForProgress(targetProgress);
+
+    // Detect timeline jump or transition into a new milestone scene -> play that scene's unique movement
+    if (targetIdx !== activeSceneIdxRef.current) {
+      activeSceneIdxRef.current = targetIdx;
+      arrivalElapsedRef.current = 0;
+    }
+
+    // Also replay arrival move cleanly if user jumps far inside the same scene via button
+    const progressStep = Math.abs(targetProgress - prevTargetProgress.current);
+    prevTargetProgress.current = targetProgress;
+
+    const dampSpeed = progressStep > 0.09 ? 14 : deviceTier.isMobile ? 8 : 5.8;
     smoothedProgress.current = THREE.MathUtils.damp(
       smoothedProgress.current,
       targetProgress,
-      deviceTier.isMobile ? 7.5 : 5.2,
+      dampSpeed,
       clampedDelta
     );
 
-    const kf = sampleKeyframes(smoothedProgress.current);
+    const dur = SCENE_CHOREOGRAPHY_DURATION[targetIdx] ?? 2.8;
+    arrivalElapsedRef.current = Math.min(dur, arrivalElapsedRef.current + clampedDelta);
+    const arrivalU = THREE.MathUtils.clamp(arrivalElapsedRef.current / dur, 0, 1);
 
-    // Subtle slow orbital float on Milestone 01 (2017) + subtle mouse parallax suppressed while dragging
-    const heroWeight = 1 - THREE.MathUtils.smoothstep(smoothedProgress.current, 0.015, 0.075);
-    const t = state.clock.elapsedTime;
-    const orbitalDriftX = Math.sin(t * 0.22) * 0.85 * heroWeight;
-    const orbitalDriftZ = (Math.cos(t * 0.22) - 1) * 0.45 * heroWeight;
+    const pose = evaluateJourneyCamera(smoothedProgress.current, arrivalU);
 
     const dragLock = isDraggingDoorRef.current ? 0 : 1;
-    const parallaxScale = (deviceTier.isMobile ? 0 : 0.38) * dragLock;
+    const parallaxScale = (deviceTier.isMobile ? 0 : 0.28) * dragLock;
     const mouseX = pointer.x * parallaxScale;
-    const mouseY = pointer.y * (parallaxScale * 0.5);
+    const mouseY = pointer.y * (parallaxScale * 0.45);
 
     desiredPos.set(
-      kf.position[0] + orbitalDriftX + mouseX + (inspectedOffset.active ? inspectedOffset.yaw * 1.4 : 0),
-      kf.position[1] + mouseY + (inspectedOffset.active ? inspectedOffset.pitch * 0.8 : 0),
-      kf.position[2] + orbitalDriftZ
+      pose.position[0] + mouseX + (inspectedOffset.active ? inspectedOffset.yaw * 1.4 : 0),
+      Math.max(0.25, pose.position[1] + mouseY + (inspectedOffset.active ? inspectedOffset.pitch * 0.8 : 0)),
+      pose.position[2]
     );
-    desiredTarget.set(kf.target[0], kf.target[1], kf.target[2]);
+    desiredTarget.set(pose.target[0], pose.target[1], pose.target[2]);
 
-    currentPos.current.lerp(desiredPos, 1 - Math.exp(-6.5 * clampedDelta));
-    currentTarget.current.lerp(desiredTarget, 1 - Math.exp(-6.5 * clampedDelta));
+    const lerpRate = 1 - Math.exp(-7.2 * clampedDelta);
+    currentPos.current.lerp(desiredPos, lerpRate);
+    currentTarget.current.lerp(desiredTarget, lerpRate);
 
     camera.position.copy(currentPos.current);
     camera.up.copy(upVec);
     camera.lookAt(currentTarget.current);
 
-    if (Math.abs(kf.roll) > 0.0005 && !deviceTier.isMobile) {
-      rollQuat.setFromAxisAngle(zAxis, kf.roll);
+    if (Math.abs(pose.roll) > 0.0005 && !deviceTier.isMobile) {
+      rollQuat.setFromAxisAngle(zAxis, pose.roll);
       camera.quaternion.multiply(rollQuat);
     }
 
     if (camera instanceof THREE.PerspectiveCamera) {
       const aspectBoost = camera.aspect < 1.45 ? Math.min(18, (1.45 - camera.aspect) * 20) : 0;
-      const targetFov = Math.min(68, kf.fov + (deviceTier.isMobile ? 6 : 0) + aspectBoost);
+      const targetFov = Math.min(72, pose.fov + (deviceTier.isMobile ? 6 : 0) + aspectBoost);
       if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 5, clampedDelta);
+        camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 5.5, clampedDelta);
         camera.updateProjectionMatrix();
       }
     }

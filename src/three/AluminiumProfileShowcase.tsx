@@ -334,6 +334,26 @@ export function AluminiumProfileShowcase({
     };
   }, [profileGeometry, profileMaterials]);
 
+  useEffect(() => {
+    const handleSpinEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ sceneIndex: number; action?: 'spin' | 'reset' }>;
+      if (custom.detail?.sceneIndex !== 5) return;
+      if (custom.detail.action === 'reset') {
+        targetUserQuat.current.identity();
+        dragState.current.hasUserRotated = false;
+      } else {
+        // Rotate clean full 360° around vertical Y axis via spin target
+        dragState.current.hasUserRotated = true;
+        extraSpinYRef.current += Math.PI * 2;
+      }
+    };
+    window.addEventListener('taiton:rotate360', handleSpinEvent);
+    return () => window.removeEventListener('taiton:rotate360', handleSpinEvent);
+  }, []);
+
+  const extraSpinYRef = useRef(0);
+  const currentSpinYRef = useRef(0);
+
   useFrame((state, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
@@ -344,8 +364,9 @@ export function AluminiumProfileShowcase({
 
     if (groupRef.current) {
       const ds = dragState.current;
-      const swayOffset = ds.hasUserRotated ? 0 : Math.sin(state.clock.elapsedTime * 0.4) * 0.09;
-      baseEuler.set(0.05, 0.24 + swayOffset + (p - spinCenter) * 0.8, 0);
+      const swayOffset = ds.hasUserRotated ? 0 : Math.sin(state.clock.elapsedTime * 0.4) * 0.08;
+      currentSpinYRef.current = THREE.MathUtils.damp(currentSpinYRef.current, extraSpinYRef.current, 6.5, dt);
+      baseEuler.set(0.05, 0.24 + swayOffset + currentSpinYRef.current + (p - spinCenter) * 0.8, 0);
       baseQuat.setFromEuler(baseEuler);
 
       const slerpAlpha = 1 - Math.exp(-18 * dt);
@@ -353,7 +374,6 @@ export function AluminiumProfileShowcase({
 
       finalQuat.copy(currentUserQuat.current).multiply(baseQuat);
       groupRef.current.quaternion.copy(finalQuat);
-      groupRef.current.position.y = 1.4 + Math.sin(state.clock.elapsedTime * 0.8) * 0.04;
     }
   });
 
@@ -366,7 +386,7 @@ export function AluminiumProfileShowcase({
       <pointLight position={[2.4, 3.2, 1.2]} intensity={22} distance={11} decay={2} color="#FFEFD1" />
       <pointLight position={[-1.8, 2.6, -2.8]} intensity={12} distance={11} decay={2} color="#DCE6F0" />
 
-      {/* Matte architectural dark stone showroom plinth */}
+      {/* Matte architectural dark stone showroom plinth (flush on y = 0) */}
       <mesh position={[0, 0.04, 0]} receiveShadow material={materials.architecturalStone}>
         <cylinderGeometry args={[2.55, 2.75, 0.08, 48]} />
       </mesh>
@@ -374,10 +394,18 @@ export function AluminiumProfileShowcase({
         <torusGeometry args={[2.35, 0.012, 8, 64]} />
       </mesh>
 
-      {/* Interactive Gold Anodized Aluminium Extrusion */}
+      {/* Precision Anodized Display Stand Stanchion supporting extrusion assembly cleanly above plinth */}
+      <mesh position={[0, 0.54, 0]} material={materials.chrome} castShadow>
+        <cylinderGeometry args={[0.045, 0.075, 0.94, 24]} />
+      </mesh>
+      <mesh position={[0, 0.11, 0]} material={materials.anodizedAluminium} receiveShadow>
+        <cylinderGeometry args={[0.38, 0.44, 0.06, 32]} />
+      </mesh>
+
+      {/* Interactive Gold Anodized Aluminium Extrusion mounted cleanly atop display stanchion */}
       <group
         ref={groupRef}
-        position={[0, 1.4, 0]}
+        position={[0, 1.38, 0]}
         scale={baseScale}
         onPointerOver={(e) => {
           e.stopPropagation();

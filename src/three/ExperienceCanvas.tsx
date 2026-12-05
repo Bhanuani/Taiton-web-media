@@ -93,7 +93,7 @@ export function ExperienceCanvas({
         style={{ touchAction: 'pan-y' }}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
-        camera={{ position: [0, 2.35, 9.6], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 540 }}
+        camera={{ position: [-2.2, 7.2, 22.0], fov: deviceTier.isMobile ? 58 : 68, near: 0.1, far: 540 }}
         gl={{
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',
@@ -124,17 +124,19 @@ export function ExperienceCanvas({
           materials={materials}
           scrollProgressRef={scrollProgressRef}
           isMobile={deviceTier.isMobile}
+          isDraggingObjectRef={isDraggingDoorRef}
           basePosition={getMilestoneOrigin(1)}
           visibilityRange={[0.03, 0.21]}
           openRange={[0.085, 0.145]}
         />
 
-        {/* 13 Chronological Staircase Product Journey Scenes (2017 -> 2027) */}
+        {/* 13 Chronological Exhibition Promenade Scenes (2017 -> 2027) */}
         <Suspense fallback={null}>
           {/* Scene 01 (2017): Company Starts with Glass & Door Controller Hardware */}
           <LazyShowerEnclosureShowcase
             materials={materials}
             scrollProgressRef={scrollProgressRef}
+            isDraggingObjectRef={isDraggingDoorRef}
             basePosition={getMilestoneOrigin(0)}
             visibilityRange={[0.0, 0.14]}
             swingRange={[0.015, 0.07]}
@@ -148,10 +150,12 @@ export function ExperienceCanvas({
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.1, 0.29]}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 04 (2019): MAXIA Luxury Shower Cubicles */}
           <LazyReusedMilestoneStation
+            sceneIndex={4}
             modelType="shower-cubicle"
             position={getMilestoneOrigin(3)}
             materials={materials}
@@ -159,6 +163,7 @@ export function ExperienceCanvas({
             visibilityRange={[0.18, 0.36]}
             isMobile={deviceTier.isMobile}
             scale={1.45}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 05 (2020): Wardrobe Profiles */}
@@ -174,6 +179,7 @@ export function ExperienceCanvas({
 
           {/* Scene 06 (2021): TAVIC Office Partition & Telescopic Sliding Doors */}
           <LazyReusedMilestoneStation
+            sceneIndex={6}
             modelType="office-partition"
             position={getMilestoneOrigin(5)}
             materials={materials}
@@ -181,6 +187,7 @@ export function ExperienceCanvas({
             visibilityRange={[0.33, 0.51]}
             isMobile={deviceTier.isMobile}
             scale={1.48}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 07 (2022): Railing */}
@@ -191,10 +198,12 @@ export function ExperienceCanvas({
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.4, 0.59]}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 08 (2023): External Sliding Folding Doors */}
           <LazyReusedMilestoneStation
+            sceneIndex={8}
             modelType="sliding-folding"
             position={getMilestoneOrigin(7)}
             materials={materials}
@@ -202,6 +211,7 @@ export function ExperienceCanvas({
             visibilityRange={[0.48, 0.66]}
             isMobile={deviceTier.isMobile}
             scale={1.48}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 09 (2024): Times Glass Glass Industries */}
@@ -212,6 +222,7 @@ export function ExperienceCanvas({
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.55, 0.74]}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 10 (2024): 5D Emboss Glass */}
@@ -222,6 +233,7 @@ export function ExperienceCanvas({
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.63, 0.81]}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 11 (2025): Kitchen Profiles */}
@@ -232,6 +244,7 @@ export function ExperienceCanvas({
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.7, 0.89]}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
 
           {/* Scene 12 (2026): Trillions Doors */}
@@ -255,6 +268,7 @@ export function ExperienceCanvas({
             scrollProgressRef={scrollProgressRef}
             visibilityRange={[0.86, 1.0]}
             isMobile={deviceTier.isMobile}
+            isDraggingObjectRef={isDraggingDoorRef}
           />
         </Suspense>
       </Canvas>

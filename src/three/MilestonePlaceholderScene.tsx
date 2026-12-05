@@ -11,6 +11,7 @@ interface MilestonePlaceholderSceneProps {
   scrollProgressRef: React.MutableRefObject<number>;
   visibilityRange: [number, number];
   isMobile?: boolean;
+  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 function createPlaceholderPlateTexture(asset: MilestonePlaceholderAsset): THREE.CanvasTexture {
@@ -119,11 +120,60 @@ export function MilestonePlaceholderScene({
   scrollProgressRef,
   visibilityRange,
   isMobile = false,
+  isDraggingObjectRef,
 }: MilestonePlaceholderSceneProps) {
   const rootRef = useRef<THREE.Group>(null);
-  const frameRef = useRef<THREE.Group>(null);
-  const dragState = useRef({ dragging: false, lastX: 0, targetYaw: 0, currentYaw: 0 });
+  const turntableRef = useRef<THREE.Group>(null);
+  const dragState = useRef({
+    dragging: false,
+    pointerId: null as number | null,
+    lastX: 0,
+    targetYaw: 0,
+    currentYaw: 0,
+  });
   const [loadedTexture, setLoadedTexture] = useState<THREE.Texture | null>(null);
+  const sceneIndex = Number(asset.sceneCode);
+
+  useEffect(() => {
+    const handleMove = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const dx = e.clientX - ds.lastX;
+      ds.lastX = e.clientX;
+      // Full unrestricted 360-degree vertical-axis product inspection
+      ds.targetYaw += dx * 0.008;
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      ds.dragging = false;
+      ds.pointerId = null;
+      if (isDraggingObjectRef) isDraggingObjectRef.current = false;
+      document.body.style.cursor = 'auto';
+    };
+
+    const handleSpinEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ sceneIndex: number; action?: 'spin' | 'reset' }>;
+      if (custom.detail?.sceneIndex !== sceneIndex) return;
+      if (custom.detail.action === 'reset') {
+        dragState.current.targetYaw = 0;
+      } else {
+        dragState.current.targetYaw += Math.PI * 2;
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    window.addEventListener('taiton:rotate360', handleSpinEvent);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('taiton:rotate360', handleSpinEvent);
+    };
+  }, [sceneIndex, isDraggingObjectRef]);
 
   const placeholderTexture = useMemo(() => createPlaceholderPlateTexture(asset), [asset]);
 
@@ -157,7 +207,7 @@ export function MilestonePlaceholderScene({
     };
   }, [placeholderTexture]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
@@ -165,18 +215,14 @@ export function MilestonePlaceholderScene({
       rootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1];
     }
 
-    if (frameRef.current) {
+    if (turntableRef.current) {
       dragState.current.currentYaw = THREE.MathUtils.damp(
         dragState.current.currentYaw,
         dragState.current.targetYaw,
-        6,
+        7.5,
         dt
       );
-      const subtleFloat = Math.sin(state.clock.elapsedTime * 0.8 + asset.year) * 0.035;
-      frameRef.current.position.y = 1.56 + subtleFloat;
-      frameRef.current.rotation.y =
-        Math.sin(state.clock.elapsedTime * 0.35 + Number(asset.sceneCode)) * 0.06 +
-        dragState.current.currentYaw;
+      turntableRef.current.rotation.y = dragState.current.currentYaw;
     }
   });
 
@@ -188,26 +234,12 @@ export function MilestonePlaceholderScene({
       ref={rootRef}
       position={position}
       onPointerDown={(e) => {
-        if (isMobile) return;
         e.stopPropagation();
         dragState.current.dragging = true;
+        dragState.current.pointerId = e.pointerId;
         dragState.current.lastX = e.clientX;
-      }}
-      onPointerMove={(e) => {
-        if (!dragState.current.dragging) return;
-        const dx = e.clientX - dragState.current.lastX;
-        dragState.current.lastX = e.clientX;
-        dragState.current.targetYaw = THREE.MathUtils.clamp(
-          dragState.current.targetYaw + dx * 0.006,
-          -0.65,
-          0.65
-        );
-      }}
-      onPointerUp={() => {
-        dragState.current.dragging = false;
-      }}
-      onPointerOut={() => {
-        dragState.current.dragging = false;
+        if (isDraggingObjectRef) isDraggingObjectRef.current = true;
+        document.body.style.cursor = 'grabbing';
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
@@ -215,21 +247,33 @@ export function MilestonePlaceholderScene({
       }}
     >
       {/* Dedicated architectural gallery fill light for crisp legibility */}
-      <pointLight position={[0, 3.2, 2.8]} intensity={18} distance={10} decay={2} color="#EBF5FF" />
+      <pointLight position={[0, 3.2, 3.2]} intensity={18} distance={11} decay={2} color="#EBF5FF" />
+      <pointLight position={[0, 2.8, -3.2]} intensity={12} distance={10} decay={2} color="#C8E4FF" />
 
-      {/* Grounded dark stone architectural plinth + slim sky-blue accent ring */}
-      <mesh position={[0, 0.06, 0]} receiveShadow castShadow material={materials.architecturalStone}>
-        <boxGeometry args={[4.4, 0.12, 1.4]} />
+      {/* Grounded Circular Exhibition Base Flush at y = 0 */}
+      <mesh position={[0, 0.05, 0]} receiveShadow castShadow material={materials.architecturalStone}>
+        <cylinderGeometry args={[2.35, 2.52, 0.1, 48]} />
       </mesh>
-      <mesh position={[0, 0.13, 0]} material={materials.anodizedAluminium} receiveShadow>
-        <boxGeometry args={[3.9, 0.03, 0.92]} />
-      </mesh>
-      <mesh position={[0, 0.148, 0.44]} material={materials.titaniumAccent}>
-        <boxGeometry args={[3.86, 0.012, 0.014]} />
+      <mesh position={[0, 0.103, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.22, 2.28, 48]} />
+        <meshBasicMaterial color="#87CEEB" transparent opacity={0.58} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Suspended Brushed-Aluminium Milestone Monolith & Replaceable Image Display */}
-      <group ref={frameRef} position={[0, 1.56, 0]} scale={displayScale}>
+      {/* Complete 360°-Rotatable Supported Display Assembly (Never floating) */}
+      <group ref={turntableRef} position={[0, 0.1, 0]}>
+        <mesh position={[0, 0.025, 0]} material={materials.anodizedAluminium} receiveShadow castShadow>
+          <boxGeometry args={[3.72, 0.05, 0.72]} />
+        </mesh>
+
+        {/* Twin Structural Brushed-Chrome Stanchion Legs connecting Plinth to Frame */}
+        {[-1.32, 1.32].map((lx) => (
+          <mesh key={lx} position={[lx, 0.22, 0]} material={materials.chrome} castShadow>
+            <boxGeometry args={[0.075, 0.36, 0.12]} />
+          </mesh>
+        ))}
+
+        {/* Physically Mounted Brushed-Aluminium Milestone Monolith & Replaceable Image Display */}
+        <group position={[0, 0.38 + 1.12 * displayScale, 0]} scale={displayScale}>
         {/* Outer brushed dark chrome chassis */}
         <mesh material={materials.blackChrome} castShadow receiveShadow>
           <boxGeometry args={[3.56, 2.24, 0.11]} />
@@ -253,13 +297,7 @@ export function MilestonePlaceholderScene({
           <planeGeometry args={[3.36, 2.08]} />
           <meshBasicMaterial map={activeTexture} toneMapped={false} />
         </mesh>
-
-        {/* Vertical stainless stanchions anchoring display cleanly to plinth */}
-        {[-1.35, 1.35].map((sx) => (
-          <mesh key={sx} position={[sx, -1.26, 0]} material={materials.silverAluminium} castShadow>
-            <cylinderGeometry args={[0.028, 0.028, 0.34, 16]} />
-          </mesh>
-        ))}
+        </group>
       </group>
     </group>
   );

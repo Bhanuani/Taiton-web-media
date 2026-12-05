@@ -91,19 +91,39 @@ function createWardrobeProfileGeometry(): THREE.ExtrudeGeometry {
 
 /**
  * SYS-01: Black aluminium bi-fold / sliding-folding glass doors (Reference Image 1)
+ * Supports panel-by-panel accordion folding along the overhead & floor tracks when clicked.
  */
-export function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
-  const leafWidth = 0.255;
+export function SlidingFoldingModel({ gm, isOpen = true }: { gm: GalleryMaterials; isOpen?: boolean }) {
+  const leafWidth = 0.335;
   const leafHeight = 1.66;
-  const foldAngle = 0.72; // ~41° concertina accordion fold along left opening
-  const stepX = leafWidth * Math.cos(foldAngle);
-
-  const leaves = [
-    { cx: -0.66 + stepX * 0.5, cz: 0, rotY: -foldAngle },
-    { cx: -0.66 + stepX * 1.5, cz: 0, rotY: foldAngle },
-    { cx: -0.66 + stepX * 2.5, cz: 0, rotY: -foldAngle },
-    { cx: -0.66 + stepX * 3.5, cz: 0, rotY: foldAngle },
+  const targetFoldRef = useRef(isOpen ? 1.16 : 0.05);
+  const currentFoldRef = useRef(isOpen ? 1.16 : 0.05);
+  const leafRefs = [
+    useRef<THREE.Group>(null),
+    useRef<THREE.Group>(null),
+    useRef<THREE.Group>(null),
+    useRef<THREE.Group>(null),
   ];
+
+  useEffect(() => {
+    targetFoldRef.current = isOpen ? 1.16 : 0.05;
+  }, [isOpen]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    currentFoldRef.current = THREE.MathUtils.damp(currentFoldRef.current, targetFoldRef.current, 5.5, dt);
+    const fold = currentFoldRef.current;
+    const stepX = leafWidth * Math.cos(fold);
+    const zAmp = (leafWidth * Math.sin(fold)) * 0.5;
+
+    for (let idx = 0; idx < 4; idx++) {
+      const grp = leafRefs[idx].current;
+      if (!grp) continue;
+      grp.position.x = -0.668 + stepX * (idx + 0.5);
+      grp.position.z = zAmp;
+      grp.rotation.y = idx % 2 === 0 ? -fold : fold;
+    }
+  });
 
   return (
     <group>
@@ -124,8 +144,8 @@ export function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
       </mesh>
 
       {/* 4 Accordion-Folded Black-Framed Glass Door Leaves */}
-      {leaves.map((leaf, idx) => (
-        <group key={idx} position={[leaf.cx, 0.86, leaf.cz]} rotation={[0, leaf.rotY, 0]}>
+      {[0, 1, 2, 3].map((idx) => (
+        <group key={idx} ref={leafRefs[idx]} position={[-0.668 + leafWidth * (idx + 0.5), 0.86, 0]}>
           {/* Top & bottom leaf rails */}
           <mesh position={[0, leafHeight / 2 - 0.015, 0]} material={gm.blackFrame} castShadow>
             <boxGeometry args={[leafWidth, 0.028, 0.024]} />
@@ -158,11 +178,23 @@ export function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
 
 /**
  * SYS-02: Brushed gold-framed corner glass shower enclosure (Reference Image 2)
+ * Front tempered glass door hinges cleanly open/closed around its brushed brass hinge axis on click.
  */
-export function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
+export function ShowerEnclosureModel({ gm, isOpen = false }: { gm: GalleryMaterials; isOpen?: boolean }) {
   const W = 1.24;
   const D = 0.84;
   const H = 1.74;
+  const hingeRef = useRef<THREE.Group>(null);
+  const currentAngle = useRef(isOpen ? 1.28 : 0);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const target = isOpen ? 1.28 : 0;
+    currentAngle.current = THREE.MathUtils.damp(currentAngle.current, target, 6.0, dt);
+    if (hingeRef.current) {
+      hingeRef.current.rotation.y = currentAngle.current;
+    }
+  });
 
   return (
     <group>
@@ -205,37 +237,41 @@ export function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
         </mesh>
       ))}
 
-      {/* Clear Tempered Front Fixed + Door Panels + Right Return Panel */}
+      {/* Fixed Left Tempered Glass Panel & Right Return Panel */}
       <mesh position={[-0.41, H / 2 + 0.04, D / 2]} material={gm.clearGlass}>
         <boxGeometry args={[0.38, H - 0.06, 0.012]} />
-      </mesh>
-      <mesh position={[0.21, H / 2 + 0.04, D / 2]} material={gm.clearGlass}>
-        <boxGeometry args={[0.8, H - 0.06, 0.012]} />
       </mesh>
       <mesh position={[W / 2, H / 2 + 0.04, 0]} material={gm.clearGlass}>
         <boxGeometry args={[0.012, H - 0.06, D - 0.04]} />
       </mesh>
 
-      {/* Two Square Brushed Gold Pivot Hinges on Front Glass Door Seam */}
+      {/* Fixed Hinge Plates at x = -0.21 */}
       {[0.44, 1.38].map((hy) => (
         <mesh key={hy} position={[-0.21, hy, D / 2]} material={gm.goldFrame} castShadow>
           <boxGeometry args={[0.13, 0.062, 0.036]} />
         </mesh>
       ))}
 
-      {/* Vertical Gold Pull Handle on Front Door */}
-      <group position={[0.52, 0.88, D / 2]}>
-        <mesh position={[0, 0, 0.042]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.026, 0.34, 0.022]} />
+      {/* Articulated Hinged Glass Door Leaf (rotates cleanly around x = -0.19 brass hinge axis) */}
+      <group ref={hingeRef} position={[-0.19, 0, D / 2]}>
+        <mesh position={[0.4, H / 2 + 0.04, 0]} material={gm.clearGlass}>
+          <boxGeometry args={[0.8, H - 0.06, 0.012]} />
         </mesh>
-        <mesh position={[0, 0, -0.042]} material={gm.goldFrame} castShadow>
-          <boxGeometry args={[0.026, 0.34, 0.022]} />
-        </mesh>
-        {[0.12, -0.12].map((oy) => (
-          <mesh key={oy} position={[0, oy, 0]} material={gm.goldFrame}>
-            <boxGeometry args={[0.022, 0.022, 0.088]} />
+
+        {/* Vertical Gold Pull Handle attached directly to swinging glass door */}
+        <group position={[0.71, 0.88, 0]}>
+          <mesh position={[0, 0, 0.042]} material={gm.goldFrame} castShadow>
+            <boxGeometry args={[0.026, 0.34, 0.022]} />
           </mesh>
-        ))}
+          <mesh position={[0, 0, -0.042]} material={gm.goldFrame} castShadow>
+            <boxGeometry args={[0.026, 0.34, 0.022]} />
+          </mesh>
+          {[0.12, -0.12].map((oy) => (
+            <mesh key={oy} position={[0, oy, 0]} material={gm.goldFrame}>
+              <boxGeometry args={[0.022, 0.022, 0.088]} />
+            </mesh>
+          ))}
+        </group>
       </group>
 
       {/* Overhead Square Brushed Gold Rain Showerhead inside Enclosure */}
@@ -250,104 +286,111 @@ export function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
 }
 
 /**
- * SYS-03: TAITON Showroom Double Entrance Architectural Glass Door (Reference Image 3)
+ * SYS-03: TAVIC Office Partition & Sequential Telescopic Sliding Doors (Reference Image 3)
+ * Lead door leaf (front track) & trailing door leaf (mid track) glide sequentially alongside the fixed partition bay.
  */
-export function OfficePartitionModel({ gm }: { gm: GalleryMaterials }) {
+export function OfficePartitionModel({ gm, isOpen = false }: { gm: GalleryMaterials; isOpen?: boolean }) {
   const doorH = 1.48;
   const totalH = 1.82;
+  const leafW = 0.44;
+  const leadDoorRef = useRef<THREE.Group>(null);
+  const trailDoorRef = useRef<THREE.Group>(null);
+  const slideProgress = useRef(isOpen ? 1 : 0);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const target = isOpen ? 1 : 0;
+    slideProgress.current = THREE.MathUtils.damp(slideProgress.current, target, 5.2, dt);
+
+    // Synchronized telescopic ratio: lead panel travels 2x while trailing panel follows 1x along parallel tracks
+    const s = slideProgress.current;
+    if (leadDoorRef.current) {
+      leadDoorRef.current.position.x = 0.43 - s * 0.72;
+    }
+    if (trailDoorRef.current) {
+      trailDoorRef.current.position.x = 0.03 - s * 0.36;
+    }
+  });
+
+  const renderTelescopicLeaf = (ref: React.RefObject<THREE.Group>, initX: number, zTrack: number, handleLeft: boolean) => (
+    <group ref={ref} position={[initX, doorH / 2 + 0.032, zTrack]}>
+      {/* Top & bottom aluminium door rails */}
+      <mesh position={[0, doorH / 2 - 0.024, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[leafW, 0.046, 0.038]} />
+      </mesh>
+      <mesh position={[0, -(doorH / 2 - 0.024), 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[leafW, 0.046, 0.038]} />
+      </mesh>
+      {/* Left & right vertical door stiles */}
+      <mesh position={[-(leafW / 2 - 0.022), 0, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.044, doorH, 0.038]} />
+      </mesh>
+      <mesh position={[leafW / 2 - 0.022, 0, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.044, doorH, 0.038]} />
+      </mesh>
+      {/* Clear tempered acoustic glass pane */}
+      <mesh material={gm.clearGlass}>
+        <boxGeometry args={[leafW - 0.08, doorH - 0.09, 0.012]} />
+      </mesh>
+      {/* Satin stainless tubular pull handle on leading edge */}
+      <group position={[handleLeft ? -(leafW / 2 - 0.065) : leafW / 2 - 0.065, -0.05, 0]}>
+        <mesh position={[0, 0, 0.036]} material={gm.satinChrome} castShadow>
+          <cylinderGeometry args={[0.01, 0.01, 0.36, 14]} />
+        </mesh>
+        <mesh position={[0, 0, -0.036]} material={gm.satinChrome} castShadow>
+          <cylinderGeometry args={[0.01, 0.01, 0.36, 14]} />
+        </mesh>
+      </group>
+    </group>
+  );
 
   return (
     <group>
-      {/* Subtle architectural floor threshold plinth */}
-      <mesh position={[0, 0.012, 0]} material={gm.stoneBase} receiveShadow>
-        <boxGeometry args={[1.44, 0.024, 0.2]} />
+      {/* Architectural multi-track floor threshold plinth */}
+      <mesh position={[0, 0.014, 0]} material={gm.stoneBase} receiveShadow>
+        <boxGeometry args={[1.56, 0.028, 0.24]} />
       </mesh>
 
       {/* Outer Black Anodized Perimeter Jambs & Transom Bar */}
-      <mesh position={[-0.68, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.048, totalH, 0.07]} />
+      <mesh position={[-0.72, totalH / 2 + 0.024, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.048, totalH, 0.14]} />
       </mesh>
-      <mesh position={[0.68, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.048, totalH, 0.07]} />
+      <mesh position={[0.72, totalH / 2 + 0.024, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.048, totalH, 0.14]} />
       </mesh>
-      {/* Inner sidelight mullions separating double door bay */}
-      <mesh position={[-0.53, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.042, totalH, 0.07]} />
-      </mesh>
-      <mesh position={[0.53, totalH / 2 + 0.02, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[0.042, totalH, 0.07]} />
-      </mesh>
-      {/* Horizontal transom bar above doors & top header */}
-      <mesh position={[0, doorH + 0.03, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[1.4, 0.045, 0.075]} />
-      </mesh>
-      <mesh position={[0, totalH + 0.01, 0]} material={gm.blackFrame} castShadow>
-        <boxGeometry args={[1.4, 0.045, 0.075]} />
+      {/* Partition vertical divider mullion separating fixed left acoustic wall from telescopic doorway */}
+      <mesh position={[-0.24, totalH / 2 + 0.024, -0.045]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[0.042, totalH, 0.052]} />
       </mesh>
 
-      {/* Upper Glass Transom & Left/Right Sidelights */}
-      <mesh position={[0, 1.66, 0]} material={gm.clearGlass}>
-        <boxGeometry args={[1.3, 0.27, 0.014]} />
+      {/* Horizontal transom bar & twin-channel telescopic header beam */}
+      <mesh position={[0, doorH + 0.048, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[1.48, 0.055, 0.15]} />
       </mesh>
-      {[-0.605, 0.605].map((sx) => (
-        <mesh key={sx} position={[sx, doorH / 2 + 0.02, 0]} material={gm.clearGlass}>
-          <boxGeometry args={[0.1, doorH - 0.02, 0.014]} />
-        </mesh>
-      ))}
-
-      {/* Silver Overhead Closer / Sensor Header Unit above Center Door Pair */}
-      <mesh position={[0, totalH - 0.045, 0.025]} material={gm.satinChrome} castShadow>
-        <boxGeometry args={[0.2, 0.042, 0.045]} />
+      <mesh position={[0, totalH + 0.012, 0]} material={gm.blackFrame} castShadow>
+        <boxGeometry args={[1.48, 0.045, 0.14]} />
       </mesh>
 
-      {/* Symmetrical Twin Double Glass Entrance Door Leaves */}
-      {[-0.255, 0.255].map((dx, idx) => (
-        <group key={idx} position={[dx, doorH / 2 + 0.025, 0]}>
-          {/* Top & bottom rails */}
-          <mesh position={[0, doorH / 2 - 0.024, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.48, 0.05, 0.048]} />
-          </mesh>
-          <mesh position={[0, -(doorH / 2 - 0.024), 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.48, 0.05, 0.048]} />
-          </mesh>
-          {/* Left & right door stiles */}
-          <mesh position={[-0.215, 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.05, doorH, 0.048]} />
-          </mesh>
-          <mesh position={[0.215, 0, 0]} material={gm.blackFrame} castShadow>
-            <boxGeometry args={[0.05, doorH, 0.048]} />
-          </mesh>
-          {/* Clear glass panel */}
-          <mesh material={gm.clearGlass}>
-            <boxGeometry args={[0.38, doorH - 0.1, 0.014]} />
-          </mesh>
-        </group>
-      ))}
+      {/* Upper Glass Transom & Fixed Left Acoustic Office Partition Wall (z = -0.045) */}
+      <mesh position={[0, 1.67, 0]} material={gm.clearGlass}>
+        <boxGeometry args={[1.38, 0.26, 0.014]} />
+      </mesh>
+      <mesh position={[-0.48, doorH / 2 + 0.028, -0.045]} material={gm.clearGlass}>
+        <boxGeometry args={[0.44, doorH - 0.02, 0.014]} />
+      </mesh>
+      {/* Slim horizontal acoustic mid-rail on fixed partition bay */}
+      <mesh position={[-0.48, 0.92, -0.045]} material={gm.blackFrame}>
+        <boxGeometry args={[0.45, 0.028, 0.032]} />
+      </mesh>
 
-      {/* Symmetrical Tall Satin Stainless Steel C-Handles at Center Stile Pair */}
-      {[-0.048, 0.048].map((hx, idx) => {
-        const dir = idx === 0 ? -1 : 1;
-        return (
-          <group key={idx} position={[hx, 0.72, 0]}>
-            <mesh position={[0, 0, 0.058]} material={gm.satinChrome} castShadow>
-              <cylinderGeometry args={[0.012, 0.012, 0.42, 16]} />
-            </mesh>
-            <mesh position={[0, 0, -0.058]} material={gm.satinChrome} castShadow>
-              <cylinderGeometry args={[0.012, 0.012, 0.42, 16]} />
-            </mesh>
-            {[0.17, -0.17].map((sy) => (
-              <mesh
-                key={sy}
-                position={[dir * 0.028, sy, 0]}
-                rotation={[Math.PI / 2, 0, 0]}
-                material={gm.satinChrome}
-              >
-                <cylinderGeometry args={[0.01, 0.01, 0.12, 12]} />
-              </mesh>
-            ))}
-          </group>
-        );
-      })}
+      {/* Silver Overhead Telescopic Drive Header Unit */}
+      <mesh position={[0, totalH - 0.04, 0.055]} material={gm.satinChrome} castShadow>
+        <boxGeometry args={[0.38, 0.04, 0.045]} />
+      </mesh>
+
+      {/* Sequential Telescopic Sliding Glass Door Leaves */}
+      {renderTelescopicLeaf(trailDoorRef, 0.03, 0.0, true)}
+      {renderTelescopicLeaf(leadDoorRef, 0.43, 0.05, true)}
     </group>
   );
 }

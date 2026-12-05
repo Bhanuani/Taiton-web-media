@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei';
 import * as THREE from 'three';
 import { getProceduralTextures } from './textures';
-import { JOURNEY_STEP_Y, JOURNEY_STEP_Z, SCENES } from '../data/scenes';
+import { getMilestoneOrigin, SCENES } from '../data/scenes';
 import type { DeviceTier } from '../types/scene';
 
 interface AtmosphericEnvironmentProps {
@@ -793,8 +793,8 @@ export function AtmosphericEnvironment({
     }
 
     if (keyLightRef.current) {
-      const zFocus = THREE.MathUtils.lerp(2, -144, p);
-      const yFocus = THREE.MathUtils.lerp(1.4, 9.2, p);
+      const zFocus = THREE.MathUtils.lerp(2, -216, p);
+      const yFocus = 1.65;
       keyLightRef.current.position.set(
         4.5 + Math.sin(p * Math.PI * 3) * 3.0,
         yFocus + 7.6,
@@ -930,9 +930,9 @@ export function AtmosphericEnvironment({
         shadow-radius={3}
       />
 
-      {/* Continuous Reflective Metallic-Glass Platform blending into Earth Horizon */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -80]} receiveShadow>
-        <planeGeometry args={[240, 260]} />
+      {/* Continuous Flat Reflective Architectural Exhibition Floor (flush at y = 0.00) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -108]} receiveShadow>
+        <planeGeometry args={[300, 360]} />
         {deviceTier.isMobile ? (
           <meshPhysicalMaterial
             map={spaceTextures.floorAlbedoTex}
@@ -963,8 +963,8 @@ export function AtmosphericEnvironment({
         )}
       </mesh>
 
-      {/* Razor-Sharp Architectural Light Ring encircling Hero Sliding Door */}
-      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Razor-Sharp Architectural Light Ring encircling Scene 01 Display Bay */}
+      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[12.8, 12.8]} />
         <meshBasicMaterial
           map={spaceTextures.floorRingTex}
@@ -975,66 +975,35 @@ export function AtmosphericEnvironment({
         />
       </mesh>
 
-      {/* Subtle Specular Perspective Floor Seam Inlays spanning full 13-scene corridor */}
-      {[-3.4, 3.4].map((x) => (
-        <mesh key={x} position={[x, -0.014, -72]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.016, 168]} />
+      {/* Subtle Specular Perspective Exhibition Nave Inlays spanning all 13 scenes */}
+      {[-4.8, 4.8].map((x) => (
+        <mesh key={x} position={[x, 0.002, -108]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.02, 252]} />
           <meshBasicMaterial color="#4FA8E8" transparent opacity={0.22} depthWrite={false} />
         </mesh>
       ))}
 
-      {/* Ascending Architectural Staircase Promenade (2017 Step 01 -> 2027 Step 13) */}
+      {/* Flush Exhibition Bay Zone Demarcations on Flat Floor (Zero Staircase Steps) */}
       <group>
         {SCENES.map((scene, idx) => {
-          const stepY = idx * JOURNEY_STEP_Y;
-          const stepZ = -idx * JOURNEY_STEP_Z;
-          const hasNext = idx < SCENES.length - 1;
-          const subTreads = [0, 1, 2, 3];
-
+          const [ox, , oz] = getMilestoneOrigin(idx);
           return (
-            <group key={scene.id}>
-              {/* Monumental Terrace Landing under each chronological milestone */}
-              {idx > 0 && (
-                <group position={[0, stepY / 2 - 0.01, stepZ]}>
-                  <mesh receiveShadow material={pillarMaterials.darkPlinthCollar}>
-                    <boxGeometry args={[6.6, stepY + 0.02, 6.2]} />
-                  </mesh>
-                  <mesh position={[0, stepY / 2 + 0.008, 3.09]} material={pillarMaterials.subtleChannelGlow}>
-                    <boxGeometry args={[6.4, 0.024, 0.03]} />
-                  </mesh>
-                </group>
-              )}
-
-              {/* 4 Rising Stair Treads bridging Landing idx to Landing idx + 1 */}
-              {hasNext &&
-                subTreads.map((treadIdx) => {
-                  const treadY = stepY + (treadIdx + 1) * (JOURNEY_STEP_Y / 4);
-                  const treadZ = stepZ - 3.6 - treadIdx * 1.45;
-                  return (
-                    <group key={treadIdx} position={[0, treadY / 2 - 0.01, treadZ]}>
-                      <mesh receiveShadow material={pillarMaterials.darkPlinthCollar}>
-                        <boxGeometry args={[5.4, treadY + 0.02, 1.42]} />
-                      </mesh>
-                      <mesh
-                        position={[0, treadY / 2 + 0.008, 0.7]}
-                        material={pillarMaterials.subtleChannelGlow}
-                      >
-                        <boxGeometry args={[5.2, 0.02, 0.026]} />
-                      </mesh>
-                    </group>
-                  );
-                })}
+            <group key={scene.id} position={[ox, 0.002, oz]}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[3.85, 3.92, 64]} />
+                <meshBasicMaterial color="#87CEEB" transparent opacity={0.22} depthWrite={false} />
+              </mesh>
             </group>
           );
         })}
       </group>
 
-      {/* Brushed Aluminium & Polished Silver Architectural Pillars spanning full journey */}
-      {[-6, -20, -34, -48, -62, -76, -90, -104, -118, -132, -146].map((z) =>
-        [-10.5, 10.5].map((x) => {
+      {/* Wide Brushed Aluminium & Polished Silver Exhibition Colonnade (x = ±14.5, clear of 360° orbits) */}
+      {[-9, -27, -45, -63, -81, -99, -117, -135, -153, -171, -189, -207, -225].map((z) =>
+        [-14.5, 14.5].map((x) => {
           const innerSign = x < 0 ? 1 : -1;
           return (
-            <group key={`${x}_${z}`} position={[x, -0.02, z]}>
+            <group key={`${x}_${z}`} position={[x, 0, z]}>
               {/* Dark Anodized Floor Shadow-Gap Base Plinth (Grounded Flush at y = -0.02) */}
               <mesh position={[0, 0.03, 0]} material={pillarMaterials.darkPlinthCollar} receiveShadow>
                 <boxGeometry args={[0.62, 0.06, 1.42]} />

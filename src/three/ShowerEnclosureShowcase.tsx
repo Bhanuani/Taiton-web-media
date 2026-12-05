@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { TaitonMaterialSet } from './materials';
@@ -9,6 +9,7 @@ interface ShowerEnclosureShowcaseProps {
   basePosition?: [number, number, number];
   visibilityRange?: [number, number];
   swingRange?: [number, number];
+  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 const PANEL_HEIGHT = 2.68;
@@ -27,13 +28,72 @@ const MODEL_DISPLAY_SCALE = 0.78;
 export function ShowerEnclosureShowcase({
   materials,
   scrollProgressRef,
-  basePosition = [0, 0.05, -24],
-  visibilityRange = [0.41, 0.75],
-  swingRange = [0.47, 0.63],
+  basePosition = [0, 0, 0],
+  visibilityRange = [0, 0.14],
+  swingRange = [0.015, 0.07],
+  isDraggingObjectRef,
 }: ShowerEnclosureShowcaseProps) {
   const rootRef = useRef<THREE.Group>(null);
+  const turntableRef = useRef<THREE.Group>(null);
   const pivotDoorRef = useRef<THREE.Group>(null);
-  const dragState = useRef({ dragging: false, lastX: 0, targetYaw: 0, currentYaw: 0 });
+  const [doorOpen, setDoorOpen] = useState(true);
+  const userToggledDoor = useRef(false);
+  const dragState = useRef({
+    dragging: false,
+    pointerId: null as number | null,
+    downX: 0,
+    downY: 0,
+    lastX: 0,
+    movedDist: 0,
+    targetYaw: 0,
+    currentYaw: 0,
+  });
+
+  useEffect(() => {
+    const handleMove = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const dx = e.clientX - ds.lastX;
+      ds.lastX = e.clientX;
+      ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
+      ds.targetYaw += dx * 0.008;
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const wasClick = ds.movedDist < 6;
+      ds.dragging = false;
+      ds.pointerId = null;
+      if (isDraggingObjectRef) isDraggingObjectRef.current = false;
+      document.body.style.cursor = 'auto';
+      if (wasClick) {
+        userToggledDoor.current = true;
+        setDoorOpen((prev) => !prev);
+      }
+    };
+
+    const handleSpinEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ sceneIndex: number; action?: 'spin' | 'reset' }>;
+      if (custom.detail?.sceneIndex !== 1) return;
+      if (custom.detail.action === 'reset') {
+        dragState.current.targetYaw = 0;
+      } else {
+        dragState.current.targetYaw += Math.PI * 2;
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    window.addEventListener('taiton:rotate360', handleSpinEvent);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('taiton:rotate360', handleSpinEvent);
+    };
+  }, [isDraggingObjectRef]);
 
   const localMaterials = useMemo(() => {
     const enableTransmission = materials.clearGlass.transmission > 0;
@@ -118,26 +178,35 @@ export function ShowerEnclosureShowcase({
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
-    // Smoothly articulate the pivoting glass door while preserving Reference 2's open architectural pose
-    const doorSwing = 1.3 + THREE.MathUtils.smoothstep(p, swingRange[0], swingRange[1]) * 0.22;
+    // Click-to-operate hinged pivot glass door on its floor-spring hinge axis (x = -1.04)
+    const scrollOpen = THREE.MathUtils.smoothstep(p, swingRange[0], swingRange[1]);
+    const targetSwing = userToggledDoor.current
+      ? doorOpen
+        ? 1.38
+        : 0.04
+      : 0.85 + scrollOpen * 0.52;
+
     if (pivotDoorRef.current) {
       pivotDoorRef.current.rotation.y = THREE.MathUtils.damp(
         pivotDoorRef.current.rotation.y,
-        -doorSwing,
-        4.5,
+        -targetSwing,
+        5.5,
         dt
       );
     }
 
     if (rootRef.current) {
       rootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1];
+    }
+
+    if (turntableRef.current) {
       dragState.current.currentYaw = THREE.MathUtils.damp(
         dragState.current.currentYaw,
         dragState.current.targetYaw,
-        6,
+        7.5,
         dt
       );
-      rootRef.current.rotation.y = dragState.current.currentYaw;
+      turntableRef.current.rotation.y = dragState.current.currentYaw;
     }
   });
 
@@ -151,22 +220,29 @@ export function ShowerEnclosureShowcase({
       onPointerDown={(e) => {
         e.stopPropagation();
         dragState.current.dragging = true;
+        dragState.current.pointerId = e.pointerId;
+        dragState.current.downX = e.clientX;
+        dragState.current.downY = e.clientY;
         dragState.current.lastX = e.clientX;
+        dragState.current.movedDist = 0;
+        if (isDraggingObjectRef) isDraggingObjectRef.current = true;
+        document.body.style.cursor = 'grabbing';
       }}
-      onPointerMove={(e) => {
-        if (!dragState.current.dragging) return;
-        const dx = e.clientX - dragState.current.lastX;
-        dragState.current.lastX = e.clientX;
-        dragState.current.targetYaw += dx * 0.006;
-      }}
-      onPointerUp={() => {
-        dragState.current.dragging = false;
-      }}
-      onPointerOut={() => {
-        dragState.current.dragging = false;
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        dragState.current.targetYaw = 0;
       }}
     >
-      <group scale={MODEL_DISPLAY_SCALE}>
+      {/* Grounded Circular Stone & Anodized Aluminium Exhibition Pad (flush at y = 0..0.08) */}
+      <mesh position={[0, 0.04, 0]} receiveShadow castShadow material={materials.architecturalStone}>
+        <cylinderGeometry args={[2.25, 2.42, 0.08, 48]} />
+      </mesh>
+      <mesh position={[0, 0.082, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.12, 2.17, 48]} />
+        <meshBasicMaterial color="#87CEEB" transparent opacity={0.62} side={THREE.DoubleSide} />
+      </mesh>
+
+      <group ref={turntableRef} position={[0, 0.08, 0]} scale={MODEL_DISPLAY_SCALE}>
         {/* Top Horizontal Stainless Steel Transom Support Rail */}
         <mesh
           position={[0.02, topEdgeY - 0.028, 0]}

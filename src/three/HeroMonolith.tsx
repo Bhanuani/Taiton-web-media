@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { TaitonMaterialSet } from './materials';
@@ -10,6 +10,7 @@ interface HeroMonolithProps {
   basePosition?: [number, number, number];
   visibilityRange?: [number, number];
   openRange?: [number, number];
+  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 /**
@@ -26,12 +27,25 @@ export function HeroMonolith({
   basePosition = [0, 0, 0],
   visibilityRange = [0, 0.36],
   openRange = [0.1, 0.27],
+  isDraggingObjectRef,
 }: HeroMonolithProps) {
+  void isMobile;
   const rootRef = useRef<THREE.Group>(null);
+  const spinGroupRef = useRef<THREE.Group>(null);
   const leftDoorRef = useRef<THREE.Group>(null);
   const rightDoorRef = useRef<THREE.Group>(null);
-  const dragRotation = useRef({ targetY: 0, currentY: 0, dragging: false, lastX: 0 });
-  const entranceElapsed = useRef(0);
+  const [doorsOpen, setDoorsOpen] = useState(false);
+  const userToggledDoor = useRef(false);
+  const dragRotation = useRef({
+    targetY: 0,
+    currentY: 0,
+    dragging: false,
+    pointerId: null as number | null,
+    downX: 0,
+    downY: 0,
+    lastX: 0,
+    movedDist: 0,
+  });
 
   // Extruded chamfered outer vertical jamb profile (real depth & beveled edges)
   const outerJambGeo = useMemo(() => {
@@ -104,67 +118,105 @@ export function HeroMonolith({
     };
   }, [outerJambGeo, geometries]);
 
-  useFrame((state, delta) => {
+  useEffect(() => {
+    const handleMove = (e: PointerEvent) => {
+      const ds = dragRotation.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const dx = e.clientX - ds.lastX;
+      ds.lastX = e.clientX;
+      ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
+      // Full unrestricted 360-degree vertical-axis product inspection
+      ds.targetY += dx * 0.008;
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const ds = dragRotation.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const wasClick = ds.movedDist < 6;
+      ds.dragging = false;
+      ds.pointerId = null;
+      if (isDraggingObjectRef) isDraggingObjectRef.current = false;
+      document.body.style.cursor = 'auto';
+      if (wasClick) {
+        userToggledDoor.current = true;
+        setDoorsOpen((prev) => !prev);
+      }
+    };
+
+    const handleSpinEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ sceneIndex: number; action?: 'spin' | 'reset' }>;
+      if (custom.detail?.sceneIndex !== 2) return;
+      if (custom.detail.action === 'reset') {
+        dragRotation.current.targetY = 0;
+      } else {
+        dragRotation.current.targetY += Math.PI * 2;
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    window.addEventListener('taiton:rotate360', handleSpinEvent);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('taiton:rotate360', handleSpinEvent);
+    };
+  }, [isDraggingObjectRef]);
+
+  useFrame((_, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
-    // Subtle 0.65s entrance rise matching hero overlay typography
-    entranceElapsed.current = Math.min(0.65, entranceElapsed.current + dt);
-    const entranceEase = 1 - Math.pow(1 - entranceElapsed.current / 0.65, 3);
-
-    // Bi-parting sliding glass doors open smoothly along parallel tracks
-    const openAmount = THREE.MathUtils.smoothstep(p, openRange[0], openRange[1]);
-    const targetDoorX = 0.92 + openAmount * 0.94;
+    // Bi-parting sliding glass doors open along twin overhead & recessed floor tracks on click (or scroll)
+    const scrollOpen = THREE.MathUtils.smoothstep(p, openRange[0], openRange[1]);
+    const openAmount = userToggledDoor.current ? (doorsOpen ? 1 : 0) : scrollOpen;
+    const targetDoorX = 0.72 + openAmount * 1.12;
 
     if (leftDoorRef.current && rightDoorRef.current) {
       leftDoorRef.current.position.x = THREE.MathUtils.damp(
         leftDoorRef.current.position.x,
         -targetDoorX,
-        5,
+        5.5,
         dt
       );
       rightDoorRef.current.position.x = THREE.MathUtils.damp(
         rightDoorRef.current.position.x,
         targetDoorX,
-        5,
+        5.5,
         dt
       );
     }
 
     if (rootRef.current) {
       rootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1];
-      const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.05;
+      // Grounded flush at basePosition[1] = 0 with zero sunken entrance offset
+      rootRef.current.position.y = basePosition[1];
+    }
+
+    if (spinGroupRef.current) {
       dragRotation.current.currentY = THREE.MathUtils.damp(
         dragRotation.current.currentY,
         dragRotation.current.targetY,
-        6,
+        7.5,
         dt
       );
-      rootRef.current.rotation.y = idleSway + dragRotation.current.currentY;
-      rootRef.current.position.y = basePosition[1] + THREE.MathUtils.lerp(-0.18, 0, entranceEase);
+      spinGroupRef.current.rotation.y = dragRotation.current.currentY;
     }
   });
 
-  const handlePointerDown = (e: { stopPropagation: () => void; clientX: number }) => {
-    if (isMobile) return;
+  const handlePointerDown = (e: { stopPropagation: () => void; clientX: number; clientY: number; pointerId: number }) => {
     e.stopPropagation();
-    dragRotation.current.dragging = true;
-    dragRotation.current.lastX = e.clientX;
-  };
-
-  const handlePointerMove = (e: { clientX: number }) => {
-    if (!dragRotation.current.dragging) return;
-    const dx = e.clientX - dragRotation.current.lastX;
-    dragRotation.current.lastX = e.clientX;
-    dragRotation.current.targetY = THREE.MathUtils.clamp(
-      dragRotation.current.targetY + dx * 0.005,
-      -0.65,
-      0.65
-    );
-  };
-
-  const handlePointerUp = () => {
-    dragRotation.current.dragging = false;
+    const ds = dragRotation.current;
+    ds.dragging = true;
+    ds.pointerId = e.pointerId;
+    ds.downX = e.clientX;
+    ds.downY = e.clientY;
+    ds.lastX = e.clientX;
+    ds.movedDist = 0;
+    if (isDraggingObjectRef) isDraggingObjectRef.current = true;
+    document.body.style.cursor = 'grabbing';
   };
 
   const renderSlidingDoor = (side: 'left' | 'right') => {
@@ -248,13 +300,15 @@ export function HeroMonolith({
       ref={rootRef}
       position={basePosition}
       onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerOut={handlePointerUp}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        dragRotation.current.targetY = 0;
+      }}
     >
-      {/* Stepped Architectural Limestone & Brushed Aluminium Threshold Plinth */}
-      <mesh geometry={geometries.plinthOuter} material={materials.architecturalStone} position={[0, 0.04, 0]} receiveShadow castShadow />
-      <mesh geometry={geometries.plinthInner} material={materials.silverAluminium} position={[0, 0.105, 0]} receiveShadow castShadow />
+      <group ref={spinGroupRef}>
+        {/* Stepped Architectural Limestone & Brushed Aluminium Threshold Plinth (flush on y = 0) */}
+        <mesh geometry={geometries.plinthOuter} material={materials.architecturalStone} position={[0, 0.04, 0]} receiveShadow castShadow />
+        <mesh geometry={geometries.plinthInner} material={materials.silverAluminium} position={[0, 0.105, 0]} receiveShadow castShadow />
 
       {/* Outer Vertical Jamb Profiles & Champagne Gold Architectural Reveals */}
       {[-2.66, 2.66].map((x) => (
@@ -310,6 +364,7 @@ export function HeroMonolith({
       {/* Inner Bi-Parting Sliding Glass Door Panels (Front Track Plane z = +0.065) */}
       {renderSlidingDoor('left')}
       {renderSlidingDoor('right')}
+      </group>
     </group>
   );
 }

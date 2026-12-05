@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Volume2, VolumeX, ArrowDown, Compass, Menu, X } from 'lucide-react';
+import { Volume2, VolumeX, ArrowDown, Compass, Menu, X, RotateCw } from 'lucide-react';
 import { SCENES } from '../data/scenes';
 import type { DrawerSection, SceneMetadata } from '../types/scene';
 import { ScaleYHeading } from './ScaleYHeading';
@@ -36,9 +36,6 @@ export function HudOverlay({
   const isTrillionsDoors = activeScene.index === 12;
   const isCompactHeadingCard = !isHero;
   const isCompactGalleryCard = false;
-
-  // Show Trillions Doors lower-left branding when viewing Scene 12 (2026)
-  const showFinaleBrand = isTrillionsDoors && scrollProgress >= 0.845 && scrollProgress <= 0.905;
 
   useEffect(() => {
     if (!isMobile) {
@@ -234,6 +231,11 @@ export function HudOverlay({
               >
                 {activeScene.title}
               </ScaleYHeading>
+              {isTrillionsDoors && (
+                <p className="mt-1 font-mono text-[9.5px] font-medium tracking-[0.2em] text-[#14367D]">
+                  TRILLIONS-ALUMINIUM DOORS · powered by TAITON
+                </p>
+              )}
               {activeScene.caption && (
                 <p
                   className={`text-[#172B3A]/85 ${
@@ -245,34 +247,33 @@ export function HudOverlay({
                   {activeScene.caption}
                 </p>
               )}
-              {!isMobile && (
-                <div
-                  className={`${
-                    activeScene.caption ? 'mt-2.5' : 'mt-1.5'
-                  } inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] text-[#476277]`}
-                >
+              <div
+                className={`${
+                  activeScene.caption ? 'mt-2.5' : 'mt-1.5'
+                } flex flex-wrap items-center gap-2.5 font-mono text-[9px] tracking-[0.2em] text-[#476277]`}
+              >
+                <span className="inline-flex items-center gap-1.5">
                   <Compass className="h-3 w-3 text-[#14367D]" />
-                  <span>DRAG OBJECT TO INSPECT</span>
-                </div>
-              )}
+                  <span>{isMobile ? 'DRAG 360° · TAP DOOR' : 'DRAG 360° · CLICK DOORS TO OPERATE'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent('taiton:rotate360', {
+                        detail: { sceneIndex: activeScene.index, action: 'spin' },
+                      })
+                    )
+                  }
+                  className="pointer-events-auto inline-flex items-center gap-1 rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/90 px-2 py-0.5 text-[9px] font-medium tracking-[0.18em] text-[#14367D] transition-colors hover:border-[#14367D] hover:bg-[#EAF6FF]"
+                >
+                  <RotateCw className="h-2.5 w-2.5" />
+                  <span>360° SPIN</span>
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Scene 07 Lower-Left Branding Overlay (strictly opaque, 24px from left edge, >=44px clear of Door 1) */}
-        {showFinaleBrand && (
-          <div className="pointer-events-none absolute bottom-3 left-2 z-10 w-fit max-w-[185px] rounded-sm border border-[#D5E8F5] bg-[#EAF6FF] px-3 py-2 opacity-100 shadow-[0_18px_42px_-14px_rgba(20,54,125,0.18)] sm:bottom-8 sm:-left-2 sm:max-w-[clamp(160px,calc(50vw-59vh-68px),340px)] sm:px-3.5 sm:py-2.5">
-            <ScaleYHeading
-              tag="h2"
-              className="font-display text-xs font-semibold leading-snug tracking-[0.13em] text-[#14367D] sm:text-base"
-            >
-              TRILLIONS-ALUMINIUM DOORS
-            </ScaleYHeading>
-            <p className="mt-1 font-mono text-[10px] font-medium tracking-[0.22em] text-[#172B3A] sm:text-[11px]">
-              powered by TAITON
-            </p>
-          </div>
-        )}
       </main>
 
       {/* Bottom Telemetry Bar: Section Indicator, Scroll Progress, Sound ON/OFF */}
@@ -302,7 +303,7 @@ export function HudOverlay({
                 <button
                   key={scene.id}
                   type="button"
-                  onClick={() => onJumpToScene((scene.range[0] + scene.range[1]) * 0.5)}
+                  onClick={() => onJumpToScene(scene.range[0] + (scene.range[1] - scene.range[0]) * 0.28)}
                   title={`${scene.code} · ${scene.year} — ${scene.title}`}
                   aria-label={`Jump to Scene ${scene.code} (${scene.year}): ${scene.title}`}
                   className="group py-1 focus:outline-none"

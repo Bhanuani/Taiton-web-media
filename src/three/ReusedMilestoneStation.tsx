@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -13,6 +13,7 @@ import type { TaitonMaterialSet } from './materials';
 export type ReusedMilestoneModelType = 'shower-cubicle' | 'office-partition' | 'sliding-folding';
 
 interface ReusedMilestoneStationProps {
+  sceneIndex: number;
   modelType: ReusedMilestoneModelType;
   position: [number, number, number];
   materials: TaitonMaterialSet;
@@ -20,13 +21,15 @@ interface ReusedMilestoneStationProps {
   visibilityRange: [number, number];
   isMobile?: boolean;
   scale?: number;
+  isDraggingObjectRef?: React.MutableRefObject<boolean>;
 }
 
 /**
- * Wraps an existing TAITON 3D hardware model on a full-scale architectural staircase plinth
- * with smooth drag-to-orbit inspection while preserving its original geometry and materials.
+ * Wraps an existing TAITON 3D hardware model on a full-scale architectural floor plinth
+ * with independent full 360-degree vertical rotation & click-to-operate door mechanics.
  */
 export function ReusedMilestoneStation({
+  sceneIndex,
   modelType,
   position,
   materials,
@@ -34,10 +37,21 @@ export function ReusedMilestoneStation({
   visibilityRange,
   isMobile = false,
   scale = 1.48,
+  isDraggingObjectRef,
 }: ReusedMilestoneStationProps) {
   const rootRef = useRef<THREE.Group>(null);
   const spinGroupRef = useRef<THREE.Group>(null);
-  const dragState = useRef({ dragging: false, lastX: 0, targetYaw: 0, currentYaw: 0 });
+  const [doorOpen, setDoorOpen] = useState(modelType === 'sliding-folding');
+  const dragState = useRef({
+    dragging: false,
+    pointerId: null as number | null,
+    downX: 0,
+    downY: 0,
+    lastX: 0,
+    movedDist: 0,
+    targetYaw: 0,
+    currentYaw: 0,
+  });
 
   const galleryMaterials = useMemo<GalleryMaterials>(() => {
     const textures = getProceduralTextures();
@@ -104,7 +118,52 @@ export function ReusedMilestoneStation({
     };
   }, [galleryMaterials]);
 
-  useFrame((state, delta) => {
+  useEffect(() => {
+    const handleMove = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const dx = e.clientX - ds.lastX;
+      ds.lastX = e.clientX;
+      ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
+      ds.targetYaw += dx * 0.008;
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds.dragging || e.pointerId !== ds.pointerId) return;
+      const wasClick = ds.movedDist < 6;
+      ds.dragging = false;
+      ds.pointerId = null;
+      if (isDraggingObjectRef) isDraggingObjectRef.current = false;
+      document.body.style.cursor = 'auto';
+      if (wasClick) {
+        setDoorOpen((prev) => !prev);
+      }
+    };
+
+    const handleSpinEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ sceneIndex: number; action?: 'spin' | 'reset' }>;
+      if (custom.detail?.sceneIndex !== sceneIndex) return;
+      if (custom.detail.action === 'reset') {
+        dragState.current.targetYaw = 0;
+      } else {
+        dragState.current.targetYaw += Math.PI * 2;
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    window.addEventListener('taiton:rotate360', handleSpinEvent);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('taiton:rotate360', handleSpinEvent);
+    };
+  }, [sceneIndex, isDraggingObjectRef]);
+
+  useFrame((_, delta) => {
     const p = scrollProgressRef.current;
     const dt = Math.min(delta, 0.05);
 
@@ -116,12 +175,10 @@ export function ReusedMilestoneStation({
       dragState.current.currentYaw = THREE.MathUtils.damp(
         dragState.current.currentYaw,
         dragState.current.targetYaw,
-        6,
+        7.5,
         dt
       );
-      spinGroupRef.current.rotation.y =
-        Math.sin(state.clock.elapsedTime * 0.32 + position[2]) * 0.1 +
-        dragState.current.currentYaw;
+      spinGroupRef.current.rotation.y = dragState.current.currentYaw;
     }
   });
 
@@ -132,22 +189,16 @@ export function ReusedMilestoneStation({
       ref={rootRef}
       position={position}
       onPointerDown={(e) => {
-        if (isMobile) return;
         e.stopPropagation();
-        dragState.current.dragging = true;
-        dragState.current.lastX = e.clientX;
-      }}
-      onPointerMove={(e) => {
-        if (!dragState.current.dragging) return;
-        const dx = e.clientX - dragState.current.lastX;
-        dragState.current.lastX = e.clientX;
-        dragState.current.targetYaw += dx * 0.006;
-      }}
-      onPointerUp={() => {
-        dragState.current.dragging = false;
-      }}
-      onPointerOut={() => {
-        dragState.current.dragging = false;
+        const ds = dragState.current;
+        ds.dragging = true;
+        ds.pointerId = e.pointerId;
+        ds.downX = e.clientX;
+        ds.downY = e.clientY;
+        ds.lastX = e.clientX;
+        ds.movedDist = 0;
+        if (isDraggingObjectRef) isDraggingObjectRef.current = true;
+        document.body.style.cursor = 'grabbing';
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
@@ -157,7 +208,7 @@ export function ReusedMilestoneStation({
       <pointLight position={[2.2, 3.6, 2.8]} intensity={24} distance={12} decay={2} color="#FFF6E5" />
       <pointLight position={[-2.2, 2.8, -2.2]} intensity={14} distance={11} decay={2} color="#C8E4FF" />
 
-      {/* Grounded Architectural Circular Pedestal & Sky-Blue Highlight Ring */}
+      {/* Grounded Architectural Circular Pedestal & Sky-Blue Highlight Ring (flush at y = 0..0.12) */}
       <mesh position={[0, 0.06, 0]} receiveShadow castShadow material={materials.anodizedAluminium}>
         <cylinderGeometry args={[2.15, 2.35, 0.12, 48]} />
       </mesh>
@@ -167,9 +218,9 @@ export function ReusedMilestoneStation({
       </mesh>
 
       <group ref={spinGroupRef} position={[0, 0.12, 0]} scale={resolvedScale}>
-        {modelType === 'shower-cubicle' && <ShowerEnclosureModel gm={galleryMaterials} />}
-        {modelType === 'office-partition' && <OfficePartitionModel gm={galleryMaterials} />}
-        {modelType === 'sliding-folding' && <SlidingFoldingModel gm={galleryMaterials} />}
+        {modelType === 'shower-cubicle' && <ShowerEnclosureModel gm={galleryMaterials} isOpen={doorOpen} />}
+        {modelType === 'office-partition' && <OfficePartitionModel gm={galleryMaterials} isOpen={doorOpen} />}
+        {modelType === 'sliding-folding' && <SlidingFoldingModel gm={galleryMaterials} isOpen={doorOpen} />}
       </group>
     </group>
   );
