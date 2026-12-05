@@ -1,11 +1,17 @@
 export type SceneId =
-  | 'monolith'
-  | 'approach'
-  | 'profiles'
-  | 'enclosure'
-  | 'inspection'
-  | 'applications'
-  | 'finale';
+  | 'glass-controller-2017'
+  | 'automatic-doors-2018'
+  | 'rfid-digital-locks-2019'
+  | 'maxia-shower-cubicles-2019'
+  | 'wardrobe-profiles-2020'
+  | 'tavic-partitions-2021'
+  | 'railing-2022'
+  | 'sliding-folding-doors-2023'
+  | 'times-glass-2024'
+  | 'emboss-glass-5d-2024'
+  | 'kitchen-profiles-2025'
+  | 'trillions-doors-2026'
+  | 'trillions-windows-2027';
 
 export interface CameraKeyframe {
   progress: number;
@@ -18,6 +24,7 @@ export interface CameraKeyframe {
 export interface SceneMetadata {
   index: number;
   code: string;
+  year: number;
   id: SceneId;
   title: string;
   subtitle: string;
@@ -25,6 +32,7 @@ export interface SceneMetadata {
   range: [number, number];
   cameraAngleLabel: string;
   accentHex: string;
+  isPlaceholder?: boolean;
 }
 
 export interface ApplicationSpec {

@@ -10,6 +10,11 @@ interface TaitonFinaleProps {
   scrollProgressRef: React.MutableRefObject<number>;
   particleCount: number;
   isDraggingDoorRef: React.MutableRefObject<boolean>;
+  basePosition?: [number, number, number];
+  revealRange?: [number, number];
+  convergeRange?: [number, number];
+  uiMinProgress?: number;
+  visibilityRange?: [number, number];
 }
 
 const FINALE_VERT = /* glsl */ `
@@ -489,22 +494,24 @@ function InteractiveDoorStation({
   );
 }
 
-const FINALE_ROOT_Z = -54.1;
-const CENTER_DOOR_WORLD_Z = FINALE_ROOT_Z + DOORS[2].position[2]; // -53.94
 const DOOR_OPEN_START_DIST = 3.4;
 const DOOR_OPEN_FULL_DIST = 1.2;
 
 /**
- * Scene 07 Architectural 5-Door Gallery:
+ * Architectural 5-Door Gallery (Trillions Doors):
  * - All 5 doors support independent unrestricted 360-degree quaternion rotation via mouse/touch drag & double-click reset.
  * - All 5 doors remain closed initially as camera approaches.
  * - Only when camera enters close range (<= 3.4m) does the center door swing open on its right hinge.
- * - Behind the center door is a dark architectural corridor (no flash in front of the door).
  */
 export function TaitonFinale({
   scrollProgressRef,
   particleCount,
   isDraggingDoorRef,
+  basePosition = [0, 0, -54.1],
+  revealRange = [0.84, 0.89],
+  convergeRange = [0.87, 0.93],
+  uiMinProgress = 0.88,
+  visibilityRange = [0.76, 1.0],
 }: TaitonFinaleProps) {
   // Prewarm lightweight GLB progress signal so AssetProgressBridge completes cleanly
   loadTaitonGLTF('/models/taiton-emblem.glb');
@@ -881,22 +888,25 @@ export function TaitonFinale({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
-    const converge = THREE.MathUtils.smoothstep(p, 0.87, 0.93);
-    const reveal = THREE.MathUtils.smoothstep(p, 0.84, 0.89);
+    const converge = THREE.MathUtils.smoothstep(p, convergeRange[0], convergeRange[1]);
+    const enterReveal = THREE.MathUtils.smoothstep(p, revealRange[0], revealRange[1]);
+    const exitFade =
+      visibilityRange[1] < 0.99
+        ? 1 - THREE.MathUtils.smoothstep(p, visibilityRange[1] - 0.04, visibilityRange[1])
+        : 1;
+    const reveal = enterReveal * exitFade;
 
-    // Distance from camera to center doorway plane (-53.94); positive = in front of door
-    const signedDist = state.camera.position.z - CENTER_DOOR_WORLD_Z;
-    const showCues = p >= 0.88 && signedDist > DOOR_OPEN_START_DIST + 0.3;
+    const centerDoorWorldZ = basePosition[2] + DOORS[2].position[2];
+    const signedDist = state.camera.position.z - centerDoorWorldZ;
+    const showCues =
+      p >= uiMinProgress && p <= visibilityRange[1] - 0.005 && signedDist > DOOR_OPEN_START_DIST + 0.3;
     if (showCues !== sceneUiActive) {
       setSceneUiActive(showCues);
     }
 
-    // Center red/teak door remains closed while camera is far away (> 3.4m),
-    // and opens smoothly on its hinge only once camera enters close range (3.4m -> 1.2m)
     const doorOpenT = 1 - THREE.MathUtils.smoothstep(signedDist, DOOR_OPEN_FULL_DIST, DOOR_OPEN_START_DIST);
     const targetOpenAngle = -1.68 * doorOpenT;
 
-    // If user previously rotated Door 2, gently square its frame to face entry once approaching close range
     if (doorOpenT > 0.01 && Math.abs(targetQuatRefs[2].current.dot(baseQuats[2])) < 0.9999) {
       targetQuatRefs[2].current.slerp(baseQuats[2], 1 - Math.exp(-6.5 * dt));
     }
@@ -913,7 +923,7 @@ export function TaitonFinale({
     }
 
     if (finaleRootRef.current) {
-      finaleRootRef.current.visible = reveal > 0.01;
+      finaleRootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1] && reveal > 0.01;
     }
 
     if (thresholdGroupRef.current) {
@@ -957,7 +967,7 @@ export function TaitonFinale({
   const centerHingeX = centerDoor.width / 2 - centerDoor.frameWidth + 0.004;
 
   return (
-    <group ref={finaleRootRef} position={[0, 0, -54.1]}>
+    <group ref={finaleRootRef} position={basePosition}>
       {/* Balanced front + rear architectural showroom lighting so front, back, sides, and wood grain read crisply */}
       <pointLight position={[0, 3.8, 4.4]} color="#FFF3E0" intensity={34} distance={15} decay={2} />
       <pointLight position={[-4.5, 2.2, 3.2]} color="#D6E6F5" intensity={18} distance={13} decay={2} />

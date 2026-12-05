@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer, MeshReflectorMaterial } from '@react-three/drei';
 import * as THREE from 'three';
 import { getProceduralTextures } from './textures';
+import { JOURNEY_STEP_Y, JOURNEY_STEP_Z, SCENES } from '../data/scenes';
 import type { DeviceTier } from '../types/scene';
 
 interface AtmosphericEnvironmentProps {
@@ -792,16 +793,16 @@ export function AtmosphericEnvironment({
     }
 
     if (keyLightRef.current) {
-      const zFocus = THREE.MathUtils.lerp(2, -52, p);
+      const zFocus = THREE.MathUtils.lerp(2, -144, p);
+      const yFocus = THREE.MathUtils.lerp(1.4, 9.2, p);
       keyLightRef.current.position.set(
-        4.5 + Math.sin(p * Math.PI * 2) * 3.0,
-        9.2 - p * 1.4,
+        4.5 + Math.sin(p * Math.PI * 3) * 3.0,
+        yFocus + 7.6,
         zFocus + 6
       );
-      keyLightRef.current.target.position.set(0, 1.4, zFocus);
+      keyLightRef.current.target.position.set(0, yFocus, zFocus);
       keyLightRef.current.target.updateMatrixWorld();
-      const finaleDim = 1 - THREE.MathUtils.smoothstep(p, 0.85, 0.95) * 0.35;
-      keyLightRef.current.intensity = (118 + Math.sin(p * Math.PI * 3) * 18) * finaleDim;
+      keyLightRef.current.intensity = 120 + Math.sin(p * Math.PI * 6) * 14;
     }
 
     if (rimLightRef.current) {
@@ -930,8 +931,8 @@ export function AtmosphericEnvironment({
       />
 
       {/* Continuous Reflective Metallic-Glass Platform blending into Earth Horizon */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -32]} receiveShadow>
-        <planeGeometry args={[220, 175]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -80]} receiveShadow>
+        <planeGeometry args={[240, 260]} />
         {deviceTier.isMobile ? (
           <meshPhysicalMaterial
             map={spaceTextures.floorAlbedoTex}
@@ -974,16 +975,62 @@ export function AtmosphericEnvironment({
         />
       </mesh>
 
-      {/* Subtle Specular Perspective Floor Seam Inlays */}
+      {/* Subtle Specular Perspective Floor Seam Inlays spanning full 13-scene corridor */}
       {[-3.4, 3.4].map((x) => (
-        <mesh key={x} position={[x, -0.014, -22]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.016, 84]} />
+        <mesh key={x} position={[x, -0.014, -72]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.016, 168]} />
           <meshBasicMaterial color="#4FA8E8" transparent opacity={0.22} depthWrite={false} />
         </mesh>
       ))}
 
-      {/* Brushed Aluminium & Polished Silver Architectural Pillars (Preserved Positions) */}
-      {[-6, -20, -34, -48].map((z) =>
+      {/* Ascending Architectural Staircase Promenade (2017 Step 01 -> 2027 Step 13) */}
+      <group>
+        {SCENES.map((scene, idx) => {
+          const stepY = idx * JOURNEY_STEP_Y;
+          const stepZ = -idx * JOURNEY_STEP_Z;
+          const hasNext = idx < SCENES.length - 1;
+          const subTreads = [0, 1, 2, 3];
+
+          return (
+            <group key={scene.id}>
+              {/* Monumental Terrace Landing under each chronological milestone */}
+              {idx > 0 && (
+                <group position={[0, stepY / 2 - 0.01, stepZ]}>
+                  <mesh receiveShadow material={pillarMaterials.darkPlinthCollar}>
+                    <boxGeometry args={[6.6, stepY + 0.02, 6.2]} />
+                  </mesh>
+                  <mesh position={[0, stepY / 2 + 0.008, 3.09]} material={pillarMaterials.subtleChannelGlow}>
+                    <boxGeometry args={[6.4, 0.024, 0.03]} />
+                  </mesh>
+                </group>
+              )}
+
+              {/* 4 Rising Stair Treads bridging Landing idx to Landing idx + 1 */}
+              {hasNext &&
+                subTreads.map((treadIdx) => {
+                  const treadY = stepY + (treadIdx + 1) * (JOURNEY_STEP_Y / 4);
+                  const treadZ = stepZ - 3.6 - treadIdx * 1.45;
+                  return (
+                    <group key={treadIdx} position={[0, treadY / 2 - 0.01, treadZ]}>
+                      <mesh receiveShadow material={pillarMaterials.darkPlinthCollar}>
+                        <boxGeometry args={[5.4, treadY + 0.02, 1.42]} />
+                      </mesh>
+                      <mesh
+                        position={[0, treadY / 2 + 0.008, 0.7]}
+                        material={pillarMaterials.subtleChannelGlow}
+                      >
+                        <boxGeometry args={[5.2, 0.02, 0.026]} />
+                      </mesh>
+                    </group>
+                  );
+                })}
+            </group>
+          );
+        })}
+      </group>
+
+      {/* Brushed Aluminium & Polished Silver Architectural Pillars spanning full journey */}
+      {[-6, -20, -34, -48, -62, -76, -90, -104, -118, -132, -146].map((z) =>
         [-10.5, 10.5].map((x) => {
           const innerSign = x < 0 ? 1 : -1;
           return (
@@ -994,36 +1041,36 @@ export function AtmosphericEnvironment({
               </mesh>
 
               {/* Main Brushed Silver-Aluminium Architectural Column */}
-              <mesh position={[0, 4.53, 0]} material={pillarMaterials.brushedSilver} receiveShadow>
-                <boxGeometry args={[0.58, 8.94, 1.38]} />
+              <mesh position={[0, 8.23, 0]} material={pillarMaterials.brushedSilver} receiveShadow>
+                <boxGeometry args={[0.58, 16.4, 1.38]} />
               </mesh>
 
               {/* Polished Silver Specular Edge Bevel Strips for Crisp Natural Rim Reflections */}
               <mesh
-                position={[innerSign * 0.285, 4.53, 0.675]}
+                position={[innerSign * 0.285, 8.23, 0.675]}
                 material={pillarMaterials.polishedEdgeTrim}
               >
-                <boxGeometry args={[0.028, 8.94, 0.036]} />
+                <boxGeometry args={[0.028, 16.4, 0.036]} />
               </mesh>
               <mesh
-                position={[innerSign * 0.285, 4.53, -0.675]}
+                position={[innerSign * 0.285, 8.23, -0.675]}
                 material={pillarMaterials.polishedEdgeTrim}
               >
-                <boxGeometry args={[0.028, 8.94, 0.036]} />
+                <boxGeometry args={[0.028, 16.4, 0.036]} />
               </mesh>
 
               {/* Recessed Architectural Reveal Channel + Soft Indirect Bounce Strip */}
               <mesh
-                position={[innerSign * 0.291, 4.46, 0]}
+                position={[innerSign * 0.291, 8.15, 0]}
                 material={pillarMaterials.darkShadowChannel}
               >
-                <boxGeometry args={[0.016, 8.5, 0.14]} />
+                <boxGeometry args={[0.016, 15.8, 0.14]} />
               </mesh>
               <mesh
-                position={[innerSign * 0.296, 4.46, 0]}
+                position={[innerSign * 0.296, 8.15, 0]}
                 material={pillarMaterials.subtleChannelGlow}
               >
-                <boxGeometry args={[0.008, 8.38, 0.045]} />
+                <boxGeometry args={[0.008, 15.6, 0.045]} />
               </mesh>
             </group>
           );

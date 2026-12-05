@@ -9,6 +9,9 @@ interface AluminiumProfileShowcaseProps {
   scrollProgressRef: React.MutableRefObject<number>;
   isMobile?: boolean;
   isDraggingObjectRef?: React.MutableRefObject<boolean>;
+  basePosition?: [number, number, number];
+  visibilityRange?: [number, number];
+  spinCenter?: number;
 }
 
 const EXTRUSION_LENGTH = 2.4;
@@ -194,6 +197,9 @@ export function AluminiumProfileShowcase({
   scrollProgressRef,
   isMobile = false,
   isDraggingObjectRef,
+  basePosition = [0, 0, -12],
+  visibilityRange = [0.21, 0.5],
+  spinCenter = 0.35,
 }: AluminiumProfileShowcaseProps) {
   const { camera } = useThree();
   const sceneRootRef = useRef<THREE.Group>(null);
@@ -333,13 +339,13 @@ export function AluminiumProfileShowcase({
     const dt = Math.min(delta, 0.05);
 
     if (sceneRootRef.current) {
-      sceneRootRef.current.visible = p >= 0.21 && p <= 0.5;
+      sceneRootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1];
     }
 
     if (groupRef.current) {
       const ds = dragState.current;
       const swayOffset = ds.hasUserRotated ? 0 : Math.sin(state.clock.elapsedTime * 0.4) * 0.09;
-      baseEuler.set(0.05, 0.24 + swayOffset + (p - 0.35) * 0.8, 0);
+      baseEuler.set(0.05, 0.24 + swayOffset + (p - spinCenter) * 0.8, 0);
       baseQuat.setFromEuler(baseEuler);
 
       const slerpAlpha = 1 - Math.exp(-18 * dt);
@@ -354,7 +360,7 @@ export function AluminiumProfileShowcase({
   const baseScale = isMobile ? 0.58 : 0.68;
 
   return (
-    <group ref={sceneRootRef} position={[0, 0, -12]}>
+    <group ref={sceneRootRef} position={basePosition}>
       {/* Dedicated warm studio lighting sculpting the gold extrusion & bright silver cut-end cross-section */}
       <pointLight position={[1.4, 2.2, 2.6]} intensity={24} distance={11} decay={2} color="#FFF6E5" />
       <pointLight position={[2.4, 3.2, 1.2]} intensity={22} distance={11} decay={2} color="#FFEFD1" />

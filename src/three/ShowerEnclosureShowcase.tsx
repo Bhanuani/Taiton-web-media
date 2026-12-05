@@ -6,6 +6,9 @@ import type { TaitonMaterialSet } from './materials';
 interface ShowerEnclosureShowcaseProps {
   materials: TaitonMaterialSet;
   scrollProgressRef: React.MutableRefObject<number>;
+  basePosition?: [number, number, number];
+  visibilityRange?: [number, number];
+  swingRange?: [number, number];
 }
 
 const PANEL_HEIGHT = 2.68;
@@ -24,6 +27,9 @@ const MODEL_DISPLAY_SCALE = 0.78;
 export function ShowerEnclosureShowcase({
   materials,
   scrollProgressRef,
+  basePosition = [0, 0.05, -24],
+  visibilityRange = [0.41, 0.75],
+  swingRange = [0.47, 0.63],
 }: ShowerEnclosureShowcaseProps) {
   const rootRef = useRef<THREE.Group>(null);
   const pivotDoorRef = useRef<THREE.Group>(null);
@@ -113,7 +119,7 @@ export function ShowerEnclosureShowcase({
     const dt = Math.min(delta, 0.05);
 
     // Smoothly articulate the pivoting glass door while preserving Reference 2's open architectural pose
-    const doorSwing = 1.3 + THREE.MathUtils.smoothstep(p, 0.47, 0.63) * 0.22;
+    const doorSwing = 1.3 + THREE.MathUtils.smoothstep(p, swingRange[0], swingRange[1]) * 0.22;
     if (pivotDoorRef.current) {
       pivotDoorRef.current.rotation.y = THREE.MathUtils.damp(
         pivotDoorRef.current.rotation.y,
@@ -124,7 +130,7 @@ export function ShowerEnclosureShowcase({
     }
 
     if (rootRef.current) {
-      rootRef.current.visible = p >= 0.41 && p <= 0.75;
+      rootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1];
       dragState.current.currentYaw = THREE.MathUtils.damp(
         dragState.current.currentYaw,
         dragState.current.targetYaw,
@@ -141,7 +147,7 @@ export function ShowerEnclosureShowcase({
   return (
     <group
       ref={rootRef}
-      position={[0, 0.05, -24]}
+      position={basePosition}
       onPointerDown={(e) => {
         e.stopPropagation();
         dragState.current.dragging = true;

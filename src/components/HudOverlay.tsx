@@ -32,17 +32,13 @@ export function HudOverlay({
   isMobile,
 }: HudOverlayProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isHero = activeScene.index === 1 && scrollProgress < 0.09;
-  const isFinale = activeScene.index === 7;
-  const isCompactHeadingCard =
-    activeScene.index === 1 ||
-    activeScene.index === 3 ||
-    activeScene.index === 4 ||
-    activeScene.index === 5;
-  const isCompactGalleryCard = activeScene.index === 6;
+  const isHero = activeScene.index === 1 && scrollProgress < 0.03;
+  const isTrillionsDoors = activeScene.index === 12;
+  const isCompactHeadingCard = !isHero;
+  const isCompactGalleryCard = false;
 
-  // Show Scene 07 lower-left branding strictly at the distant 5-door overview scroll window (Image 3: ~0.905)
-  const showFinaleBrand = isFinale && scrollProgress >= 0.892 && scrollProgress <= 0.908;
+  // Show Trillions Doors lower-left branding when viewing Scene 12 (2026)
+  const showFinaleBrand = isTrillionsDoors && scrollProgress >= 0.845 && scrollProgress <= 0.905;
 
   useEffect(() => {
     if (!isMobile) {
@@ -199,9 +195,9 @@ export function HudOverlay({
           )}
         </AnimatePresence>
 
-        {/* Subtle Side Telemetry during Scenes 01–06 */}
+        {/* Subtle Side Telemetry across all 13 Chronological Milestones (2017–2027) */}
         <AnimatePresence>
-          {!isHero && !isFinale && (
+          {!isHero && (
             <motion.div
               key={activeScene.id}
               initial={{ opacity: 0, x: -14 }}
@@ -223,7 +219,7 @@ export function HudOverlay({
                     : 'mb-1.5 text-[10px] tracking-[0.26em]'
                 }`}
               >
-                <span>SCENE {activeScene.code}</span>
+                <span>{activeScene.code} · {activeScene.year}</span>
                 <span className="text-[#D5E8F5]">//</span>
                 <span className="text-[#476277]">{activeScene.cameraAngleLabel}</span>
               </div>
@@ -249,7 +245,7 @@ export function HudOverlay({
                   {activeScene.caption}
                 </p>
               )}
-              {!isMobile && (activeScene.index === 1 || activeScene.index === 3 || activeScene.index === 4 || activeScene.index === 5) && (
+              {!isMobile && (
                 <div
                   className={`${
                     activeScene.caption ? 'mt-2.5' : 'mt-1.5'
@@ -285,13 +281,13 @@ export function HudOverlay({
         <div className="flex w-fit items-center gap-3 rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/92 px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.24em] shadow-[0_8px_22px_-8px_rgba(20,54,125,0.16)] backdrop-blur-md">
           <span className="text-[#14367D]">{activeScene.code}</span>
           <span className="text-[#D5E8F5]">/</span>
-          <span className="text-[#476277]">07</span>
+          <span className="text-[#476277]">{String(SCENES.length).padStart(2, '0')}</span>
           <span className="hidden text-[#D5E8F5] sm:inline">|</span>
           <span className="hidden text-[#172B3A] sm:inline">{activeScene.subtitle}</span>
         </div>
 
-        {/* Center: Hero Scroll Cue OR Interactive 7-Node Progress Rail */}
-        <div className="flex flex-col items-center gap-2 rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/92 px-4 py-1.5 shadow-[0_8px_22px_-8px_rgba(20,54,125,0.16)] backdrop-blur-md">
+        {/* Center: Hero Scroll Cue OR Interactive 13-Node Journey Timeline */}
+        <div className="flex flex-col items-center gap-2 rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/92 px-3 py-1.5 shadow-[0_8px_22px_-8px_rgba(20,54,125,0.16)] backdrop-blur-md sm:px-4">
           {isHero && (
             <div className="flex animate-pulse items-center gap-2 font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
               <ArrowDown className="h-3 w-3 text-[#14367D]" />
@@ -299,7 +295,7 @@ export function HudOverlay({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {SCENES.map((scene) => {
               const active = activeScene.index === scene.index;
               return (
@@ -307,15 +303,15 @@ export function HudOverlay({
                   key={scene.id}
                   type="button"
                   onClick={() => onJumpToScene((scene.range[0] + scene.range[1]) * 0.5)}
-                  title={`${scene.code} ${scene.title}`}
-                  aria-label={`Jump to Scene ${scene.code}: ${scene.title}`}
+                  title={`${scene.code} · ${scene.year} — ${scene.title}`}
+                  aria-label={`Jump to Scene ${scene.code} (${scene.year}): ${scene.title}`}
                   className="group py-1 focus:outline-none"
                 >
                   <span
                     className={`block h-[2.5px] rounded-full transition-all duration-300 ${
                       active
-                        ? 'w-7 bg-[#14367D]'
-                        : 'w-3.5 bg-[#D5E8F5] group-hover:w-5 group-hover:bg-[#87CEEB]'
+                        ? 'w-5 bg-[#14367D] sm:w-7'
+                        : 'w-2 bg-[#D5E8F5] group-hover:w-3.5 group-hover:bg-[#87CEEB] sm:w-3 sm:group-hover:w-4'
                     }`}
                   />
                 </button>

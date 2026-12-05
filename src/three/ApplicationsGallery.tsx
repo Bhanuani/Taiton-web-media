@@ -16,7 +16,7 @@ interface ApplicationsGalleryProps {
   isMobile: boolean;
 }
 
-interface GalleryMaterials {
+export interface GalleryMaterials {
   goldFrame: THREE.MeshPhysicalMaterial;
   goldAnodizedExtrusion: THREE.MeshStandardMaterial;
   silverCutEnd: THREE.MeshStandardMaterial;
@@ -92,7 +92,7 @@ function createWardrobeProfileGeometry(): THREE.ExtrudeGeometry {
 /**
  * SYS-01: Black aluminium bi-fold / sliding-folding glass doors (Reference Image 1)
  */
-function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
+export function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
   const leafWidth = 0.255;
   const leafHeight = 1.66;
   const foldAngle = 0.72; // ~41° concertina accordion fold along left opening
@@ -159,7 +159,7 @@ function SlidingFoldingModel({ gm }: { gm: GalleryMaterials }) {
 /**
  * SYS-02: Brushed gold-framed corner glass shower enclosure (Reference Image 2)
  */
-function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
+export function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
   const W = 1.24;
   const D = 0.84;
   const H = 1.74;
@@ -252,7 +252,7 @@ function ShowerEnclosureModel({ gm }: { gm: GalleryMaterials }) {
 /**
  * SYS-03: TAITON Showroom Double Entrance Architectural Glass Door (Reference Image 3)
  */
-function OfficePartitionModel({ gm }: { gm: GalleryMaterials }) {
+export function OfficePartitionModel({ gm }: { gm: GalleryMaterials }) {
   const doorH = 1.48;
   const totalH = 1.82;
 

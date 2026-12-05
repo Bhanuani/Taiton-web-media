@@ -287,12 +287,12 @@ export function App() {
             onJumpToScene={handleJumpToScene}
           />
 
-          {/* Continuous ScrollTrack driving GSAP ScrollTrigger */}
+          {/* Continuous ScrollTrack driving GSAP ScrollTrigger across 13 scenes */}
           <div
             ref={scrollContainerRef}
             aria-hidden="true"
             className="relative z-10 pointer-events-none"
-            style={{ height: deviceTier.isMobile ? '620vh' : '780vh' }}
+            style={{ height: deviceTier.isMobile ? '1100vh' : '1350vh' }}
           />
         </>
       )}

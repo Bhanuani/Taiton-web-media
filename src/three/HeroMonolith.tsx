@@ -7,6 +7,9 @@ interface HeroMonolithProps {
   materials: TaitonMaterialSet;
   scrollProgressRef: React.MutableRefObject<number>;
   isMobile: boolean;
+  basePosition?: [number, number, number];
+  visibilityRange?: [number, number];
+  openRange?: [number, number];
 }
 
 /**
@@ -16,7 +19,14 @@ interface HeroMonolithProps {
  * transparent glass bays, parallel bi-parting sliding door panels, roller carriages,
  * and machined stainless D-pull handles on both faces.
  */
-export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMonolithProps) {
+export function HeroMonolith({
+  materials,
+  scrollProgressRef,
+  isMobile,
+  basePosition = [0, 0, 0],
+  visibilityRange = [0, 0.36],
+  openRange = [0.1, 0.27],
+}: HeroMonolithProps) {
   const rootRef = useRef<THREE.Group>(null);
   const leftDoorRef = useRef<THREE.Group>(null);
   const rightDoorRef = useRef<THREE.Group>(null);
@@ -102,8 +112,8 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
     entranceElapsed.current = Math.min(0.65, entranceElapsed.current + dt);
     const entranceEase = 1 - Math.pow(1 - entranceElapsed.current / 0.65, 3);
 
-    // Bi-parting sliding glass doors open smoothly along parallel tracks during Scene 02
-    const openAmount = THREE.MathUtils.smoothstep(p, 0.1, 0.27);
+    // Bi-parting sliding glass doors open smoothly along parallel tracks
+    const openAmount = THREE.MathUtils.smoothstep(p, openRange[0], openRange[1]);
     const targetDoorX = 0.92 + openAmount * 0.94;
 
     if (leftDoorRef.current && rightDoorRef.current) {
@@ -122,7 +132,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
     }
 
     if (rootRef.current) {
-      rootRef.current.visible = p < 0.36;
+      rootRef.current.visible = p >= visibilityRange[0] && p <= visibilityRange[1];
       const idleSway = Math.sin(state.clock.elapsedTime * 0.35) * 0.05;
       dragRotation.current.currentY = THREE.MathUtils.damp(
         dragRotation.current.currentY,
@@ -131,7 +141,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
         dt
       );
       rootRef.current.rotation.y = idleSway + dragRotation.current.currentY;
-      rootRef.current.position.y = THREE.MathUtils.lerp(-0.18, 0, entranceEase);
+      rootRef.current.position.y = basePosition[1] + THREE.MathUtils.lerp(-0.18, 0, entranceEase);
     }
   });
 
@@ -236,7 +246,7 @@ export function HeroMonolith({ materials, scrollProgressRef, isMobile }: HeroMon
   return (
     <group
       ref={rootRef}
-      position={[0, 0, 0]}
+      position={basePosition}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

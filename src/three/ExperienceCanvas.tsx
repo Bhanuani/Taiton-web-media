@@ -1,23 +1,26 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useProgress } from '@react-three/drei';
 import * as THREE from 'three';
 import { AtmosphericEnvironment } from './AtmosphericEnvironment';
 import { CameraRig } from './CameraRig';
 import { HeroMonolith } from './HeroMonolith';
+import { MilestonePlaceholderScene } from './MilestonePlaceholderScene';
 import { createTaitonMaterials } from './materials';
 import { getProceduralTextures } from './textures';
+import { MILESTONE_PLACEHOLDER_ASSETS } from '../data/milestoneAssets';
+import { getMilestoneOrigin } from '../data/scenes';
 import type { ApplicationSpec, DeviceTier } from '../types/scene';
 
-// Lazy-load heavy GLB-backed product scenes to keep initial bundle lean
+// Lazy-load heavy architectural product scenes to keep initial bundle lean
 const LazyAluminiumProfileShowcase = lazy(() =>
   import('./AluminiumProfileShowcase').then((m) => ({ default: m.AluminiumProfileShowcase }))
 );
 const LazyShowerEnclosureShowcase = lazy(() =>
   import('./ShowerEnclosureShowcase').then((m) => ({ default: m.ShowerEnclosureShowcase }))
 );
-const LazyApplicationsGallery = lazy(() =>
-  import('./ApplicationsGallery').then((m) => ({ default: m.ApplicationsGallery }))
+const LazyReusedMilestoneStation = lazy(() =>
+  import('./ReusedMilestoneStation').then((m) => ({ default: m.ReusedMilestoneStation }))
 );
 const LazyTaitonFinale = lazy(() =>
   import('./TaitonFinale').then((m) => ({ default: m.TaitonFinale }))
@@ -61,7 +64,9 @@ export function ExperienceCanvas({
   showroomReturnKey,
   onCrossedDoorway,
 }: ExperienceCanvasProps) {
-  const [inspectedOffset] = useState({ yaw: 0, pitch: 0, active: false });
+  void selectedApp;
+  void onSelectApp;
+  const [inspectedOffset] = useStateSafe();
   const isDraggingDoorRef = useRef(false);
 
   const materials = useMemo(
@@ -88,7 +93,7 @@ export function ExperienceCanvas({
         style={{ touchAction: 'pan-y' }}
         shadows={deviceTier.isMobile ? false : 'soft'}
         dpr={deviceTier.dpr}
-        camera={{ position: [0, 2.75, 14.2], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 520 }}
+        camera={{ position: [0, 2.35, 9.6], fov: deviceTier.isMobile ? 52 : 44, near: 0.1, far: 540 }}
         gl={{
           antialias: !deviceTier.isMobile,
           powerPreference: 'high-performance',
@@ -114,40 +119,149 @@ export function ExperienceCanvas({
           onCrossedDoorway={onCrossedDoorway}
         />
 
-        {/* Stage 2 Hero 3D Architectural Glass Partition */}
+        {/* Scene 02 (2018): Introducing Automatic Doors (Repositioned HeroMonolith bi-parting doors) */}
         <HeroMonolith
           materials={materials}
           scrollProgressRef={scrollProgressRef}
           isMobile={deviceTier.isMobile}
+          basePosition={getMilestoneOrigin(1)}
+          visibilityRange={[0.03, 0.21]}
+          openRange={[0.085, 0.145]}
         />
 
-        {/* Lazy-loaded GLB-backed Architectural Scenes */}
+        {/* 13 Chronological Staircase Product Journey Scenes (2017 -> 2027) */}
         <Suspense fallback={null}>
+          {/* Scene 01 (2017): Company Starts with Glass & Door Controller Hardware */}
+          <LazyShowerEnclosureShowcase
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            basePosition={getMilestoneOrigin(0)}
+            visibilityRange={[0.0, 0.14]}
+            swingRange={[0.015, 0.07]}
+          />
+
+          {/* Scene 03 (2019): RFID, Digital Locks & Lockers */}
+          <MilestonePlaceholderScene
+            asset={MILESTONE_PLACEHOLDER_ASSETS['03']}
+            position={getMilestoneOrigin(2)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.1, 0.29]}
+            isMobile={deviceTier.isMobile}
+          />
+
+          {/* Scene 04 (2019): MAXIA Luxury Shower Cubicles */}
+          <LazyReusedMilestoneStation
+            modelType="shower-cubicle"
+            position={getMilestoneOrigin(3)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.18, 0.36]}
+            isMobile={deviceTier.isMobile}
+            scale={1.45}
+          />
+
+          {/* Scene 05 (2020): Wardrobe Profiles */}
           <LazyAluminiumProfileShowcase
             materials={materials}
             scrollProgressRef={scrollProgressRef}
             isMobile={deviceTier.isMobile}
             isDraggingObjectRef={isDraggingDoorRef}
+            basePosition={getMilestoneOrigin(4)}
+            visibilityRange={[0.25, 0.44]}
+            spinCenter={0.34}
           />
-          <LazyShowerEnclosureShowcase
+
+          {/* Scene 06 (2021): TAVIC Office Partition & Telescopic Sliding Doors */}
+          <LazyReusedMilestoneStation
+            modelType="office-partition"
+            position={getMilestoneOrigin(5)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.33, 0.51]}
+            isMobile={deviceTier.isMobile}
+            scale={1.48}
           />
-          <LazyApplicationsGallery
+
+          {/* Scene 07 (2022): Railing */}
+          <MilestonePlaceholderScene
+            asset={MILESTONE_PLACEHOLDER_ASSETS['07']}
+            position={getMilestoneOrigin(6)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}
-            selectedApp={selectedApp}
-            onSelectApp={onSelectApp}
+            visibilityRange={[0.4, 0.59]}
             isMobile={deviceTier.isMobile}
           />
+
+          {/* Scene 08 (2023): External Sliding Folding Doors */}
+          <LazyReusedMilestoneStation
+            modelType="sliding-folding"
+            position={getMilestoneOrigin(7)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.48, 0.66]}
+            isMobile={deviceTier.isMobile}
+            scale={1.48}
+          />
+
+          {/* Scene 09 (2024): Times Glass Glass Industries */}
+          <MilestonePlaceholderScene
+            asset={MILESTONE_PLACEHOLDER_ASSETS['09']}
+            position={getMilestoneOrigin(8)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.55, 0.74]}
+            isMobile={deviceTier.isMobile}
+          />
+
+          {/* Scene 10 (2024): 5D Emboss Glass */}
+          <MilestonePlaceholderScene
+            asset={MILESTONE_PLACEHOLDER_ASSETS['10']}
+            position={getMilestoneOrigin(9)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.63, 0.81]}
+            isMobile={deviceTier.isMobile}
+          />
+
+          {/* Scene 11 (2025): Kitchen Profiles */}
+          <MilestonePlaceholderScene
+            asset={MILESTONE_PLACEHOLDER_ASSETS['11']}
+            position={getMilestoneOrigin(10)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.7, 0.89]}
+            isMobile={deviceTier.isMobile}
+          />
+
+          {/* Scene 12 (2026): Trillions Doors */}
           <LazyTaitonFinale
             materials={materials}
             scrollProgressRef={scrollProgressRef}
             particleCount={deviceTier.particleCount}
             isDraggingDoorRef={isDraggingDoorRef}
+            basePosition={getMilestoneOrigin(11)}
+            revealRange={[0.78, 0.84]}
+            convergeRange={[0.81, 0.88]}
+            uiMinProgress={0.835}
+            visibilityRange={[0.77, 0.96]}
+          />
+
+          {/* Scene 13 (2027): Trillions Windows */}
+          <MilestonePlaceholderScene
+            asset={MILESTONE_PLACEHOLDER_ASSETS['13']}
+            position={getMilestoneOrigin(12)}
+            materials={materials}
+            scrollProgressRef={scrollProgressRef}
+            visibilityRange={[0.86, 1.0]}
+            isMobile={deviceTier.isMobile}
           />
         </Suspense>
       </Canvas>
     </div>
   );
+}
+
+function useStateSafe() {
+  return useMemo(() => [{ yaw: 0, pitch: 0, active: false }] as const, []);
 }
