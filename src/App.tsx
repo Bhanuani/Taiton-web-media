@@ -185,7 +185,7 @@ export function App() {
           trigger: scrollContainerRef.current,
           start: 'top top',
           end: 'bottom bottom',
-          scrub: 0.65,
+          scrub: 0.45,
           onUpdate: (self) => {
             if (isTransitioningRef.current) return;
             scrollProgressRef.current = self.progress;

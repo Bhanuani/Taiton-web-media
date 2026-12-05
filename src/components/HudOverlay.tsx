@@ -303,7 +303,7 @@ export function HudOverlay({
                 <button
                   key={scene.id}
                   type="button"
-                  onClick={() => onJumpToScene(scene.range[0] + (scene.range[1] - scene.range[0]) * 0.28)}
+                  onClick={() => onJumpToScene(scene.range[0] + (scene.range[1] - scene.range[0]) * 0.9)}
                   title={`${scene.code} · ${scene.year} — ${scene.title}`}
                   aria-label={`Jump to Scene ${scene.code} (${scene.year}): ${scene.title}`}
                   className="group py-1 focus:outline-none"

@@ -227,20 +227,22 @@ export function camera09EpicDroneRevealAlt(origin: [number, number, number], u: 
 }
 
 /**
- * Scene 10 (2024): Crane Up (High Angle Reveal)
- * Opens low near plinth floor level and climbs cleanly up to a commanding high-angle overview of 5D Emboss Glass.
+ * Scene 10 (2024): Straight Front-Facing Perpendicular Reveal — 5D Emboss Glass Printing
+ * Moves smoothly straight forward along Z at exact center height of the Krishna & Radha glass artwork (y = 1.39m)
+ * with zero top-down tilt, framing the complete embossed glass panel cleanly head-on.
  */
 export function camera10CraneUpHighAngle(origin: [number, number, number], u: number): CameraPose {
   const e = easeInOutCubic(THREE.MathUtils.clamp(u, 0, 1));
   const [ox, oy, oz] = origin;
+  const centerY = oy + 1.39;
   return {
     position: [
-      ox + THREE.MathUtils.lerp(0.65, 0, e),
-      oy + THREE.MathUtils.lerp(0.9, 4.95, e),
-      oz + THREE.MathUtils.lerp(5.2, 6.75, e),
+      ox,
+      centerY,
+      oz + THREE.MathUtils.lerp(7.6, 5.15, e),
     ],
-    target: [ox, oy + THREE.MathUtils.lerp(1.4, 1.2, e), oz],
-    fov: THREE.MathUtils.lerp(38, 45, e),
+    target: [ox, centerY, oz],
+    fov: 40,
     roll: 0,
   };
 }
@@ -327,10 +329,11 @@ export const SCENE_CAMERA_EVALUATORS: SceneCameraEvaluator[] = [
 ];
 
 /**
- * Evaluates the active scene's dedicated camera movement and blends smoothly across scene boundaries
- * so scrolling or jumping between any two chronological scenes is C¹ continuous with zero cuts.
+ * Evaluates the active scene's camera pose purely as a deterministic, reversible function
+ * of scroll progress `progress ∈ [0, 1]` with C¹ cross-scene transitions.
+ * Scrolling down advances forward; scrolling up reverses identically; stopping scroll stops the camera.
  */
-export function evaluateJourneyCamera(progress: number, arrivalBoostU = 1): CameraPose {
+export function evaluateJourneyCamera(progress: number): CameraPose {
   const p = THREE.MathUtils.clamp(progress, 0, 1);
 
   let idx = 0;
@@ -344,24 +347,23 @@ export function evaluateJourneyCamera(progress: number, arrivalBoostU = 1): Came
   const [rStart, rEnd] = scene.range;
   const span = Math.max(rEnd - rStart, 0.0001);
   const scrollU = THREE.MathUtils.clamp((p - rStart) / span, 0, 1);
-
-  // Combine scroll progress with arrival showcase progress so both scrolling & timeline jumps show the full move
-  const effectiveU = Math.min(1, Math.max(scrollU, arrivalBoostU));
   const origin = getMilestoneOrigin(idx);
-  const currentPose = SCENE_CAMERA_EVALUATORS[idx](origin, effectiveU);
 
   if (idx === 0) {
-    return currentPose;
+    return SCENE_CAMERA_EVALUATORS[0](origin, scrollU);
   }
 
-  // Smooth C¹ cross-fade over the first 20% of each scene from the preceding scene's resting frame
-  const blendWindow = 0.2;
+  // First 24% of each scene smoothly bridges from previous scene's end pose to this scene's start pose;
+  // Remaining 76% scrubs 1:1 through this scene's dedicated camera movement in both directions.
+  const blendWindow = 0.24;
   if (scrollU < blendWindow) {
     const prevOrigin = getMilestoneOrigin(idx - 1);
     const prevEndPose = SCENE_CAMERA_EVALUATORS[idx - 1](prevOrigin, 1);
+    const currStartPose = SCENE_CAMERA_EVALUATORS[idx](origin, 0);
     const alpha = easeInOutCubic(scrollU / blendWindow);
-    return lerpPose(prevEndPose, currentPose, alpha);
+    return lerpPose(prevEndPose, currStartPose, alpha);
   }
 
-  return currentPose;
+  const sceneU = THREE.MathUtils.clamp((scrollU - blendWindow) / (1 - blendWindow), 0, 1);
+  return SCENE_CAMERA_EVALUATORS[idx](origin, sceneU);
 }
