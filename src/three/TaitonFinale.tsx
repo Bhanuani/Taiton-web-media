@@ -396,6 +396,7 @@ interface InteractiveDoorStationProps {
   spec: DoorSpec;
   index: number;
   targetYawRef: React.MutableRefObject<number>;
+  targetPitchRef: React.MutableRefObject<number>;
   baseYaw: number;
   isDraggingAnyRef: React.MutableRefObject<boolean>;
   onStartDrag: (index: number, clientX: number, clientY: number, pointerId: number) => void;
@@ -411,6 +412,7 @@ function InteractiveDoorStation({
   spec,
   index,
   targetYawRef,
+  targetPitchRef,
   baseYaw,
   isDraggingAnyRef,
   onStartDrag,
@@ -423,13 +425,17 @@ function InteractiveDoorStation({
 }: InteractiveDoorStationProps) {
   const pivotRef = useRef<THREE.Group>(null);
   const currentYaw = useRef(baseYaw);
+  const currentPitch = useRef(0);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     currentYaw.current = THREE.MathUtils.damp(currentYaw.current, targetYawRef.current, 7.5, dt);
+    currentPitch.current = THREE.MathUtils.damp(currentPitch.current, targetPitchRef.current, 7.5, dt);
 
     if (pivotRef.current) {
+      pivotRef.current.rotation.order = 'YXZ';
       pivotRef.current.rotation.y = currentYaw.current;
+      pivotRef.current.rotation.x = currentPitch.current;
     }
   });
 
@@ -571,22 +577,38 @@ export function TaitonFinale({
     useRef(DOORS[4].baseYaw),
   ];
 
+  const targetPitchRefs = [
+    useRef(0),
+    useRef(0),
+    useRef(0),
+    useRef(0),
+    useRef(0),
+  ];
+
   const activeDragRef = useRef<{
     doorIdx: number;
     downX: number;
     downY: number;
     lastX: number;
+    lastY: number;
     movedDist: number;
     pointerId: number;
   } | null>(null);
 
   const syncDirtyMask = useCallback(() => {
-    setDirtyMask(DOORS.map((d, i) => Math.abs(targetYawRefs[i].current - d.baseYaw) > 0.02));
+    setDirtyMask(
+      DOORS.map(
+        (d, i) =>
+          Math.abs(targetYawRefs[i].current - d.baseYaw) > 0.02 ||
+          Math.abs(targetPitchRefs[i].current) > 0.02
+      )
+    );
   }, []);
 
   const resetDoor = useCallback(
     (index: number) => {
       targetYawRefs[index].current = DOORS[index].baseYaw;
+      targetPitchRefs[index].current = 0;
       syncDirtyMask();
     },
     [syncDirtyMask]
@@ -595,6 +617,7 @@ export function TaitonFinale({
   const resetAllDoors = useCallback(() => {
     DOORS.forEach((d, i) => {
       targetYawRefs[i].current = d.baseYaw;
+      targetPitchRefs[i].current = 0;
     });
     setDirtyMask([false, false, false, false, false]);
   }, []);
@@ -606,6 +629,7 @@ export function TaitonFinale({
         downX: clientX,
         downY: clientY,
         lastX: clientX,
+        lastY: clientY,
         movedDist: 0,
         pointerId,
       };
@@ -622,11 +646,18 @@ export function TaitonFinale({
       if (!drag || e.pointerId !== drag.pointerId) return;
 
       const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
       drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
       drag.movedDist = Math.hypot(e.clientX - drag.downX, e.clientY - drag.downY);
 
-      // Pure vertical-axis 360° rotation keeps door bottoms flush on plinth with zero clipping
+      // Simultaneous 360° sideways (Y-axis) and clamped up-and-down (X-axis) inspection
       targetYawRefs[drag.doorIdx].current += dx * 0.009;
+      targetPitchRefs[drag.doorIdx].current = THREE.MathUtils.clamp(
+        targetPitchRefs[drag.doorIdx].current + dy * 0.007,
+        -1.08,
+        1.08
+      );
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -1029,6 +1060,7 @@ export function TaitonFinale({
           spec={DOORS[0]}
           index={0}
           targetYawRef={targetYawRefs[0]}
+          targetPitchRef={targetPitchRefs[0]}
           baseYaw={DOORS[0].baseYaw}
           isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
@@ -1108,6 +1140,7 @@ export function TaitonFinale({
           spec={DOORS[1]}
           index={1}
           targetYawRef={targetYawRefs[1]}
+          targetPitchRef={targetPitchRefs[1]}
           baseYaw={DOORS[1].baseYaw}
           isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
@@ -1199,6 +1232,7 @@ export function TaitonFinale({
             spec={DOORS[2]}
             index={2}
             targetYawRef={targetYawRefs[2]}
+            targetPitchRef={targetPitchRefs[2]}
             baseYaw={DOORS[2].baseYaw}
             isDraggingAnyRef={isDraggingDoorRef}
             onStartDrag={startDrag}
@@ -1262,6 +1296,7 @@ export function TaitonFinale({
           spec={DOORS[3]}
           index={3}
           targetYawRef={targetYawRefs[3]}
+          targetPitchRef={targetPitchRefs[3]}
           baseYaw={DOORS[3].baseYaw}
           isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}
@@ -1321,6 +1356,7 @@ export function TaitonFinale({
           spec={DOORS[4]}
           index={4}
           targetYawRef={targetYawRefs[4]}
+          targetPitchRef={targetPitchRefs[4]}
           baseYaw={DOORS[4].baseYaw}
           isDraggingAnyRef={isDraggingDoorRef}
           onStartDrag={startDrag}

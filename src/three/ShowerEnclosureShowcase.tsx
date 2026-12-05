@@ -45,9 +45,12 @@ export function ShowerEnclosureShowcase({
     downX: 0,
     downY: 0,
     lastX: 0,
+    lastY: 0,
     movedDist: 0,
     targetYaw: 0,
     currentYaw: 0,
+    targetPitch: 0,
+    currentPitch: 0,
   });
 
   useEffect(() => {
@@ -55,9 +58,12 @@ export function ShowerEnclosureShowcase({
       const ds = dragState.current;
       if (!ds.dragging || e.pointerId !== ds.pointerId) return;
       const dx = e.clientX - ds.lastX;
+      const dy = e.clientY - ds.lastY;
       ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
       ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
       ds.targetYaw += dx * 0.008;
+      ds.targetPitch = THREE.MathUtils.clamp(ds.targetPitch + dy * 0.007, -1.0, 1.0);
     };
 
     const handleUp = (e: PointerEvent) => {
@@ -79,6 +85,7 @@ export function ShowerEnclosureShowcase({
       if (custom.detail?.sceneIndex !== 1) return;
       if (custom.detail.action === 'reset') {
         dragState.current.targetYaw = 0;
+        dragState.current.targetPitch = 0;
       } else {
         dragState.current.targetYaw += Math.PI * 2;
       }
@@ -216,7 +223,15 @@ export function ShowerEnclosureShowcase({
         7.5,
         dt
       );
+      dragState.current.currentPitch = THREE.MathUtils.damp(
+        dragState.current.currentPitch,
+        dragState.current.targetPitch,
+        7.5,
+        dt
+      );
+      turntableRef.current.rotation.order = 'YXZ';
       turntableRef.current.rotation.y = dragState.current.currentYaw;
+      turntableRef.current.rotation.x = dragState.current.currentPitch;
     }
   });
 
@@ -234,6 +249,7 @@ export function ShowerEnclosureShowcase({
         dragState.current.downX = e.clientX;
         dragState.current.downY = e.clientY;
         dragState.current.lastX = e.clientX;
+        dragState.current.lastY = e.clientY;
         dragState.current.movedDist = 0;
         if (isDraggingObjectRef) isDraggingObjectRef.current = true;
         document.body.style.cursor = 'grabbing';
@@ -241,6 +257,7 @@ export function ShowerEnclosureShowcase({
       onDoubleClick={(e) => {
         e.stopPropagation();
         dragState.current.targetYaw = 0;
+        dragState.current.targetPitch = 0;
       }}
     >
       {/* Grounded Circular Stone & Anodized Aluminium Exhibition Pad (flush at y = 0..0.08) */}
@@ -252,7 +269,9 @@ export function ShowerEnclosureShowcase({
         <meshBasicMaterial color="#87CEEB" transparent opacity={0.62} side={THREE.DoubleSide} />
       </mesh>
 
-      <group ref={turntableRef} position={[0, 0.08, 0]} scale={MODEL_DISPLAY_SCALE}>
+      {/* Centered Vertical & Horizontal Pivot for Full 360° + Up/Down Inspection */}
+      <group ref={turntableRef} position={[0, 0.08 + 1.34 * MODEL_DISPLAY_SCALE, 0]} scale={MODEL_DISPLAY_SCALE}>
+        <group position={[0, -1.34, 0]}>
         {/* Top Horizontal Stainless Steel Transom Support Rail */}
         <mesh
           position={[0.02, topEdgeY - 0.028, 0]}
@@ -458,6 +477,7 @@ export function ShowerEnclosureShowcase({
             ))}
           </group>
           </group>
+        </group>
         </group>
       </group>
     </group>

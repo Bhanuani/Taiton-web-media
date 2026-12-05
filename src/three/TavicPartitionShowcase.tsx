@@ -41,9 +41,12 @@ export function TavicPartitionShowcase({
     downX: 0,
     downY: 0,
     lastX: 0,
+    lastY: 0,
     movedDist: 0,
     targetYaw: 0,
     currentYaw: 0,
+    targetPitch: 0,
+    currentPitch: 0,
   });
 
   const officeConcrete = useMemo(
@@ -87,9 +90,12 @@ export function TavicPartitionShowcase({
       const ds = dragState.current;
       if (!ds.dragging || e.pointerId !== ds.pointerId) return;
       const dx = e.clientX - ds.lastX;
+      const dy = e.clientY - ds.lastY;
       ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
       ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
       ds.targetYaw += dx * 0.008;
+      ds.targetPitch = THREE.MathUtils.clamp(ds.targetPitch + dy * 0.007, -1.0, 1.0);
     };
 
     const handleUp = (e: PointerEvent) => {
@@ -110,6 +116,7 @@ export function TavicPartitionShowcase({
       if (custom.detail?.sceneIndex !== 6) return;
       if (custom.detail.action === 'reset') {
         dragState.current.targetYaw = 0;
+        dragState.current.targetPitch = 0;
       } else {
         dragState.current.targetYaw += Math.PI * 2;
       }
@@ -142,7 +149,15 @@ export function TavicPartitionShowcase({
         7.5,
         dt
       );
+      dragState.current.currentPitch = THREE.MathUtils.damp(
+        dragState.current.currentPitch,
+        dragState.current.targetPitch,
+        7.5,
+        dt
+      );
+      turntableRef.current.rotation.order = 'YXZ';
       turntableRef.current.rotation.y = dragState.current.currentYaw;
+      turntableRef.current.rotation.x = dragState.current.currentPitch;
     }
 
     const travel = doorsOpen ? 0.52 : 0;
@@ -176,6 +191,7 @@ export function TavicPartitionShowcase({
         ds.downX = e.clientX;
         ds.downY = e.clientY;
         ds.lastX = e.clientX;
+        ds.lastY = e.clientY;
         ds.movedDist = 0;
         if (isDraggingObjectRef) isDraggingObjectRef.current = true;
         document.body.style.cursor = 'grabbing';
@@ -183,20 +199,24 @@ export function TavicPartitionShowcase({
       onDoubleClick={(e) => {
         e.stopPropagation();
         dragState.current.targetYaw = 0;
+        dragState.current.targetPitch = 0;
       }}
     >
       <pointLight position={[0, 3.6, 3.6]} intensity={26} distance={13} decay={2} color="#EAF5FF" />
       <pointLight position={[0, 2.8, -3.4]} intensity={16} distance={12} decay={2} color="#DCEEFF" />
 
-      <group ref={turntableRef} scale={displayScale}>
-        {/* Grounded Executive Office Concrete Suite Floor Pad (flush on y = 0..0.08) */}
+      {/* Grounded Stationary Concrete Office Floor Slab flush on y = 0 */}
+      <group scale={displayScale}>
         <mesh position={[0, 0.04, 0]} material={officeConcrete} receiveShadow castShadow>
           <boxGeometry args={[4.6, 0.08, 1.75]} />
         </mesh>
         <mesh position={[0, 0.084, 0.86]} material={materials.titaniumAccent}>
           <boxGeometry args={[4.54, 0.008, 0.014]} />
         </mesh>
+      </group>
 
+      <group ref={turntableRef} position={[0, 1.33 * displayScale, 0]} scale={displayScale}>
+        <group position={[0, -1.33, 0]}>
         {/* Structural Wall Assembly flush atop suite pad (min.y = 0.08) */}
         <group position={[0, 0.08, 0]}>
           {/* Continuous Ceiling Deflection Header & Bottom Floor Channel */}
@@ -283,6 +303,7 @@ export function TavicPartitionShowcase({
               </>
             )}
           </group>
+        </group>
         </group>
       </group>
     </group>

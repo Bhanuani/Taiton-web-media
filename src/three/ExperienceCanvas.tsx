@@ -37,6 +37,9 @@ const LazyRailingShowcase = lazy(() =>
 const LazyTrillionsWindowsShowcase = lazy(() =>
   import('./TrillionsWindowsShowcase').then((m) => ({ default: m.TrillionsWindowsShowcase }))
 );
+const LazyEmbossGlassShowcase = lazy(() =>
+  import('./EmbossGlassShowcase').then((m) => ({ default: m.EmbossGlassShowcase }))
+);
 
 interface ExperienceCanvasProps {
   scrollProgressRef: React.MutableRefObject<number>;
@@ -232,9 +235,8 @@ export function ExperienceCanvas({
             isDraggingObjectRef={isDraggingDoorRef}
           />
 
-          {/* Scene 10 (2024): 5D Emboss Glass */}
-          <MilestonePlaceholderScene
-            asset={MILESTONE_PLACEHOLDER_ASSETS['10']}
+          {/* Scene 10 (2024): 5D Emboss Glass — Uploaded Krishna & Radha 5D Embossed Glass Panel */}
+          <LazyEmbossGlassShowcase
             position={getMilestoneOrigin(9)}
             materials={materials}
             scrollProgressRef={scrollProgressRef}

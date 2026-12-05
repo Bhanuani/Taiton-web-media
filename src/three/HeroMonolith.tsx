@@ -39,11 +39,14 @@ export function HeroMonolith({
   const dragRotation = useRef({
     targetY: 0,
     currentY: 0,
+    targetX: 0,
+    currentX: 0,
     dragging: false,
     pointerId: null as number | null,
     downX: 0,
     downY: 0,
     lastX: 0,
+    lastY: 0,
     movedDist: 0,
   });
 
@@ -123,10 +126,13 @@ export function HeroMonolith({
       const ds = dragRotation.current;
       if (!ds.dragging || e.pointerId !== ds.pointerId) return;
       const dx = e.clientX - ds.lastX;
+      const dy = e.clientY - ds.lastY;
       ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
       ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
-      // Full unrestricted 360-degree vertical-axis product inspection
+      // Full 360° sideways (Y-axis) + smooth clamped up-and-down (X-axis) inspection
       ds.targetY += dx * 0.008;
+      ds.targetX = THREE.MathUtils.clamp(ds.targetX + dy * 0.007, -1.05, 1.05);
     };
 
     const handleUp = (e: PointerEvent) => {
@@ -148,6 +154,7 @@ export function HeroMonolith({
       if (custom.detail?.sceneIndex !== 2) return;
       if (custom.detail.action === 'reset') {
         dragRotation.current.targetY = 0;
+        dragRotation.current.targetX = 0;
       } else {
         dragRotation.current.targetY += Math.PI * 2;
       }
@@ -202,7 +209,15 @@ export function HeroMonolith({
         7.5,
         dt
       );
+      dragRotation.current.currentX = THREE.MathUtils.damp(
+        dragRotation.current.currentX,
+        dragRotation.current.targetX,
+        7.5,
+        dt
+      );
+      spinGroupRef.current.rotation.order = 'YXZ';
       spinGroupRef.current.rotation.y = dragRotation.current.currentY;
+      spinGroupRef.current.rotation.x = dragRotation.current.currentX;
     }
   });
 
@@ -214,6 +229,7 @@ export function HeroMonolith({
     ds.downX = e.clientX;
     ds.downY = e.clientY;
     ds.lastX = e.clientX;
+    ds.lastY = e.clientY;
     ds.movedDist = 0;
     if (isDraggingObjectRef) isDraggingObjectRef.current = true;
     document.body.style.cursor = 'grabbing';
@@ -295,6 +311,8 @@ export function HeroMonolith({
     );
   };
 
+  const heroScale = isMobile ? 0.56 : 0.68;
+
   return (
     <group
       ref={rootRef}
@@ -303,12 +321,18 @@ export function HeroMonolith({
       onDoubleClick={(e) => {
         e.stopPropagation();
         dragRotation.current.targetY = 0;
+        dragRotation.current.targetX = 0;
       }}
     >
-      <group ref={spinGroupRef} scale={isMobile ? 0.56 : 0.68}>
-        {/* Stepped Architectural Limestone & Brushed Aluminium Threshold Plinth (flush on y = 0) */}
+      {/* Stationary Stepped Limestone Plinth flush at y = 0 */}
+      <group scale={heroScale}>
         <mesh geometry={geometries.plinthOuter} material={materials.architecturalStone} position={[0, 0.04, 0]} receiveShadow castShadow />
         <mesh geometry={geometries.plinthInner} material={materials.silverAluminium} position={[0, 0.105, 0]} receiveShadow castShadow />
+      </group>
+
+      {/* Vertically Centered 3D Rotatable Aluminium Door & Frame Assembly (rotates around Y and X cleanly) */}
+      <group ref={spinGroupRef} position={[0, 2.52 * heroScale, 0]} scale={heroScale}>
+        <group position={[0, -2.52, 0]}>
 
       {/* Outer Vertical Jamb Profiles & Champagne Gold Architectural Reveals */}
       {[-2.66, 2.66].map((x) => (
@@ -364,6 +388,7 @@ export function HeroMonolith({
       {/* Inner Bi-Parting Sliding Glass Door Panels (Front Track Plane z = +0.065) */}
       {renderSlidingDoor('left')}
       {renderSlidingDoor('right')}
+        </group>
       </group>
     </group>
   );

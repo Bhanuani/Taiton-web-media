@@ -48,9 +48,12 @@ export function ReusedMilestoneStation({
     downX: 0,
     downY: 0,
     lastX: 0,
+    lastY: 0,
     movedDist: 0,
     targetYaw: 0,
     currentYaw: 0,
+    targetPitch: 0,
+    currentPitch: 0,
   });
 
   const galleryMaterials = useMemo<GalleryMaterials>(() => {
@@ -123,9 +126,12 @@ export function ReusedMilestoneStation({
       const ds = dragState.current;
       if (!ds.dragging || e.pointerId !== ds.pointerId) return;
       const dx = e.clientX - ds.lastX;
+      const dy = e.clientY - ds.lastY;
       ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
       ds.movedDist = Math.hypot(e.clientX - ds.downX, e.clientY - ds.downY);
       ds.targetYaw += dx * 0.008;
+      ds.targetPitch = THREE.MathUtils.clamp(ds.targetPitch + dy * 0.007, -1.0, 1.0);
     };
 
     const handleUp = (e: PointerEvent) => {
@@ -146,6 +152,7 @@ export function ReusedMilestoneStation({
       if (custom.detail?.sceneIndex !== sceneIndex) return;
       if (custom.detail.action === 'reset') {
         dragState.current.targetYaw = 0;
+        dragState.current.targetPitch = 0;
       } else {
         dragState.current.targetYaw += Math.PI * 2;
       }
@@ -178,7 +185,15 @@ export function ReusedMilestoneStation({
         7.5,
         dt
       );
+      dragState.current.currentPitch = THREE.MathUtils.damp(
+        dragState.current.currentPitch,
+        dragState.current.targetPitch,
+        7.5,
+        dt
+      );
+      spinGroupRef.current.rotation.order = 'YXZ';
       spinGroupRef.current.rotation.y = dragState.current.currentYaw;
+      spinGroupRef.current.rotation.x = dragState.current.currentPitch;
     }
   });
 
@@ -196,6 +211,7 @@ export function ReusedMilestoneStation({
         ds.downX = e.clientX;
         ds.downY = e.clientY;
         ds.lastX = e.clientX;
+        ds.lastY = e.clientY;
         ds.movedDist = 0;
         if (isDraggingObjectRef) isDraggingObjectRef.current = true;
         document.body.style.cursor = 'grabbing';
@@ -203,6 +219,7 @@ export function ReusedMilestoneStation({
       onDoubleClick={(e) => {
         e.stopPropagation();
         dragState.current.targetYaw = 0;
+        dragState.current.targetPitch = 0;
       }}
     >
       <pointLight position={[2.2, 3.6, 2.8]} intensity={24} distance={12} decay={2} color="#FFF6E5" />
@@ -231,10 +248,12 @@ export function ReusedMilestoneStation({
         </group>
       )}
 
-      <group ref={spinGroupRef} position={[0, 0.12, 0]} scale={resolvedScale}>
-        {modelType === 'shower-cubicle' && <ShowerEnclosureModel gm={galleryMaterials} isOpen={doorOpen} />}
-        {modelType === 'office-partition' && <OfficePartitionModel gm={galleryMaterials} isOpen={doorOpen} />}
-        {modelType === 'sliding-folding' && <SlidingFoldingModel gm={galleryMaterials} isOpen={doorOpen} />}
+      <group ref={spinGroupRef} position={[0, 0.12 + 0.88 * resolvedScale, 0]} scale={resolvedScale}>
+        <group position={[0, -0.88, 0]}>
+          {modelType === 'shower-cubicle' && <ShowerEnclosureModel gm={galleryMaterials} isOpen={doorOpen} />}
+          {modelType === 'office-partition' && <OfficePartitionModel gm={galleryMaterials} isOpen={doorOpen} />}
+          {modelType === 'sliding-folding' && <SlidingFoldingModel gm={galleryMaterials} isOpen={doorOpen} />}
+        </group>
       </group>
     </group>
   );
