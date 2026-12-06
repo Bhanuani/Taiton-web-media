@@ -140,7 +140,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const heroSectionRef = useRef<HTMLElement>(null);
   const heroSlide1VideoRef = useRef<HTMLVideoElement | null>(null);
   const heroSlide2VideoRef = useRef<HTMLVideoElement | null>(null);
-  const heroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const heroSlideRefs = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
+  const heroAnimationsRef = useRef<[Animation | null, Animation | null]>([null, null]);
+  const heroAnimSeqRef = useRef<number>(0);
+  const heroSlideRef = useRef<0 | 1>(0);
+  const heroTouchStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const [heroSlide, setHeroSlide] = useState<0 | 1>(0);
   const [slide2Activated, setSlide2Activated] = useState(false);
   const galleryIntroRef = useRef<HTMLElement>(null);
@@ -218,6 +222,91 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
     }
   }, [heroSlide]);
 
+  useEffect(() => {
+    const s0 = heroSlideRefs.current[0];
+    const s1 = heroSlideRefs.current[1];
+    if (s0) {
+      s0.style.transform = 'translateX(0%)';
+      s0.style.zIndex = '2';
+    }
+    if (s1) {
+      s1.style.transform = 'translateX(100%)';
+      s1.style.zIndex = '1';
+    }
+    return () => {
+      heroAnimationsRef.current.forEach((anim) => {
+        if (anim) {
+          anim.onfinish = null;
+          anim.cancel();
+        }
+      });
+    };
+  }, []);
+
+  const goToHeroSlide = (targetSlide: 0 | 1, dir: 1 | -1) => {
+    const current = heroSlideRef.current;
+    if (targetSlide === current) return;
+
+    const outgoingEl = heroSlideRefs.current[current];
+    const incomingEl = heroSlideRefs.current[targetSlide];
+    const seq = ++heroAnimSeqRef.current;
+
+    heroAnimationsRef.current.forEach((anim) => {
+      if (!anim) return;
+      anim.onfinish = null;
+      anim.cancel();
+    });
+    heroAnimationsRef.current = [null, null];
+
+    heroSlideRef.current = targetSlide;
+    setHeroSlide(targetSlide);
+
+    if (!outgoingEl || !incomingEl) return;
+
+    const endOutgoing = `translateX(${-dir * 100}%)`;
+    const startIncoming = `translateX(${dir * 100}%)`;
+
+    if (shouldReduceMotion || typeof incomingEl.animate !== 'function') {
+      outgoingEl.style.transform = endOutgoing;
+      outgoingEl.style.zIndex = '1';
+      incomingEl.style.transform = 'translateX(0%)';
+      incomingEl.style.zIndex = '2';
+      return;
+    }
+
+    outgoingEl.style.transform = 'translateX(0%)';
+    outgoingEl.style.zIndex = '1';
+    incomingEl.style.transform = startIncoming;
+    incomingEl.style.zIndex = '2';
+
+    const timing: KeyframeAnimationOptions = {
+      duration: 700,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'forwards',
+    };
+
+    const outAnim = outgoingEl.animate(
+      [{ transform: 'translateX(0%)' }, { transform: endOutgoing }],
+      timing
+    );
+    const inAnim = incomingEl.animate(
+      [{ transform: startIncoming }, { transform: 'translateX(0%)' }],
+      timing
+    );
+
+    heroAnimationsRef.current = [outAnim, inAnim];
+    inAnim.onfinish = () => {
+      if (heroAnimSeqRef.current !== seq) return;
+      outgoingEl.style.transform = endOutgoing;
+      incomingEl.style.transform = 'translateX(0%)';
+      outgoingEl.style.zIndex = '1';
+      incomingEl.style.zIndex = '2';
+      outAnim.cancel();
+      inAnim.cancel();
+      heroAnimationsRef.current = [null, null];
+    };
+  };
+
   const handleHeroTouchStart = (e: React.TouchEvent<HTMLElement>) => {
     if (e.touches.length !== 1) {
       heroTouchStartRef.current = null;
@@ -228,15 +317,18 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       return;
     }
     const touch = e.touches[0];
-    heroTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    heroTouchStartRef.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
   };
 
   const handleHeroTouchMove = (e: React.TouchEvent<HTMLElement>) => {
     const start = heroTouchStartRef.current;
     if (!start || e.touches.length !== 1) return;
 
-    const dx = e.touches[0].clientX - start.x;
-    const dy = e.touches[0].clientY - start.y;
+    const touch = Array.from(e.touches).find((t) => t.identifier === start.id);
+    if (!touch) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
 
     // Cancel swipe tracking if the user is scrolling vertically
     if (Math.abs(dy) > Math.abs(dx) * 1.15 && Math.abs(dy) >= 12) {
@@ -247,14 +339,18 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const handleHeroTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
     const start = heroTouchStartRef.current;
     heroTouchStartRef.current = null;
-    if (!start || e.changedTouches.length === 0) return;
+    if (!start) return;
 
-    const touch = e.changedTouches[0];
+    const touch = Array.from(e.changedTouches).find((t) => t.identifier === start.id);
+    if (!touch) return;
+
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
 
     if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      setHeroSlide((prev) => (dx < 0 ? (prev === 1 ? 0 : 1) : prev === 0 ? 1 : 0));
+      const nextSlide: 0 | 1 = heroSlideRef.current === 0 ? 1 : 0;
+      const dir: 1 | -1 = dx < 0 ? 1 : -1;
+      goToHeroSlide(nextSlide, dir);
     }
   };
 
@@ -535,14 +631,16 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         onTouchCancel={() => {
           heroTouchStartRef.current = null;
         }}
-        className="relative z-10 w-full touch-pan-y overflow-hidden border-b border-[#D5E8F5] bg-[#14367D]"
+        className="relative z-10 min-h-[540px] w-full touch-pan-y overflow-hidden border-b border-[#D5E8F5] bg-[#14367D] lg:min-h-0 lg:aspect-video"
       >
-        <div
-          style={{ transform: `translateX(-${heroSlide * 100}%)` }}
-          className="flex w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-        >
+        <div className="relative h-full min-h-[540px] w-full lg:min-h-0 lg:aspect-video">
           {/* Slide 1: Existing Hero Banner (Preserved Exactly) */}
-          <div className="relative flex min-h-[540px] w-full shrink-0 items-end overflow-hidden bg-[#14367D] lg:min-h-0 lg:aspect-video">
+          <div
+            ref={(el) => {
+              heroSlideRefs.current[0] = el;
+            }}
+            className="absolute inset-0 flex h-full w-full items-end overflow-hidden bg-[#14367D] will-change-transform"
+          >
             <motion.div
               aria-hidden="true"
               initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.035 }}
@@ -637,7 +735,12 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           </div>
 
           {/* Slide 2: Uploaded Doors Product Showcase Video */}
-          <div className="relative flex min-h-[540px] w-full shrink-0 items-center justify-center overflow-hidden bg-[#000000] lg:min-h-0 lg:aspect-video">
+          <div
+            ref={(el) => {
+              heroSlideRefs.current[1] = el;
+            }}
+            className="absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-[#000000] will-change-transform"
+          >
             <video
               ref={heroSlide2VideoRef}
               className="h-full w-full object-cover object-center"
@@ -651,7 +754,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               playsInline
               preload={slide2Activated || heroSlide === 1 ? 'auto' : 'none'}
               onCanPlay={(e) => {
-                if (heroSlide === 1 && e.currentTarget.paused) {
+                if (heroSlideRef.current === 1 && e.currentTarget.paused) {
                   e.currentTarget.muted = true;
                   const p = e.currentTarget.play();
                   if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -665,7 +768,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
         {/* Hero Slider Navigation Arrows */}
         <button
           type="button"
-          onClick={() => setHeroSlide((prev) => (prev === 0 ? 1 : 0))}
+          onClick={() => goToHeroSlide(heroSlideRef.current === 0 ? 1 : 0, -1)}
           aria-label="Previous hero slide"
           className="absolute left-3 top-[38%] z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-[#172B3A]/45 text-white backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#14367D]/75 hover:text-[#87CEEB] sm:left-5 sm:top-1/2 sm:h-11 sm:w-11"
         >
@@ -674,7 +777,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
 
         <button
           type="button"
-          onClick={() => setHeroSlide((prev) => (prev === 1 ? 0 : 1))}
+          onClick={() => goToHeroSlide(heroSlideRef.current === 1 ? 0 : 1, 1)}
           aria-label="Next hero slide"
           className="absolute right-3 top-[38%] z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-[#172B3A]/45 text-white backdrop-blur-md transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#14367D]/75 hover:text-[#87CEEB] sm:right-5 sm:top-1/2 sm:h-11 sm:w-11"
         >
@@ -687,7 +790,12 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <button
               key={idx}
               type="button"
-              onClick={() => setHeroSlide(idx as 0 | 1)}
+              onClick={() => {
+                const target = idx as 0 | 1;
+                if (target !== heroSlideRef.current) {
+                  goToHeroSlide(target, target > heroSlideRef.current ? 1 : -1);
+                }
+              }}
               aria-label={`Show hero slide ${idx + 1}`}
               aria-current={heroSlide === idx ? 'true' : undefined}
               className={`h-2 rounded-full transition-all duration-300 ${
