@@ -147,33 +147,17 @@ interface CategoryShowcaseCarouselProps {
   registerCardRef?: (id: string, el: HTMLElement | null) => void;
 }
 
-const arcTransition = {
-  duration: 0.72,
-  ease: [0.22, 1, 0.36, 1] as const,
-};
+function getWrappedDelta(index: number, activeIndex: number, total: number): number {
+  let delta = (((index - activeIndex) % total) + total) % total;
+  if (delta > total / 2) {
+    delta -= total;
+  }
+  return delta;
+}
 
-const arcVariants = {
-  enter: (direction: number) => ({
-    x: direction >= 0 ? 190 : -190,
-    y: 120,
-    scale: 0.44,
-    rotate: direction >= 0 ? 7 : -7,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    y: 0,
-    scale: 1,
-    rotate: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction >= 0 ? -190 : 190,
-    y: 120,
-    scale: 0.44,
-    rotate: direction >= 0 ? -7 : 7,
-    opacity: 0,
-  }),
+const perspectiveTransition = {
+  duration: 0.68,
+  ease: [0.22, 1, 0.36, 1] as const,
 };
 
 export function CategoryShowcaseCarousel({
@@ -185,10 +169,12 @@ export function CategoryShowcaseCarousel({
   registerCardRef,
 }: CategoryShowcaseCarouselProps) {
   const shouldReduceMotion = useReducedMotion();
-  const [direction, setDirection] = useState<number>(1);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageWidth, setStageWidth] = useState<number>(560);
   const [hoverTilt, setHoverTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
   const dragStartXRef = useRef<number | null>(null);
   const wheelLockRef = useRef<number>(0);
+  const prevDeltaMapRef = useRef<Record<string, number>>({});
 
   const total = items.length;
   const rawIndex = items.findIndex((item) => item.id === activeSheetId);
@@ -198,20 +184,33 @@ export function CategoryShowcaseCarousel({
   const nextItem = items[nextIndex] ?? activeItem;
   const activeTheme = CATEGORY_SHOWCASE_THEMES[activeItem.id] ?? DEFAULT_THEME;
 
+  // Measure center stage width smoothly so the 5-card perspective fan stays balanced across breakpoints
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const updateSize = () => setStageWidth(el.clientWidth || 560);
+    updateSize();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateSize);
+      return () => window.removeEventListener('resize', updateSize);
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setStageWidth(entry.contentRect.width);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const selectIndex = useCallback(
-    (targetIndex: number, explicitDir?: number) => {
+    (targetIndex: number) => {
       if (total === 0) return;
       const normalized = ((targetIndex % total) + total) % total;
       if (normalized === activeIndex) return;
-
-      let inferredDir = explicitDir;
-      if (inferredDir === undefined) {
-        const forwardDist = (normalized - activeIndex + total) % total;
-        const backwardDist = (activeIndex - normalized + total) % total;
-        inferredDir = forwardDist <= backwardDist ? 1 : -1;
-      }
-
-      setDirection(inferredDir);
       onSelectCategory(items[normalized]);
     },
     [activeIndex, items, onSelectCategory, total]
@@ -219,7 +218,7 @@ export function CategoryShowcaseCarousel({
 
   const handleStep = useCallback(
     (delta: number) => {
-      selectIndex(activeIndex + delta, delta >= 0 ? 1 : -1);
+      selectIndex(activeIndex + delta);
     },
     [activeIndex, selectIndex]
   );
@@ -275,7 +274,26 @@ export function CategoryShowcaseCarousel({
     setHoverTilt({ rx: 0, ry: 0 });
   }, [activeItem.id]);
 
+  // Compute wrapped orbital slot offsets and remember previous offsets for seamless back-edge wrap
+  const currentDeltas = items.map((_, idx) => getWrappedDelta(idx, activeIndex, total));
+  useEffect(() => {
+    const nextMap: Record<string, number> = {};
+    items.forEach((item, idx) => {
+      nextMap[item.id] = currentDeltas[idx];
+    });
+    prevDeltaMapRef.current = nextMap;
+  });
+
   if (total === 0) return null;
+
+  const isCompactStage = stageWidth < 460;
+  const slot1X = isCompactStage
+    ? Math.max(96, stageWidth * 0.27)
+    : Math.max(122, Math.min(162, stageWidth * 0.255));
+  const slot2X = isCompactStage
+    ? Math.max(170, stageWidth * 0.46)
+    : Math.max(216, Math.min(282, stageWidth * 0.435));
+  const maxVisibleSlot = isCompactStage ? 1 : 2;
 
   return (
     <div
@@ -377,17 +395,17 @@ export function CategoryShowcaseCarousel({
           </div>
         </div>
 
-        {/* Center 3-Column Composition: Left Copy | Center Arc Showcase | Right Metadata + Next Preview */}
-        <div className="my-auto grid grid-cols-1 items-center gap-6 py-4 lg:grid-cols-12 lg:gap-8 lg:py-0">
+        {/* Center 3-Column Composition: Left Copy | Center 5-Card Perspective Stage | Right Metadata + Next Preview */}
+        <div className="my-auto grid grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[minmax(250px,1fr)_minmax(420px,1.5fr)_minmax(190px,0.75fr)] lg:gap-6 lg:py-0">
           {/* LEFT COLUMN: Category Title, Copy, and Rounded Pill CTA */}
-          <div className="order-2 flex flex-col items-start text-left lg:order-1 lg:col-span-4">
+          <div className="order-2 flex flex-col items-start text-left lg:order-1">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`copy-${activeItem.id}`}
-                initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+                initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
-                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                exit={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
                 className="w-full"
               >
                 <div
@@ -415,50 +433,129 @@ export function CategoryShowcaseCarousel({
             </button>
           </div>
 
-          {/* CENTER COLUMN: Arcing Floating Category Image + Realistic Floor Contact Shadow */}
-          <div className="relative order-1 flex h-[230px] items-center justify-center sm:h-[270px] lg:order-2 lg:col-span-5 lg:h-[310px]">
-            <AnimatePresence mode="sync" custom={direction} initial={false}>
-              <motion.div
-                key={`hero-${activeItem.id}`}
-                ref={(el) => registerCardRef?.(activeItem.id, el)}
-                custom={direction}
-                variants={shouldReduceMotion ? undefined : arcVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={shouldReduceMotion ? { duration: 0.15 } : arcTransition}
-                onDoubleClick={() => onDoubleClickCategory?.(activeItem)}
-                style={{
-                  transform: shouldReduceMotion
-                    ? undefined
-                    : `perspective(900px) rotateX(${hoverTilt.rx}deg) rotateY(${hoverTilt.ry}deg)`,
-                }}
-                className="group absolute flex flex-col items-center justify-center will-change-transform"
-              >
-                <div className="relative h-[196px] w-[264px] overflow-hidden rounded-[22px] border border-white/25 bg-black/25 shadow-[0_28px_60px_-14px_rgba(0,0,0,0.72)] transition-transform duration-500 group-hover:scale-[1.03] sm:h-[228px] sm:w-[318px] xl:h-[256px] xl:w-[360px]">
-                  <img
-                    src={activeItem.image}
-                    alt={activeItem.title}
-                    draggable={false}
-                    className="h-full w-full object-cover object-center"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-white/10"
-                  />
-                </div>
+          {/* CENTER COLUMN: Pinterest-Inspired 5-Card 3D Perspective Conveyor & Portrait Category Frames */}
+          <div
+            ref={stageRef}
+            className="relative order-1 flex h-[284px] items-center justify-center overflow-hidden sm:h-[318px] lg:order-2 lg:h-[348px] lg:overflow-visible"
+          >
+            {items.map((item, idx) => {
+              const delta = currentDeltas[idx];
+              const prevDelta = prevDeltaMapRef.current[item.id] ?? delta;
+              const isWrappingBack = Math.abs(delta - prevDelta) > Math.floor(total / 2);
 
-                {/* Soft Studio Floor Drop Shadow Beneath Floating Visual */}
-                <div
-                  aria-hidden="true"
-                  className="mt-4 h-4 w-[68%] rounded-full bg-black/55 blur-md"
-                />
-              </motion.div>
-            </AnimatePresence>
+              const absDelta = Math.abs(delta);
+              const isCenter = delta === 0;
+              const isVisible = absDelta <= maxVisibleSlot;
+
+              // Exact symmetrical 5-card perspective fan (slot 0 flat center, ±1 & ±2 tapered inward)
+              let x = 0;
+              let scale = 1;
+              let rotateY = 0;
+              let opacity = 1;
+              let brightness = 1;
+
+              if (absDelta === 1) {
+                x = delta * slot1X;
+                scale = 0.83;
+                rotateY = delta < 0 ? 18 : -18;
+                opacity = 0.94;
+                brightness = 0.72;
+              } else if (absDelta === 2) {
+                x = (delta / 2) * slot2X;
+                scale = 0.67;
+                rotateY = delta < 0 ? 25 : -25;
+                opacity = 0.8;
+                brightness = 0.54;
+              } else if (absDelta > 2) {
+                x = Math.sign(delta) * (slot2X + 90);
+                scale = 0.54;
+                rotateY = delta < 0 ? 30 : -30;
+                opacity = 0;
+                brightness = 0.42;
+              }
+
+              const zIndex = isCenter ? 30 : absDelta === 1 ? 20 : absDelta === 2 ? 10 : 1;
+
+              return (
+                <motion.button
+                  key={item.id}
+                  ref={(el) => registerCardRef?.(item.id, el)}
+                  type="button"
+                  aria-label={`Select ${item.title}`}
+                  aria-pressed={isCenter}
+                  tabIndex={isVisible ? 0 : -1}
+                  initial={false}
+                  animate={{
+                    x,
+                    scale,
+                    rotateY: isCenter && !shouldReduceMotion ? hoverTilt.ry : rotateY,
+                    rotateX: isCenter && !shouldReduceMotion ? hoverTilt.rx : 0,
+                    opacity: isVisible ? opacity : 0,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.15 }
+                      : isWrappingBack
+                        ? { duration: 0 }
+                        : perspectiveTransition
+                  }
+                  whileHover={
+                    isVisible && !shouldReduceMotion && !isCenter
+                      ? { scale: scale * 1.04 }
+                      : undefined
+                  }
+                  onClick={() => {
+                    if (!isCenter) {
+                      selectIndex(idx);
+                    }
+                  }}
+                  onDoubleClick={() => {
+                    if (isCenter) onDoubleClickCategory?.(item);
+                  }}
+                  style={{ zIndex, transformPerspective: 1100 }}
+                  className={`group absolute flex flex-col items-center justify-center focus:outline-none will-change-transform ${
+                    isVisible ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                  }`}
+                >
+                  <div
+                    style={{ filter: `brightness(${brightness})` }}
+                    className={`relative aspect-[2/3] w-[166px] overflow-hidden rounded-xl border transition-[box-shadow,filter,border-color] duration-500 sm:w-[186px] xl:w-[214px] ${
+                      isCenter
+                        ? 'border-white/35 bg-black/25 shadow-[0_28px_60px_-14px_rgba(0,0,0,0.82)]'
+                        : 'border-white/15 bg-black/35 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.68)] group-hover:border-white/40'
+                    }`}
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      draggable={false}
+                      className={`h-full w-full object-cover object-center transition-transform duration-700 ease-out ${
+                        isCenter ? 'scale-100 group-hover:scale-[1.03]' : 'scale-[1.02]'
+                      }`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+                        isCenter
+                          ? 'bg-gradient-to-t from-black/45 via-transparent to-white/10'
+                          : 'bg-gradient-to-t from-black/60 via-black/15 to-transparent'
+                      }`}
+                    />
+                  </div>
+
+                  {isCenter && (
+                    <div
+                      aria-hidden="true"
+                      className="mt-3 h-3.5 w-[72%] rounded-full bg-black/55 blur-md"
+                    />
+                  )}
+                </motion.button>
+              );
+            })}
           </div>
 
           {/* RIGHT COLUMN: Finish Tag + Bottom-Right Clickable Next-Category Preview Card */}
-          <div className="order-3 flex flex-row items-center justify-between gap-4 lg:col-span-3 lg:h-full lg:flex-col lg:items-end lg:justify-between">
+          <div className="order-3 flex flex-row items-center justify-between gap-4 lg:h-full lg:flex-col lg:items-end lg:justify-between">
             <div className="text-left lg:text-right">
               <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/60">
                 STUDIO PALETTE
