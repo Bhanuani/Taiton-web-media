@@ -138,8 +138,11 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [activeSheetId, setActiveSheetId] = useState<string>(CATEGORY_SHEETS[0].id);
   const [videoGallerySession, setVideoGallerySession] = useState<VideoGallerySession | null>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
+  const heroSlide1VideoRef = useRef<HTMLVideoElement | null>(null);
   const heroSlide2VideoRef = useRef<HTMLVideoElement | null>(null);
+  const heroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [heroSlide, setHeroSlide] = useState<0 | 1>(0);
+  const [slide2Activated, setSlide2Activated] = useState(false);
   const galleryIntroRef = useRef<HTMLElement>(null);
   const categoryCardsRef = useRef<HTMLDivElement>(null);
   const sheetCardRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -149,7 +152,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
-  const [heroHeadingRevealed, setHeroHeadingRevealed] = useState(false);
   const [showHeaderSearch, setShowHeaderSearch] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
@@ -158,16 +160,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       const scrollY = window.scrollY;
       setHeaderScrolled(scrollY > 40);
 
-      const heroEl = heroSectionRef.current;
       const galleryEl = galleryIntroRef.current;
-      const viewportH = window.innerHeight;
-
-      if (scrollY >= 80 && heroEl) {
-        const heroRect = heroEl.getBoundingClientRect();
-        if (heroRect.bottom <= viewportH * 0.88) {
-          setHeroHeadingRevealed(true);
-        }
-      }
 
       if (galleryEl) {
         const galleryRect = galleryEl.getBoundingClientRect();
@@ -194,21 +187,76 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
   }, []);
 
   useEffect(() => {
+    const slide1Video = heroSlide1VideoRef.current;
     const slide2Video = heroSlide2VideoRef.current;
-    if (!slide2Video) return;
 
     if (heroSlide === 1) {
-      slide2Video.muted = true;
-      slide2Video.currentTime = 0;
-      const playPromise = slide2Video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
+      setSlide2Activated(true);
+      if (slide1Video && !slide1Video.paused) {
+        slide1Video.pause();
+      }
+      if (slide2Video) {
+        slide2Video.muted = true;
+        slide2Video.currentTime = 0;
+        const playPromise = slide2Video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
       }
     } else {
-      slide2Video.pause();
-      slide2Video.currentTime = 0;
+      if (slide2Video) {
+        slide2Video.pause();
+        slide2Video.currentTime = 0;
+      }
+      if (slide1Video) {
+        slide1Video.muted = true;
+        const playPromise = slide1Video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+      }
     }
   }, [heroSlide]);
+
+  const handleHeroTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    if (e.touches.length !== 1) {
+      heroTouchStartRef.current = null;
+      return;
+    }
+    if ((e.target as HTMLElement).closest('button, a')) {
+      heroTouchStartRef.current = null;
+      return;
+    }
+    const touch = e.touches[0];
+    heroTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleHeroTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = heroTouchStartRef.current;
+    if (!start || e.touches.length !== 1) return;
+
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+
+    // Cancel swipe tracking if the user is scrolling vertically
+    if (Math.abs(dy) > Math.abs(dx) * 1.15 && Math.abs(dy) >= 12) {
+      heroTouchStartRef.current = null;
+    }
+  };
+
+  const handleHeroTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    const start = heroTouchStartRef.current;
+    heroTouchStartRef.current = null;
+    if (!start || e.changedTouches.length === 0) return;
+
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      setHeroSlide((prev) => (dx < 0 ? (prev === 1 ? 0 : 1) : prev === 0 ? 1 : 0));
+    }
+  };
 
   const trimmedSearchQuery = searchQuery.trim();
 
@@ -481,7 +529,13 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
       <section
         ref={heroSectionRef}
         aria-label="TAITON Architectural Showcase Hero"
-        className="relative z-10 w-full overflow-hidden border-b border-[#D5E8F5] bg-[#14367D]"
+        onTouchStart={handleHeroTouchStart}
+        onTouchMove={handleHeroTouchMove}
+        onTouchEnd={handleHeroTouchEnd}
+        onTouchCancel={() => {
+          heroTouchStartRef.current = null;
+        }}
+        className="relative z-10 w-full touch-pan-y overflow-hidden border-b border-[#D5E8F5] bg-[#14367D]"
       >
         <div
           style={{ transform: `translateX(-${heroSlide * 100}%)` }}
@@ -497,7 +551,8 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
               className="absolute inset-0 will-change-transform"
             >
               <video
-                className="h-full w-full object-contain object-center"
+                ref={heroSlide1VideoRef}
+                className="h-full w-full object-cover object-center lg:object-contain"
                 src={`${import.meta.env.BASE_URL}videos/hero-banner.mp4`}
                 poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23172B3A'/%3E%3Cstop offset='55%25' stop-color='%2314367D'/%3E%3Cstop offset='100%25' stop-color='%230E224F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E"
                 autoPlay
@@ -552,7 +607,6 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
                 </div>
                 <ScaleYHeading
                   tag="h1"
-                  enabled={heroHeadingRevealed}
                   className="font-display text-2xl font-medium uppercase leading-[1.08] tracking-[0.08em] text-[#FFFFFF] drop-shadow-[0_2px_18px_rgba(20,54,125,0.6)] sm:text-4xl lg:text-5xl"
                 >
                   ENGINEERED FOR MODERN ARCHITECTURE
@@ -587,11 +641,22 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             <video
               ref={heroSlide2VideoRef}
               className="h-full w-full object-cover object-center"
-              src={`${import.meta.env.BASE_URL}videos/Doors_forming_product_advertisement_0dd8362e_1080p_gwr_video_mvp.mp4`}
+              src={
+                slide2Activated || heroSlide === 1
+                  ? `${import.meta.env.BASE_URL}videos/Doors_forming_product_advertisement_0dd8362e_1080p_gwr_video_mvp.mp4`
+                  : undefined
+              }
               muted
               loop
               playsInline
-              preload="auto"
+              preload={slide2Activated || heroSlide === 1 ? 'auto' : 'none'}
+              onCanPlay={(e) => {
+                if (heroSlide === 1 && e.currentTarget.paused) {
+                  e.currentTarget.muted = true;
+                  const p = e.currentTarget.play();
+                  if (p && typeof p.catch === 'function') p.catch(() => {});
+                }
+              }}
               disablePictureInPicture
             />
           </div>
