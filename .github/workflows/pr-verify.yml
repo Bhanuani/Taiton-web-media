@@ -61,3 +61,124 @@ jobs:
             exit 1
           fi
           echo "Verified zero DEV test harness references or chunks in dist/"
+
+      - name: Verify deploy.yml auth guards & repo env safety
+        run: |
+          if [ -f .env.local ]; then
+            echo "ERROR: .env.local must never be committed."
+            exit 1
+          fi
+          if ! grep -q 'Validate Website Auth & Supabase Configuration' .github/workflows/deploy.yml; then
+            echo "ERROR: deploy.yml is missing pre-build Website Auth & Supabase validation."
+            exit 1
+          fi
+          if ! grep -q "VITE_AUTH_REQUIRED must be 'true' or 'false'" .github/workflows/deploy.yml; then
+            echo "ERROR: deploy.yml is missing invalid VITE_AUTH_REQUIRED guard."
+            exit 1
+          fi
+          if ! grep -q 'sb_secret_\*' .github/workflows/deploy.yml; then
+            echo "ERROR: deploy.yml is missing sb_secret_* key guard."
+            exit 1
+          fi
+          if ! grep -qE '^VITE_AUTH_REQUIRED=false$' .env.example; then
+            echo "ERROR: .env.example must keep VITE_AUTH_REQUIRED=false for placeholder config."
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const src = fs.readFileSync("src/services/api/customerAuthClient.ts", "utf8");
+            if (!src.includes("import.meta.env.MODE === '\''capacitor'\'' || isNativeAndroid()")) {
+              console.error("ERROR: Missing Android/Capacitor auth gate safeguard in customerAuthClient.ts");
+              process.exit(1);
+            }
+          '
+          echo "Verified deploy.yml auth guard, .env.example safety, and Android safeguard source."
+
+      - name: Run 5-case authentication gate test suite
+        run: |
+          node --input-type=module - <<'EOF'
+          import { build } from 'vite';
+
+          const cases = [
+            {
+              name: '1. Website with valid Supabase configuration and flag unset',
+              mode: 'production',
+              env: {
+                VITE_SUPABASE_URL: 'https://example.supabase.co',
+                VITE_SUPABASE_ANON_KEY: 'sb_publishable_test_dummy',
+              },
+              expected: true,
+              expectedLocked: false,
+            },
+            {
+              name: '2. Website without Supabase configuration and flag unset',
+              mode: 'production',
+              env: {},
+              expected: false,
+              expectedLocked: false,
+            },
+            {
+              name: '3. Website with VITE_AUTH_REQUIRED=false',
+              mode: 'production',
+              env: {
+                VITE_SUPABASE_URL: 'https://example.supabase.co',
+                VITE_SUPABASE_ANON_KEY: 'sb_publishable_test_dummy',
+                VITE_AUTH_REQUIRED: 'false',
+              },
+              expected: false,
+              expectedLocked: false,
+            },
+            {
+              name: '4. Capacitor mode with VITE_AUTH_REQUIRED=false',
+              mode: 'capacitor',
+              env: {
+                VITE_AUTH_REQUIRED: 'false',
+              },
+              expected: true,
+              expectedLocked: true,
+            },
+            {
+              name: '5. Capacitor mode with VITE_AUTH_REQUIRED=true',
+              mode: 'capacitor',
+              env: {
+                VITE_SUPABASE_URL: 'https://example.supabase.co',
+                VITE_SUPABASE_ANON_KEY: 'sb_publishable_test_dummy',
+                VITE_AUTH_REQUIRED: 'true',
+              },
+              expected: true,
+              expectedLocked: true,
+            },
+          ];
+
+          for (const c of cases) {
+            for (const k of ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_PUBLISHABLE_KEY', 'VITE_AUTH_REQUIRED']) {
+              delete process.env[k];
+            }
+            Object.assign(process.env, c.env);
+            const out = await build({
+              configFile: false,
+              mode: c.mode,
+              logLevel: 'silent',
+              build: {
+                write: false,
+                minify: false,
+                lib: { entry: 'src/services/api/customerAuthClient.ts', formats: ['es'] },
+                rollupOptions: { external: [/^@capacitor/, /^@supabase/] },
+              },
+            });
+            const code = out[0].output[0].code;
+            const modCode = code
+              .replace(/import\s+\{[^}]*\}\s+from\s+['"]@capacitor\/browser['"];?/g, 'const Browser = {};')
+              .replace(/import\s+\{[^}]*\}\s+from\s+['"]@capacitor\/core['"];?/g, 'const Capacitor = { isNativePlatform: () => false, getPlatform: () => "web" }, registerPlugin = () => ({});')
+              .replace(/import\s+['"]@capacitor\/[^'"]+['"];?/g, '')
+              .replace(/import\s+\{[^}]*\}\s+from\s+['"]@supabase\/supabase-js['"];?/g, 'const createClient = () => ({});');
+            const mod = await import('data:text/javascript;base64,' + Buffer.from(modCode).toString('base64'));
+            const actual = mod.isAuthGateEnabled();
+            const actualLocked = mod.isCapacitorAndroidAuthLocked();
+            console.log(`${c.name} => authGate=${actual}, androidLocked=${actualLocked}`);
+            if (actual !== c.expected || actualLocked !== c.expectedLocked) {
+              console.error(`Mismatch in ${c.name}`);
+              process.exit(1);
+            }
+          }
+          EOF

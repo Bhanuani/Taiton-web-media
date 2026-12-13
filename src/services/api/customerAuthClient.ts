@@ -49,9 +49,17 @@ export interface OAuthCallbackOutcome {
 
 const handledCallbackUrls = new Set<string>();
 
+export function isCapacitorAndroidAuthLocked(): boolean {
+  return import.meta.env.MODE === 'capacitor' || isNativeAndroid();
+}
+
 export function isAuthGateEnabled(): boolean {
-  const flag = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_AUTH_REQUIRED;
+  // Capacitor / Android builds must enforce mandatory authentication
+  // regardless of Website-targeted VITE_AUTH_REQUIRED configuration.
+  if (isCapacitorAndroidAuthLocked()) {
+    return true;
+  }
+  const flag = import.meta.env.VITE_AUTH_REQUIRED;
   if (flag !== undefined && flag !== '') {
     return String(flag).trim().toLowerCase() === 'true';
   }
