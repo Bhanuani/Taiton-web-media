@@ -30,7 +30,42 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build production bundle
+      - name: Validate Website Auth & Supabase Configuration
+        env:
+          CHECK_AUTH_REQUIRED: ${{ vars.VITE_AUTH_REQUIRED || 'true' }}
+          CHECK_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          CHECK_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          auth_flag="$(printf '%s' "$CHECK_AUTH_REQUIRED" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          if [ "$auth_flag" != "true" ] && [ "$auth_flag" != "false" ]; then
+            echo "ERROR: VITE_AUTH_REQUIRED must be 'true' or 'false'."
+            exit 1
+          fi
+          if [ "$auth_flag" = "true" ]; then
+            url_trimmed="$(printf '%s' "$CHECK_SUPABASE_URL" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            key_trimmed="$(printf '%s' "$CHECK_SUPABASE_ANON_KEY" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -z "$url_trimmed" ] || [ "$url_trimmed" = "https://your-project-ref.supabase.co" ]; then
+              echo "ERROR: Cannot deploy Website with VITE_AUTH_REQUIRED=true without a valid VITE_SUPABASE_URL."
+              exit 1
+            fi
+            if [ -z "$key_trimmed" ] || [ "$key_trimmed" = "PASTE_PUBLISHABLE_KEY_HERE" ]; then
+              echo "ERROR: Cannot deploy Website with VITE_AUTH_REQUIRED=true without a valid VITE_SUPABASE_ANON_KEY."
+              exit 1
+            fi
+            case "$key_trimmed" in
+              sb_secret_*)
+                echo "ERROR: VITE_SUPABASE_ANON_KEY must never be a sb_secret_* key."
+                exit 1
+                ;;
+            esac
+          fi
+          echo "Verified Website auth configuration (auth_required=${auth_flag})."
+
+      - name: Build production Website bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_AUTH_REQUIRED: ${{ vars.VITE_AUTH_REQUIRED || 'true' }}
         run: npm run build
 
       - name: Upload GitHub Pages artifact

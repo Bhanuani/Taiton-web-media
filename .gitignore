@@ -5,3 +5,13 @@ dist
 *.tsbuildinfo
 .env
 .env.*
+!.env.example
+
+# Android / Capacitor build intermediates & signing credentials
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties

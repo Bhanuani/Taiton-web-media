@@ -11,7 +11,7 @@ export interface CategoryShowcaseItem {
   image: string;
 }
 
-interface CategoryVisualTheme {
+export interface CategoryVisualTheme {
   radialBg: string;
   spotGlow: string;
   materialTag: string;
@@ -23,7 +23,7 @@ interface CategoryVisualTheme {
  * Distinct studio radial spotlight themes inspired by the reference video,
  * tailored to all 11 existing TAITON categories without altering order or media.
  */
-const CATEGORY_SHOWCASE_THEMES: Record<string, CategoryVisualTheme> = {
+export const CATEGORY_SHOWCASE_THEMES: Record<string, CategoryVisualTheme> = {
   'glass-door-fittings': {
     radialBg:
       'radial-gradient(circle at 52% 48%, #2C4866 0%, #17273B 54%, #0B1420 100%)',
@@ -138,6 +138,11 @@ const CATEGORY_SHOWCASE_THEMES: Record<string, CategoryVisualTheme> = {
 
 const DEFAULT_THEME: CategoryVisualTheme = CATEGORY_SHOWCASE_THEMES['glass-door-fittings'];
 
+export function getCategoryShowcaseTheme(sheetId?: string | null): CategoryVisualTheme {
+  if (!sheetId) return DEFAULT_THEME;
+  return CATEGORY_SHOWCASE_THEMES[sheetId] ?? DEFAULT_THEME;
+}
+
 interface CategoryShowcaseCarouselProps {
   items: CategoryShowcaseItem[];
   activeSheetId: string;
@@ -145,6 +150,7 @@ interface CategoryShowcaseCarouselProps {
   onExploreCategoryVideos: (item: CategoryShowcaseItem) => void;
   onDoubleClickCategory?: (item: CategoryShowcaseItem) => void;
   registerCardRef?: (id: string, el: HTMLElement | null) => void;
+  compactMobile?: boolean;
 }
 
 function getWrappedDelta(index: number, activeIndex: number, total: number): number {
@@ -167,6 +173,7 @@ export function CategoryShowcaseCarousel({
   onExploreCategoryVideos,
   onDoubleClickCategory,
   registerCardRef,
+  compactMobile = false,
 }: CategoryShowcaseCarouselProps) {
   const shouldReduceMotion = useReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -340,15 +347,23 @@ export function CategoryShowcaseCarousel({
       </div>
 
       {/* Main 3-Zone Reference Stage */}
-      <div className="relative z-10 flex min-h-[520px] flex-col justify-between p-6 sm:p-8 lg:h-[510px] lg:min-h-0 lg:p-10 xl:h-[545px] xl:p-12">
-        {/* Top Row: Reference Prev/Next Arrows & Active Category Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+      <div
+        className={`relative z-10 flex flex-col justify-between ${
+          compactMobile
+            ? 'gap-3 p-4'
+            : 'min-h-[520px] p-6 sm:p-8 lg:h-[510px] lg:min-h-0 lg:p-10 xl:h-[545px] xl:p-12'
+        }`}
+      >
+        {/* Top Row: Reference Prev/Next Arrows (left), 01 / 11 Counter (right corner), and 01–11 Chips */}
+        <div className={`flex flex-wrap items-center justify-between ${compactMobile ? 'gap-2.5' : 'gap-4'}`}>
+          <div className="order-1 flex items-center gap-2">
             <button
               type="button"
               onClick={() => handleStep(-1)}
               aria-label="Previous category"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-200 hover:-translate-x-0.5 hover:border-white/55 hover:bg-white/20"
+              className={`flex items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-200 hover:-translate-x-0.5 hover:border-white/55 hover:bg-white/20 ${
+                compactMobile ? 'h-8 w-8' : 'h-9 w-9'
+              }`}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -356,20 +371,28 @@ export function CategoryShowcaseCarousel({
               type="button"
               onClick={() => handleStep(1)}
               aria-label="Next category"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-200 hover:translate-x-0.5 hover:border-white/55 hover:bg-white/20"
+              className={`flex items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-200 hover:translate-x-0.5 hover:border-white/55 hover:bg-white/20 ${
+                compactMobile ? 'h-8 w-8' : 'h-9 w-9'
+              }`}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-
-            <span className="ml-2 font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-white/75">
-              {activeItem.indexCode} / {String(total).padStart(2, '0')}
-            </span>
           </div>
+
+          <span
+            className={
+              compactMobile
+                ? 'taiton-glass-label-dark order-2 ml-auto inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#EAF6FF]'
+                : 'order-2 ml-auto font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-white/75 lg:order-3 lg:ml-0'
+            }
+          >
+            {activeItem.indexCode} / {String(total).padStart(2, '0')}
+          </span>
 
           <div
             role="tablist"
             aria-label="Category selector pills"
-            className="flex flex-wrap items-center gap-1.5"
+            className="order-3 flex w-full flex-wrap items-center gap-1.5 lg:order-2 lg:w-auto"
           >
             {items.map((item, idx) => {
               const selected = item.id === activeItem.id;
@@ -382,7 +405,9 @@ export function CategoryShowcaseCarousel({
                   title={item.title}
                   aria-label={`Select ${item.title}`}
                   onClick={() => selectIndex(idx)}
-                  className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-[0.14em] transition-all duration-300 ${
+                  className={`rounded-full border font-mono text-[10px] font-semibold tracking-[0.14em] transition-all duration-300 ${
+                    compactMobile ? 'px-2 py-0.5' : 'px-2.5 py-1'
+                  } ${
                     selected
                       ? 'border-white bg-white text-[#14367D] shadow-[0_8px_20px_-6px_rgba(255,255,255,0.55)]'
                       : 'border-white/20 bg-white/10 text-white/80 hover:border-white/50 hover:bg-white/20 hover:text-white'
@@ -396,8 +421,15 @@ export function CategoryShowcaseCarousel({
         </div>
 
         {/* Center 3-Column Composition: Left Copy | Center 5-Card Perspective Stage | Right Metadata + Next Preview */}
-        <div className="my-auto grid grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[minmax(250px,1fr)_minmax(420px,1.5fr)_minmax(190px,0.75fr)] lg:gap-6 lg:py-0">
+        <div
+          className={
+            compactMobile
+              ? 'flex flex-col items-center gap-2 py-1'
+              : 'my-auto grid grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[minmax(250px,1fr)_minmax(420px,1.5fr)_minmax(190px,0.75fr)] lg:gap-6 lg:py-0'
+          }
+        >
           {/* LEFT COLUMN: Category Title, Copy, and Rounded Pill CTA */}
+          {!compactMobile && (
           <div className="order-2 flex flex-col items-start text-left lg:order-1">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -432,11 +464,16 @@ export function CategoryShowcaseCarousel({
               <ChevronRight className="h-3.5 w-3.5 text-[#14367D]" />
             </button>
           </div>
+          )}
 
           {/* CENTER COLUMN: Pinterest-Inspired 5-Card 3D Perspective Conveyor & Portrait Category Frames */}
           <div
             ref={stageRef}
-            className="relative order-1 flex h-[284px] items-center justify-center overflow-hidden sm:h-[318px] lg:order-2 lg:h-[348px] lg:overflow-visible"
+            className={`relative flex w-full items-center justify-center overflow-hidden ${
+              compactMobile
+                ? 'h-[214px]'
+                : 'order-1 h-[284px] sm:h-[318px] lg:order-2 lg:h-[348px] lg:overflow-visible'
+            }`}
           >
             {items.map((item, idx) => {
               const delta = currentDeltas[idx];
@@ -519,7 +556,9 @@ export function CategoryShowcaseCarousel({
                 >
                   <div
                     style={{ filter: `brightness(${brightness})` }}
-                    className={`relative aspect-[2/3] w-[166px] overflow-hidden rounded-xl border transition-[box-shadow,filter,border-color] duration-500 sm:w-[186px] xl:w-[214px] ${
+                    className={`relative aspect-[2/3] overflow-hidden rounded-xl border transition-[box-shadow,filter,border-color] duration-500 ${
+                      compactMobile ? 'w-[126px]' : 'w-[166px] sm:w-[186px] xl:w-[214px]'
+                    } ${
                       isCenter
                         ? 'border-white/35 bg-black/25 shadow-[0_28px_60px_-14px_rgba(0,0,0,0.82)]'
                         : 'border-white/15 bg-black/35 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.68)] group-hover:border-white/40'
@@ -554,7 +593,24 @@ export function CategoryShowcaseCarousel({
             })}
           </div>
 
+          {/* Compact Mobile Title Only Directly Below Image */}
+          {compactMobile && (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.h3
+                key={`compact-title-${activeItem.id}`}
+                initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="taiton-glass-label-dark inline-flex max-w-full items-center justify-center rounded-full px-4 py-1.5 text-center font-display text-[17px] font-semibold tracking-tight text-white"
+              >
+                {activeItem.title}
+              </motion.h3>
+            </AnimatePresence>
+          )}
+
           {/* RIGHT COLUMN: Finish Tag + Bottom-Right Clickable Next-Category Preview Card */}
+          {!compactMobile && (
           <div className="order-3 flex flex-row items-center justify-between gap-4 lg:h-full lg:flex-col lg:items-end lg:justify-between">
             <div className="text-left lg:text-right">
               <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/60">
@@ -593,9 +649,11 @@ export function CategoryShowcaseCarousel({
               </div>
             </button>
           </div>
+          )}
         </div>
 
         {/* Bottom Micro Tagline Row (Reference Bottom-Center Anchor) */}
+        {!compactMobile && (
         <div className="flex items-center justify-between border-t border-white/10 pt-3 font-mono text-[10px] tracking-[0.18em] text-white/65">
           <span className="hidden sm:inline">CLICK PILLS, ARROWS OR DRAG TO SWITCH</span>
           <span className="mx-auto text-center text-white/80 sm:mx-0">
@@ -603,6 +661,7 @@ export function CategoryShowcaseCarousel({
           </span>
           <span className="hidden lg:inline">EDITION 2026</span>
         </div>
+        )}
       </div>
     </div>
   );

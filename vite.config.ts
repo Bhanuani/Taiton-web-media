@@ -1,12 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  base: '/Taiton-web-media/',
+export default defineConfig(({ mode }) => ({
+  base: mode === 'capacitor' ? './' : '/Taiton-web-media/',
   plugins: [react()],
   build: {
     target: 'es2020',
     sourcemap: false,
+    assetsInlineLimit: 0,
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        return deps.filter((dep) => !dep.includes('vendor-three') && !dep.includes('vendor-r3f'));
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -15,7 +21,11 @@ export default defineConfig({
           if (id.includes('node_modules/gsap') || id.includes('node_modules/framer-motion')) {
             return 'vendor-motion';
           }
+          if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
           if (id.includes('node_modules/react')) return 'vendor-react';
+          if (id.includes('src/data/catalogueManifest.json') || id.includes('src/data/catalogueImports')) {
+            return 'catalog-data';
+          }
         },
       },
     },
@@ -23,4 +33,4 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['meshoptimizer'],
   },
-});
+}));

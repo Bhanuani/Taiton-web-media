@@ -1,0 +1,5179 @@
+[
+  {
+    "productCode": "TPF-1",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-2",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-3",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-4",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-610",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-610.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-610 R/L",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-610-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-610-ST",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-610-st.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-620",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-620.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-630 F",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-630-f.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-640",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-640.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-650",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-650.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-660",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 6,
+    "assetFile": "tpf-660.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-41 R/L",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpf-41-r-l.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPF-51",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpf-51.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TFS-ACC-GDP",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tfs-acc-gdp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-1",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-2A & TPL-2B",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-2a-tpl-2b.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-SDL-3A/3B",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-sdl-3a-3b.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-SDL-3A",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-sdl-3a.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-4A-N-S",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-4a-n-s.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-4A/4B-N",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-4a-4b-n.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-TL",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-tl.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-TL-SB",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-tl-sb.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-3A",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-3a.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPL-3A/3B",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpl-3a-3b.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSSPL-SDL-G",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tsspl-sdl-g.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSSPL-SDL",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tsspl-sdl.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPF-GC-3",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 7,
+    "assetFile": "tpf-gc-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-11",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 8,
+    "assetFile": "tgh-11.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TGH-55",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 8,
+    "assetFile": "tgh-55.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TGHL-55",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 9,
+    "assetFile": "tghl-55.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-552-ED",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 9,
+    "assetFile": "tgh-552-ed.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-554-ED",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 9,
+    "assetFile": "tgh-554-ed.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-664",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 9,
+    "assetFile": "tgh-664.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-11-D",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 9,
+    "assetFile": "tgh-11-d.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-11-D-BM",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 9,
+    "assetFile": "tgh-11-d-bm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGL-WCP-22",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 10,
+    "assetFile": "tgl-wcp-22.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TDR-1",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 10,
+    "assetFile": "tdr-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TDR-2",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 10,
+    "assetFile": "tdr-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAGH-1",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 11,
+    "assetFile": "tagh-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAGL-11-SB",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 11,
+    "assetFile": "tagl-11-sb.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAGL-11-SP",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 11,
+    "assetFile": "tagl-11-sp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAGHL-11-SET",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 11,
+    "assetFile": "taghl-11-set.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAGHL-33-SET",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 11,
+    "assetFile": "taghl-33-set.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-OFS-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-ofs-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-2T",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-2t.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-4",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-5",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tsh-5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TASH-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tash-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TASH-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tash-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TASH-3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tash-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TASH-4",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 13,
+    "assetFile": "tash-4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGC-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgc-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGC-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgc-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGC-3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgc-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGC-4",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgc-4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGC-5",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgc-5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-TB-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgh-tb-1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TGH-TB-ED",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tgh-tb-ed.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TDK-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tdk-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TDK-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 14,
+    "assetFile": "tdk-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-AL-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-al-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-AL-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-al-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-AL-3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-al-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-2A",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-2a.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-4",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSKH-ACC-19",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tskh-acc-19.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSSKH-1-ED",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tsskh-1-ed.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSSKH-2-ED",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tsskh-2-ed.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSSKH-3-ED",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tsskh-3-ed.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-TRACK",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 15,
+    "assetFile": "tsl-11-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TPS-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-2.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-4",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-4.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-7",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-7.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-9",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-9.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-M1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-m1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-M2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-m2.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-M3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-m3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-SL-BR-11",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-sl-br-11.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-SL-BR-22",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-sl-br-22.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TPS-IS",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tps-is.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-PS-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tav-ps-1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-PS-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 16,
+    "assetFile": "tav-ps-2.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TESL-SS-180-TRACK",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tesl-ss-180-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TESL-SS-90",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tesl-ss-90.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TESL-SS-KIT",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tesl-ss-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TESL-SS-90-CNTR",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tesl-ss-90-cntr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGL-UPR",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tgl-upr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-HN-50",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tsl-hn-50.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-WPB",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 17,
+    "assetFile": "tsl-wpb.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-KIT",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 18,
+    "assetFile": "tsl-11-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-A1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 18,
+    "assetFile": "tsl-11-a1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-A2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 18,
+    "assetFile": "tsl-11-a2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-A3",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 18,
+    "assetFile": "tsl-11-a3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-A4",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 18,
+    "assetFile": "tsl-11-a4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-11-A6",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 18,
+    "assetFile": "tsl-11-a6.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-WD-100",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-wd-100.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-TRACK-E2",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-track-e2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-WD-100-SC-KIT",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-wd-100-sc-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-B1-SC TRACK",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-44-b1-sc-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-GL-120",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-gl-120.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A1-SC KIT-1",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-44-a1-sc-kit-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A1-SC KIT-2",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-44-a1-sc-kit-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-B3-SC TRACK",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 19,
+    "assetFile": "tsl-44-b3-sc-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A1 KIT",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-a1-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A2 KIT",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-a2-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A5",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-a5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A9",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-a9.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-HN-10",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-hn-10.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-B1 Track",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-b1-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-B2 Track",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-b2-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-B3 Track",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-b3-track.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-44-A6",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 20,
+    "assetFile": "tsl-44-a6.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-A22",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 22,
+    "assetFile": "tsp-a22.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-A44",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 22,
+    "assetFile": "tsp-a44.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-A2",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 23,
+    "assetFile": "tsp-a2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-A4",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 23,
+    "assetFile": "tsp-a4.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TSP-B-201",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 23,
+    "assetFile": "tsp-b-201.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TSP-B-202",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 23,
+    "assetFile": "tsp-b-202.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-202A",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 24,
+    "assetFile": "tsp-b-202a.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-203",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 24,
+    "assetFile": "tsp-b-203.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-204",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 24,
+    "assetFile": "tsp-b-204.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-221",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 24,
+    "assetFile": "tsp-b-221.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-222",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 24,
+    "assetFile": "tsp-b-222.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-222A",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-b-222a.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-223",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-b-223.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-B-224",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-b-224.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-SP-200",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-sp-200.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-SP-300",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-sp-300.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-SP-350",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-sp-350.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-FP-200",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-fp-200.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-FP-300",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-fp-300.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-FP-350",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 25,
+    "assetFile": "tsp-fp-350.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-FB-FL",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tsp-fb-fl.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-AFB-36-FL",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tsp-afb-36-fl.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSP-SH-01",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tsp-sh-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-01",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-02",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-02.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-03",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCF-316",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-316.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-ROD-12mm/16mm",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-rod-12mm-16mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-01-S",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-01-s.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-02-S",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-02-s.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCF-03-S",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 26,
+    "assetFile": "tcf-03-s.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A16",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a16.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A17",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a17.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A13 L/R",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a13-l-r.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A6",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a6.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A10",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a10.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A12",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a12.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A11",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a11.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A14",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a14.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A18 L/R",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a18-l-r.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-A9",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-a9.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-TT",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-tt.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-BT",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "tsfs-bt.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-01",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-02",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-02.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-03",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-03.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-04",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-04.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-05",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-05.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-011",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-011.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSF-043",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsf-043.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWSL-ACC-22",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 29,
+    "assetFile": "twsl-acc-22.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-FL-02",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 30,
+    "assetFile": "tsl-fl-02.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-FL-03",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 30,
+    "assetFile": "tsl-fl-03.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-FL-04",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 30,
+    "assetFile": "tsl-fl-04.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSL-FL-OPP-2+2",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 30,
+    "assetFile": "tsl-fl-opp-2-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-HD-TT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 30,
+    "assetFile": "tav-hd-tt.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-HD-TT-COVER-FL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 30,
+    "assetFile": "tav-hd-tt-cover-fl.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP 4+2 AL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-opp-4-2-al.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV 4+1 AL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-4-1-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV 2+1 AL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-2-1-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV OPP-2+2 AL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-opp-2-2-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV 3+1 AL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-3-1-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV 1+1 AL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-1-1-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV 3+1-WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-3-1-wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV 2+1-WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-2-1-wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV 1+1-WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tav-1-1-wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAVOPP 2+2-WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 31,
+    "assetFile": "tavopp-2-2-wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-PS-01",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-PS-01 TRACK",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-track.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-CNTR",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-cntr.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-MT",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-mt.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-PS",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-ps.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-TB",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-tb.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-BC",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-bc.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-RC",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-rc.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-TW",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-tw.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-STPR",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-stpr.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-PS-01-HGR",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-ps-01-hgr.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-SLB",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 33,
+    "assetFile": "tam-slb.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-ES-01",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 34,
+    "assetFile": "tam-es-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-EXP-01",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 34,
+    "assetFile": "tam-exp-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-ASD-01",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 35,
+    "assetFile": "tam-asd-01.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-CASD-03",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 35,
+    "assetFile": "tam-casd-03.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-PBO",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 35,
+    "assetFile": "tam-pbo.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-MS-THS",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 36,
+    "assetFile": "tam-ms-ths.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-MS-ZS",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 37,
+    "assetFile": "tam-ms-zs.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-MS",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-ms.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-GAC",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-gac.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-GFG",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-gfg.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-WFG",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-wfg.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-WPB",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-wpb.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-PS-01-EL",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-ps-01-el.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-ES-01-EL",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-es-01-el.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SW-11",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-sw-11.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "SW-11M",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "sw-11m.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-FP",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-fp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-FP-CARD",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 38,
+    "assetFile": "tam-fp-card.webp",
+    "needsManualReview": true,
+    "reviewReason": "Low visual contrast in crop � verify manually"
+  },
+  {
+    "productCode": "TAM-RF-LEANA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-leana-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-URBANA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-urbana-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-ARENA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-arena-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-MAGNA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-magna-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-PLATINA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-platina-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-SLATINA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-slatina-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-DIVINA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-divina-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-SLIM",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-slim.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-VIVIANA-R/L",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 40,
+    "assetFile": "tam-rf-viviana-r-l.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-CARD",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-card.webp",
+    "needsManualReview": true,
+    "reviewReason": "Low visual contrast in crop � verify manually"
+  },
+  {
+    "productCode": "TAM-RF-QC-CARD",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-qc-card.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-CR",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-cr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-PDA",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-pda.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-PS",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-ps.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-PS-PRO",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-ps-pro.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-SW",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 41,
+    "assetFile": "tam-rf-sw.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-ECS",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-rf-ecs.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAM-RF-CDA",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-rf-cda.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-DND-OP",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-rf-dnd-op.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-DND-IP",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-rf-dnd-ip.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-DND-DB",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-rf-dnd-db.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-HS-HD",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-hs-hd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-RF-SAFE-LT",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-rf-safe-lt.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SAFE-LT",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-safe-lt.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SAFE-SQ",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 42,
+    "assetFile": "tam-safe-sq.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-SLIMSEC",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-slimsec.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-SLIMSEC(SWING) - R/L-BLACK",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-slimsec-swing-r-l-black.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-DL-SLIMSEC(SLIDING) - R/L-BLACK",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-slimsec-sliding-r-l-black.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TAM-DL-G2G",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-g2g.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-G2W",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-g2w.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-W2W",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-w2w.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-W",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-dl-w.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SDL-G2G",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-sdl-g2g.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SDL-G2W",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-sdl-g2w.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SDL-W2W",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-sdl-w2w.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-SDL-W",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 43,
+    "assetFile": "tam-sdl-w.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-W2W-E",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 44,
+    "assetFile": "tam-dl-w2w-e.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-W-E",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 44,
+    "assetFile": "tam-dl-w-e.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-REMOTE",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 44,
+    "assetFile": "tam-dl-remote.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-MICROSEC-R/L-BLACK",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 45,
+    "assetFile": "tam-dl-microsec-r-l-black.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-MINISEC-R/L-BLACK",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 45,
+    "assetFile": "tam-dl-minisec-r-l-black.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-ULTIMA",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 46,
+    "assetFile": "tam-dl-ultima.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAM-DL-ELITE",
+    "categoryId": "rfid-card-locks-digital-locks",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 46,
+    "assetFile": "tam-dl-elite.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMH-11",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmh-11.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMH-22",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmh-22.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMH-33",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmh-33.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMH-33N",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmh-33n.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TR-L5-76",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tr-l5-76.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TR-L5-51",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tr-l5-51.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TR-M09-ST",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tr-m09-st.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TR-M08-ST",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tr-m08-st.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-30 (30x85mm)",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-30-30x85mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-35 (35x85mm)",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-35-35x85mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-45 (45x85mm)",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-45-45x85mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-DL-30mm",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-dl-30mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-DL-35mm",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-dl-35mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-DL-45mm",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-dl-45mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-DL-S-30",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-dl-s-30.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-L-43mm",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-l-43mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-20 (20x85mm)",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-20-20x85mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-HL-20mm",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tml-hl-20mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMC-22-K2K-N",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmc-22-k2k-n.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMC-22-K2N-N",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmc-22-k2n-n.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMC-22-BT-N",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmc-22-bt-n.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMC-22-HC-K-45",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmc-22-hc-k-45.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TMC-22-HC-N-45",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tmc-22-hc-n-45.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCKL-11",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tckl-11.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCKL-22",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 50,
+    "assetFile": "tckl-22.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DWDS",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-dwds.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TIL-RA",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "til-ra.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TML-IL",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "tml-il.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TIL-RB",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "til-rb.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DE-1",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-de-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DC-1",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-dc-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DG-1",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-dg-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-CFB-300",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-cfb-300.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DST-1",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-dst-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DB-1",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-db-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DST-4M",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-dst-4m.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DST-2",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-dst-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-TB-4\"",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-tb-4.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-TB-6\"",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-tb-6.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-TB-8\"",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-tb-8.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-TB-10\"",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-tb-10.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-TB-12\"",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-tb-12.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-TB-18\"",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-tb-18.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BH 4BB 5x3x3",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-bh-4bb-5x3x3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BH-4BB 4x3x3",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-bh-4bb-4x3x3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BHM-2BB 4x3x3",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-bhm-2bb-4x3x3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BH-NBB 5x2.5x2.5",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-bh-nbb-5x2-5x2-5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BH-NBB 4x2.5x2.5",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 51,
+    "assetFile": "ta-bh-nbb-4x2-5x2-5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-5400-TP/BP",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-5400-tp-bp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-6000-GD",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-6000-gd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-6400",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-6400.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-RV-8400",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-rv-8400.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-8400",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-8400.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-9400",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-9400.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TFS-10300",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-10300.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-10400",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-10400.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-ACC-TP/BP",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-acc-tp-bp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-10600",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-10600.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TFS-ACC-MH-1",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tfs-acc-mh-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCFH-100",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tcfh-100.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCFH-W-100",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 52,
+    "assetFile": "tcfh-w-100.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-45",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-45.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-60",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-60.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-80",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-80.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-ACC-800-PLATE",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-acc-800-plate.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-ACC-900-PLATE",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-acc-900-plate.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-800",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-800.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSK-900",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-900.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TSK-150",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tsk-150.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCD-3500",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tcd-3500.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCD-3800",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tcd-3800.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCD-4000",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 53,
+    "assetFile": "tcd-4000.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-HCH",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 54,
+    "assetFile": "ta-hch.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-3DCH-40",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 55,
+    "assetFile": "ta-3dch-40.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-3DCH-60",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 55,
+    "assetFile": "ta-3dch-60.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-3DCH-80",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 55,
+    "assetFile": "ta-3dch-80.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-3DCH-120",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 55,
+    "assetFile": "ta-3dch-120.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-HP1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-hp1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-HP2",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-hp2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-HP3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-hp3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-HP4",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-hp4.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-TT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-tt.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-BT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-bt.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-TP1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-tp1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-BP1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-bp1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-MP1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-mp1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-TP3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-tp3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-BP3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-bp3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-MP3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-mp3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TWS-KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-SEAL",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-seal.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TWS-LK",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 56,
+    "assetFile": "tws-lk.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WHH-HP1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hp1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHH-HP2",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hp2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WHH-HP1-200MM",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hp1-200mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WHH-HP2-200MM",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hp2-200mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHH-HP1-200MM-3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hp1-200mm-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WHH-HP2-200MM-3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hp2-200mm-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WHH-SP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-sp.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHH-CCN",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-ccn.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WHP-01",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whp-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHP-02",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whp-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHP-01-200MM",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whp-01-200mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHP-02-200MM",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whp-02-200mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WHH-HINGE",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 57,
+    "assetFile": "tvc-whh-hinge.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAS-40-01",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAS-40-02",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-02.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAS-40-03",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-03.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAS-40-05",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-05.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAS-40-P1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-p1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAS-40-DR",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-dr.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAS-40-P2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-p2.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAS-VDP-30",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-vdp-30.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TGH-TBK-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tgh-tbk-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TGH-TBK-2",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tgh-tbk-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSH-2S",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tsh-2s.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-30-L-CNTR",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tav-30-l-cntr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-DH-1",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tav-dh-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-AL-CDH",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tav-al-cdh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAS-VDP-30-STRIP",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-vdp-30-strip.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-MS-T",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tav-ms-t.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAS-40-MS",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 58,
+    "assetFile": "tas-40-ms.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-SP-45",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-sp-45.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-IH-45",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-ih-45.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-GH-45",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-gh-45.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-SP-20",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-sp-20.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-IH-20",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-ih-20.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-L-CNTR",
+    "categoryId": "tavic",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-l-cntr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-HINGE 0�",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-hinge-0.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-HINGE 8�",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-hinge-8.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAK-HINGE 16�",
+    "categoryId": "hinges",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 59,
+    "assetFile": "tak-hinge-16.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAP-25-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 4,
+    "assetFile": "tap-25-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-25-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 4,
+    "assetFile": "tap-25-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-25-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 4,
+    "assetFile": "tap-25-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-04",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-04.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-05",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-05.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-06",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-06.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-07",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-07.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-08",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-08.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-09",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 5,
+    "assetFile": "tap-45-09.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG75-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 6,
+    "assetFile": "tap-sg75-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG75-01C",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 6,
+    "assetFile": "tap-sg75-01c.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG75-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 6,
+    "assetFile": "tap-sg75-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG75-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 6,
+    "assetFile": "tap-sg75-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG100-01T",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 7,
+    "assetFile": "tap-sg100-01t.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG100-01B",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 7,
+    "assetFile": "tap-sg100-01b.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG100-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 7,
+    "assetFile": "tap-sg100-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SG100-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 7,
+    "assetFile": "tap-sg100-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-DG100-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 8,
+    "assetFile": "tap-dg100-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-DG100-01C",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 8,
+    "assetFile": "tap-dg100-01c.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-DG100-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 8,
+    "assetFile": "tap-dg100-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD60-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 10,
+    "assetFile": "tap-sd60-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD60-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 10,
+    "assetFile": "tap-sd60-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD60-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 10,
+    "assetFile": "tap-sd60-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD60-DR",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 10,
+    "assetFile": "tap-sd60-dr.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD60-WDR",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 10,
+    "assetFile": "tap-sd60-wdr.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD75-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD75-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-02.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAP-SD75-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-03.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAP-SD75-DR",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-dr.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD75-01-DG",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-01-dg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD75-02-DG",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-02-dg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD75-02-DS",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-02-ds.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SD75-03-DG",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 11,
+    "assetFile": "tap-sd75-03-dg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-P1",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 12,
+    "assetFile": "tap-45-p1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-P2",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 12,
+    "assetFile": "tap-45-p2.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-45-P3",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 12,
+    "assetFile": "tap-45-p3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-100-P1",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 12,
+    "assetFile": "tap-100-p1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-100-P2",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 12,
+    "assetFile": "tap-100-p2.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SK-50MM",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-sk-50mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SK-75MM",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-sk-75mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SK-100MM",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-sk-100mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CG-12",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cg-12.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CG-15",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cg-15.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CG-19",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cg-19.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CG-25",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cg-25.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-ZC",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-zc.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-TC",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-tc.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SP-12",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-sp-12.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-SP-17",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-sp-17.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-HS-5",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-hs-5.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-HS-8",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-hs-8.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-HS-10",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-hs-10.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-IS-8",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-is-8.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-IS-10",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-is-10.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-IS-12",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-is-12.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CS-8",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cs-8.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CS-10",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cs-10.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-CS-12",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-cs-12.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-TS-8",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-ts-8.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-TS-10",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-ts-10.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-TS-12",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 15,
+    "assetFile": "tap-ts-12.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAP-STYLE ROD (2mtrs)",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 16,
+    "assetFile": "tap-style-rod-2mtrs.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-GASKET",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 16,
+    "assetFile": "tav-gasket.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAP-TAPE",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 16,
+    "assetFile": "tap-tape.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BFH-4/5",
+    "categoryId": "hinges",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 17,
+    "assetFile": "ta-bfh-4-5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-DGDS",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 17,
+    "assetFile": "ta-dgds.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-TT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-tt.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-TT-COVER",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-tt-cover.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-VDP-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-vdp-35.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-VDP-35-HK",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-vdp-35-hk.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-HDP-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-hdp-35.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-MP-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-mp-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-MSP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-msp.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-DDR-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-ddr-35.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-CS-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-cs-35.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-VDP-M-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-vdp-m-35.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-VDP-F-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-vdp-f-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-VDP-45",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-vdp-45.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-HDP-45",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-hdp-45.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-MP-45",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-mp-45.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-VDP-45-DR",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-vdp-45-dr.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-SDL-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-sdl-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-DL-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-dl-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-L-CNTR-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-l-cntr-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-TP-BP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-tp-bp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-H-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-h-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-LHW",
+    "categoryId": "tavic",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-lhw.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-AL-BFH",
+    "categoryId": "hinges",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 20,
+    "assetFile": "tav-al-bfh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCLR-01",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-02",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-03",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-04",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-04.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-05",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-05.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-06",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-06.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-07",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-07.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-08",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 21,
+    "assetFile": "tclr-08.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-09",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-09.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-10",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-10.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-11",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-11.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-11 CAP",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-11-cap.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-12",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-12.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-13",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-13.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-15",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-15.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-16",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-16.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-17",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-17.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-20",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-20.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-21",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-21.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-22",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-22.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-23",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-23.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-24",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-24.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-25",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-25.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TCLR-Hinge",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-hinge.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TCLR-CNTR",
+    "categoryId": "office-partition",
+    "sourceCatalogue": "OFFICE PARTITION CATALOGUE #EDITION 4.pdf",
+    "sourcePage": 22,
+    "assetFile": "tclr-cntr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 1+0 - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-1-0-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 1+1 - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-1-1-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 2+0 - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-2-0-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 2+1 - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-2-1-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 3+0 - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-3-0-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 3+1 - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-3-1-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 4+0 - HD - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-4-0-hd-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 4+1 - HD - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 5,
+    "assetFile": "tav-4-1-hd-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 2+0 - OPP - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 7,
+    "assetFile": "tav-2-0-opp-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 2+2 - OPP - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 7,
+    "assetFile": "tav-2-2-opp-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 4+0 - OPP - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 7,
+    "assetFile": "tav-4-0-opp-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 4+2 - OPP - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 7,
+    "assetFile": "tav-4-2-opp-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 6+0 - OPP - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 7,
+    "assetFile": "tav-6-0-opp-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV - 6+2 - OPP - SYS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 7,
+    "assetFile": "tav-6-2-opp-sys.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-HD-TT-COVER",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-hd-tt-cover.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-35-L-CNTR",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-35-l-cntr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-AL-FH",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-al-fh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SDL-35-S",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-sdl-35-s.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-PVC-STRIP5/6/8MM",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-pvc-strip5-6-8mm.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-ODR-35-STRIP-1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-odr-35-strip-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-ODR-35-STRIP-2",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-odr-35-strip-2.webp",
+    "needsManualReview": true,
+    "reviewReason": "Fallback page crop � requires manual image check"
+  },
+  {
+    "productCode": "TAV-CS-35-STRIP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-cs-35-strip.webp",
+    "needsManualReview": true,
+    "reviewReason": "Fallback page crop � requires manual image check"
+  },
+  {
+    "productCode": "TAV-HK-STRIP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 8,
+    "assetFile": "tav-hk-strip.webp",
+    "needsManualReview": true,
+    "reviewReason": "Fallback page crop � requires manual image check"
+  },
+  {
+    "productCode": "TAV-1-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-1-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-2-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-2-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-2HD-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-2hd-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP-2-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-opp-2-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP-2HD-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-opp-2hd-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-3-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-3-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-3HD-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-3hd-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-4HD-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-4hd-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP-4HD-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-opp-4hd-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP-6HD-AL KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-opp-6hd-al-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-HL-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-hl-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-STH",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 9,
+    "assetFile": "tav-sth.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-3+1WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-3-1wd.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-2+1WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-2-1wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP-2+2WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-opp-2-2wd.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-1+1 WD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-1-1-wd.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-WD-FH",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-wd-fh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-3-WD-KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-3-wd-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-2-WD-KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-2-wd-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-1-WD-KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-1-wd-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-OPP-2-WD-KIT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 15,
+    "assetFile": "tav-opp-2-wd-kit.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-3+1-MG",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 17,
+    "assetFile": "tav-3-1-mg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-OPP-2+2MG",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 17,
+    "assetFile": "tav-opp-2-2mg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-2+1-MG",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 17,
+    "assetFile": "tav-2-1-mg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-1+1-MG",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 17,
+    "assetFile": "tav-1-1-mg.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-MG-FH",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 17,
+    "assetFile": "tav-mg-fh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-MG-RC",
+    "categoryId": "automatic-sensor-doors",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 17,
+    "assetFile": "tav-mg-rc.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-VDP-35-CAP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-vdp-35-cap.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-ODR-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-odr-35.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-ODR-35-CNTR",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-odr-35-cntr.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-ODR-35-MS",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-odr-35-ms.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-BT-35",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-bt-35.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SWH",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-swh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-MG",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-mg.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-RHP",
+    "categoryId": "hinges",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-rhp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SH-1",
+    "categoryId": "hinges",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 19,
+    "assetFile": "tav-sh-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TA-BFH-SC-5",
+    "categoryId": "hinges",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 21,
+    "assetFile": "ta-bfh-sc-5.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-INV-AL",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 23,
+    "assetFile": "tav-inv-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-INV-WD",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 23,
+    "assetFile": "tav-inv-wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-PKT-AL",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 24,
+    "assetFile": "tav-pkt-al.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-PKT-WD",
+    "categoryId": "door-control-hardware",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 24,
+    "assetFile": "tav-pkt-wd.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-V",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-v.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-SFS-H",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-h.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-SFS-TT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-tt.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-SFS-PIVOT",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-pivot.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-HINGE",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-hinge.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-LD",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-ld.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-WB",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-wb.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-V strip 1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-v-strip-1.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-EC",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-ec.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-TT(strip)",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-tt-strip.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-PVC strip",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-pvc-strip.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-V-strip2",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-v-strip2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-MAGNET",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-magnet.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-DB",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-db.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-SFS-MP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 26,
+    "assetFile": "tav-sfs-mp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSFS-68-01",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 27,
+    "assetFile": "tsfs-68-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TSFS-68-02",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 27,
+    "assetFile": "tsfs-68-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TSFS-68-04",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 27,
+    "assetFile": "tsfs-68-04.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TSFS-68-03",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 27,
+    "assetFile": "tsfs-68-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "Part shares assembly/section illustration in PDF rather than standalone photo"
+  },
+  {
+    "productCode": "TSFS-35-01",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 28,
+    "assetFile": "tsfs-35-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TSFS-35-02",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 28,
+    "assetFile": "tsfs-35-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TSFS-35-03",
+    "categoryId": "glass-door-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 28,
+    "assetFile": "tsfs-35-03.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TAV-PT-2",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 29,
+    "assetFile": "tav-pt-2.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TAV-PT-3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 30,
+    "assetFile": "tav-pt-3.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WAH-SP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-sp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WAH-TBP",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-tbp.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WAH-HP1",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-hp1.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WAH-HP1-200MM",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-hp1-200mm.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WAH-HP1-200MM-3",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-hp1-200mm-3.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-WAH-CCN",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-ccn.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-WAH-AH",
+    "categoryId": "hinges",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 33,
+    "assetFile": "tvc-wah-ah.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-SBG-01",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 35,
+    "assetFile": "tvc-sbg-01.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-SBG-02",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 35,
+    "assetFile": "tvc-sbg-02.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TVC-SBG-01-H",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 35,
+    "assetFile": "tvc-sbg-01-h.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TVC-SBG-CH",
+    "categoryId": "tavic",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 35,
+    "assetFile": "tvc-sbg-ch.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSC-GRSF",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 37,
+    "assetFile": "tsc-grsf.webp",
+    "needsManualReview": true,
+    "reviewReason": "CAD/vector schematic crop verified against grid coordinates"
+  },
+  {
+    "productCode": "TSC-PB15-SH",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 37,
+    "assetFile": "tsc-pb15-sh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSC-PB15-LH",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 37,
+    "assetFile": "tsc-pb15-lh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSC-PN65-SH",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 37,
+    "assetFile": "tsc-pn65-sh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "TSC-PN65-LH",
+    "categoryId": "shower-cubicle-fittings",
+    "sourceCatalogue": "TAVIC CATALOGUE #EDITION-06.pdf",
+    "sourcePage": 37,
+    "assetFile": "tsc-pn65-lh.webp",
+    "needsManualReview": false
+  },
+  {
+    "productCode": "Acoustic Partition � Centre Stack",
+    "categoryId": "acoustic-movable-partition",
+    "description": "Centre stack configuration � Semi-automatic & manual acoustic movable wall partition (up to 53�55 dB STC).",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 48,
+    "assetFile": "acoustic-centre-stack.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "Acoustic Partition � 90� Parallel Stack",
+    "categoryId": "acoustic-movable-partition",
+    "description": "90� parallel stacking track layout � Ceiling-hung acoustic partition panels without floor track.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 48,
+    "assetFile": "acoustic-90-parallel-stack.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "Acoustic Partition � 90� Side Stack",
+    "categoryId": "acoustic-movable-partition",
+    "description": "90� side stack architectural layout � Multi-directional roller assembly for silent acoustic sealing.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 48,
+    "assetFile": "acoustic-90-side-stack.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "Acoustic Partition � 90� Remote Stack",
+    "categoryId": "acoustic-movable-partition",
+    "description": "90� remote pocket stack layout � Full acoustic perimeter sweep and retractable floor seals.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 48,
+    "assetFile": "acoustic-90-remote-stack.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "5D Emboss � Puja Room Custom Design",
+    "categoryId": "5d-embossed-glass-printing",
+    "description": "Custom 5D embossed dimensional architectural glass design for sacred residential interiors.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 62,
+    "assetFile": "5d-puja-room.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "5D Emboss � Wall Display Scenery",
+    "categoryId": "5d-embossed-glass-printing",
+    "description": "Textured 5D embossed multi-panel architectural glass wall artwork.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 62,
+    "assetFile": "5d-wall-display.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "5D Emboss � Partition with 5D Emboss",
+    "categoryId": "5d-embossed-glass-printing",
+    "description": "Toughened 5D textured architectural partition glass panel.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 62,
+    "assetFile": "5d-partition-emboss.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "5D Emboss � Partition Section Doors",
+    "categoryId": "5d-embossed-glass-printing",
+    "description": "Multi-panel sliding partition doors finished in bespoke 5D embossed texture.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 62,
+    "assetFile": "5d-partition-doors.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  },
+  {
+    "productCode": "5D Emboss � Single Door",
+    "categoryId": "5d-embossed-glass-printing",
+    "description": "Full-height architectural single door featuring custom 5D embossed glass panel.",
+    "sourceCatalogue": "MASTER CATALOGUE #EDITION 12.pdf",
+    "sourcePage": 62,
+    "assetFile": "5d-single-door.webp",
+    "needsManualReview": true,
+    "reviewReason": "Section range name from PDF (no hyphenated SKU code printed on page)"
+  }
+]
