@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Film, Pause, Play, Plus, Trash2, Upload, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, Film, Pause, Play, Trash2 } from 'lucide-react';
 import type { HomepageCategory } from '../data/homepageCatalog';
 import {
   captureVideoPosterFrame,
+  getSheetIdForVideo,
   useCategoryVideoStore,
   type StoredCategoryVideo,
 } from '../data/videoStore';
+import { recordVideoWatched } from '../data/watchHistoryStore';
 import { ScaleYHeading } from './ScaleYHeading';
+
+const LazyMediaDetailModal = lazy(() =>
+  import('./MediaDetailModal').then((m) => ({ default: m.MediaDetailModal })),
+);
 
 export interface CategorySheetSummary {
   id: string;
@@ -86,7 +92,7 @@ export function CategoryVideoGallerySection({
   categorySheets,
   onSelectCategory,
 }: CategoryVideoGallerySectionProps) {
-  const { videos, addVideo, removeVideo } = useCategoryVideoStore();
+  const { videos, removeVideo } = useCategoryVideoStore();
   const sectionRef = useRef<HTMLElement>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const posterCacheRef = useRef<Record<string, string>>({});
@@ -95,22 +101,7 @@ export function CategoryVideoGallerySection({
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [videoErrors, setVideoErrors] = useState<Record<string, boolean>>({});
-
-  // Admin upload panel state
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [uploadSheetId, setUploadSheetId] = useState<string>(activeSheetId || categorySheets[0]?.id || 'glass-door-fittings');
-  const [uploadTitle, setUploadTitle] = useState('');
-  const [uploadDesc, setUploadDesc] = useState('');
-  const [uploadUrl, setUploadUrl] = useState('');
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadFeedback, setUploadFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (activeSheetId) {
-      setUploadSheetId(activeSheetId);
-    }
-  }, [activeSheetId]);
+  const [detailVideo, setDetailVideo] = useState<StoredCategoryVideo | null>(null);
 
   // Lazy-activate thumbnail decoding only once the gallery approaches the viewport
   useEffect(() => {
@@ -225,48 +216,6 @@ export function CategoryVideoGallerySection({
     });
   };
 
-  const handleAdminUpload = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!uploadFile && !uploadUrl.trim()) {
-      setUploadFeedback('Please select a video file or enter a video URL.');
-      return;
-    }
-
-    const chosenSheet =
-      categorySheets.find((s) => s.id === uploadSheetId) ?? categorySheets[0];
-    const targetCategory: Exclude<HomepageCategory, 'all'> =
-      chosenSheet && chosenSheet.filterCategory !== 'all'
-        ? chosenSheet.filterCategory
-        : 'doors-pivots';
-
-    setUploading(true);
-    setUploadFeedback(null);
-    try {
-      const saved = await addVideo({
-        category: targetCategory,
-        sheetId: chosenSheet?.id,
-        title: uploadTitle,
-        description: uploadDesc,
-        file: uploadFile ?? undefined,
-        videoUrl: uploadFile ? undefined : uploadUrl,
-      });
-      if (saved.thumbnailUrl) {
-        posterCacheRef.current[saved.id] = saved.thumbnailUrl;
-        setThumbnails((prev) => ({ ...prev, [saved.id]: saved.thumbnailUrl! }));
-      }
-      setUploadTitle('');
-      setUploadDesc('');
-      setUploadUrl('');
-      setUploadFile(null);
-      onSelectCategory(targetCategory);
-      setUploadOpen(false);
-    } catch {
-      setUploadFeedback('Unable to save video. Please verify the file or URL.');
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const headlinePrimary =
     activeCategory === 'all'
       ? 'Architectural Systems in Motion.'
@@ -284,22 +233,22 @@ export function CategoryVideoGallerySection({
       ref={sectionRef}
       id="category-video-gallery"
       aria-label="Category Video Gallery"
-      className="relative scroll-mt-24 border-b border-[#D5E8F5]/60 bg-[#FFFFFF]/42 px-5 py-10 backdrop-blur-[2px] sm:px-8 sm:py-14"
+      className="relative scroll-mt-24 border-b border-white/20 bg-gradient-to-b from-[#071D49]/35 via-[#0B4F91]/20 to-[#071D49]/55 px-5 py-10 backdrop-blur-[2px] sm:px-8 sm:py-14"
     >
       {/* Editorial Reverie-Inspired Header Row */}
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-3xl">
-          <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#14367D]">
+          <div className="font-mono text-[10px] font-medium tracking-[0.3em] text-[#39BDF5]">
             CATEGORY VIDEO GALLERY // ARCHITECTURAL REELS
           </div>
           <ScaleYHeading
             key={`gallery-heading-${activeCategory}`}
             tag="h2"
-            className="mt-2 font-display text-2xl font-medium tracking-tight text-[#14367D] sm:text-4xl"
+            className="mt-2 font-display text-2xl font-medium tracking-tight text-[#FFFFFF] sm:text-4xl"
           >
             {headlinePrimary}
           </ScaleYHeading>
-          <p className="mt-1 text-lg font-normal tracking-tight text-[#476277] sm:text-2xl">
+          <p className="mt-1 text-lg font-normal tracking-tight text-[#C8E9FF] sm:text-2xl">
             {headlineSecondary}
           </p>
         </div>
@@ -312,151 +261,31 @@ export function CategoryVideoGallerySection({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectCategory(tab.id)}
-                className={`rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] transition-all duration-200 ${
+                className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] transition-all duration-200 ${
                   active
-                    ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF] shadow-[0_8px_20px_-8px_rgba(20,54,125,0.55)]'
-                    : 'border-[#D5E8F5] bg-[#FFFFFF]/80 text-[#172B3A] hover:border-[#87CEEB] hover:bg-[#EAF6FF]'
+                    ? 'taiton-liquid-chip-active text-white'
+                    : 'taiton-liquid-chip hover:border-[#39BDF5]/60 hover:text-white'
                 }`}
               >
                 {tab.label}
               </button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={() => {
-              setUploadFeedback(null);
-              setUploadOpen((prev) => !prev);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#14367D]/30 bg-[#EAF6FF]/90 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#14367D] transition-colors hover:border-[#14367D] hover:bg-[#14367D] hover:text-[#FFFFFF]"
-          >
-            {uploadOpen ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-            <span>{uploadOpen ? 'Close Upload' : 'Upload Video'}</span>
-          </button>
         </div>
       </div>
 
-      {/* Collapsible Administrator Category Video Upload Form */}
-      {uploadOpen && (
-        <form
-          onSubmit={handleAdminUpload}
-          className="mt-6 rounded-2xl border border-[#D5E8F5] bg-[#FFFFFF]/92 p-5 shadow-[0_18px_40px_-20px_rgba(20,54,125,0.28)] backdrop-blur-md sm:p-6"
-        >
-          <div className="flex items-center justify-between border-b border-[#D5E8F5] pb-3">
-            <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#14367D]">
-              <Upload className="h-3.5 w-3.5" />
-              <span>Add Category Video Upload</span>
-            </div>
-            <span className="font-mono text-[10px] tracking-[0.16em] text-[#476277]">
-              AUTO-APPEARS IN ASSIGNED CATEGORY
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="block">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#476277]">
-                Category
-              </span>
-              <select
-                value={uploadSheetId}
-                onChange={(e) => setUploadSheetId(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#D5E8F5] bg-[#EAF6FF]/45 px-3 py-2 text-xs text-[#172B3A] focus:border-[#14367D] focus:outline-none"
-              >
-                {categorySheets.map((sheet) => (
-                  <option key={sheet.id} value={sheet.id}>
-                    {sheet.indexCode} · {sheet.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#476277]">
-                Video Title
-              </span>
-              <input
-                type="text"
-                value={uploadTitle}
-                onChange={(e) => setUploadTitle(e.target.value)}
-                placeholder="e.g. Concealed Pivot Installation"
-                className="mt-1.5 w-full rounded-lg border border-[#D5E8F5] bg-[#FFFFFF] px-3 py-2 text-xs text-[#172B3A] placeholder-[#476277]/65 focus:border-[#14367D] focus:outline-none"
-              />
-            </label>
-
-            <label className="block">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#476277]">
-                Video File (.mp4 / .webm)
-              </span>
-              <input
-                type="file"
-                accept="video/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  setUploadFile(file);
-                  if (file && !uploadTitle.trim()) {
-                    setUploadTitle(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
-                  }
-                }}
-                className="mt-1.5 block w-full text-xs text-[#172B3A] file:mr-3 file:rounded-md file:border file:border-[#D5E8F5] file:bg-[#EAF6FF] file:px-2.5 file:py-1.5 file:font-mono file:text-[10px] file:font-semibold file:text-[#14367D]"
-              />
-            </label>
-
-            <label className="block">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#476277]">
-                Or Storage Video URL
-              </span>
-              <input
-                type="url"
-                value={uploadUrl}
-                onChange={(e) => setUploadUrl(e.target.value)}
-                placeholder="https://.../video.mp4"
-                className="mt-1.5 w-full rounded-lg border border-[#D5E8F5] bg-[#FFFFFF] px-3 py-2 text-xs text-[#172B3A] placeholder-[#476277]/65 focus:border-[#14367D] focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="block flex-1">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#476277]">
-                Caption / Engineering Note
-              </span>
-              <input
-                type="text"
-                value={uploadDesc}
-                onChange={(e) => setUploadDesc(e.target.value)}
-                placeholder="Short description shown on hover"
-                className="mt-1.5 w-full rounded-lg border border-[#D5E8F5] bg-[#FFFFFF] px-3 py-2 text-xs text-[#172B3A] placeholder-[#476277]/65 focus:border-[#14367D] focus:outline-none"
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={uploading}
-              className="taiton-btn-3d taiton-btn-3d-blue rounded-b-[10px] px-5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] disabled:opacity-50"
-            >
-              {uploading ? 'Saving...' : 'Save to Category Gallery'}
-            </button>
-          </div>
-
-          {uploadFeedback && (
-            <p className="mt-2 font-mono text-[11px] text-[#14367D]">{uploadFeedback}</p>
-          )}
-        </form>
-      )}
-
-      {/* Category-Grouped Asymmetrical Bento Video Galleries Over Continuous 3D Wave */}
+      {/* Category-Grouped Asymmetrical Bento Video Galleries */}
       {visibleVideos.length > 0 ? (
         <div className="mt-9 space-y-12">
           {groupedSections.map((group) => (
             <div key={group.id} className="space-y-4">
               {/* Category Heading Strip */}
-              <div className="flex items-center justify-between border-b border-[#D5E8F5]/75 bg-[#EAF6FF]/65 px-4 py-3 backdrop-blur-sm">
-                <div className="flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#14367D]">
-                  <span>{group.code} //</span>
+              <div className="taiton-crystal-surface flex items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FFFFFF]">
+                  <span className="text-[#39BDF5]">{group.code} //</span>
                   <span>{group.label}</span>
                 </div>
-                <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-[#476277]">
+                <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-[#C8E9FF]">
                   {group.videos.length} {group.videos.length === 1 ? 'VIDEO' : 'VIDEOS'}
                 </span>
               </div>
@@ -478,10 +307,12 @@ export function CategoryVideoGallerySection({
                     <article
                       key={video.id}
                       onClick={() => {
-                        if (!hasError && !isPlaying) handleTogglePlay(video.id);
+                        if (!isPlaying) {
+                          setDetailVideo(video);
+                        }
                       }}
-                      className={`group relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-[#14367D]/20 bg-[#0B1628]/88 shadow-[0_22px_50px_-22px_rgba(20,54,125,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#87CEEB]/70 hover:shadow-[0_26px_56px_-20px_rgba(20,54,125,0.58)] ${
-                        !isPlaying && !hasError ? 'cursor-pointer' : ''
+                      className={`taiton-crystal-card group relative flex flex-col justify-between overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-[#39BDF5]/70 hover:shadow-[0_26px_56px_-20px_rgba(57,189,245,0.45)] ${
+                        !isPlaying ? 'cursor-pointer' : ''
                       } ${spanClasses}`}
                     >
                       {/* Media Layer: Lazy-decoded poster thumbnail when idle; mounted <video> only on play */}
@@ -627,12 +458,24 @@ export function CategoryVideoGallerySection({
       ) : (
         <div className="mt-8 rounded-2xl border border-[#D5E8F5] bg-[#FFFFFF]/80 px-6 py-14 text-center backdrop-blur-sm">
           <div className="font-mono text-xs tracking-[0.22em] text-[#14367D]">
-            NO UPLOADED VIDEOS IN THIS CATEGORY
+            NO VIDEOS IN THIS CATEGORY
           </div>
-          <p className="mt-2 text-xs text-[#476277]">
-            Use Upload Video above to assign a video to this category.
-          </p>
         </div>
+      )}
+
+      {detailVideo && (
+        <Suspense fallback={null}>
+          <LazyMediaDetailModal
+            video={detailVideo}
+            categoryId={getSheetIdForVideo(detailVideo)}
+            categoryName={
+              categorySheets.find((s) => s.id === getSheetIdForVideo(detailVideo))?.title ??
+              CATEGORY_GROUP_LABELS[detailVideo.category]
+            }
+            onClose={() => setDetailVideo(null)}
+            onStartPlayback={(vid) => recordVideoWatched(vid.id)}
+          />
+        </Suspense>
       )}
     </section>
   );

@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isNativeAndroid } from '../native/capacitorBridge';
 import type { HomepageCategory } from './homepageCatalog';
 import {
   UPLOADED_CATEGORY_VIDEOS,
   type CategoryVideoItem,
-} from '../components/TaitonCategoryVideoGallery';
+} from './defaultCategoryVideos';
+import {
+  CATALOG_CHANGED_EVENT,
+  localPersistenceAdapter,
+} from '../repositories/localPersistenceAdapter';
 
 export interface StoredCategoryVideo extends CategoryVideoItem {
   sheetId?: string;
   thumbnailUrl?: string;
   isAdminUpload?: boolean;
   createdAt?: number;
+  releaseYear?: number;
 }
 
 interface PersistedVideoMeta {
@@ -30,6 +36,39 @@ const META_STORAGE_KEY = 'taiton_category_video_uploads_v1';
 const DB_NAME = 'taiton_video_storage';
 const DB_STORE = 'video_blobs';
 const STORE_EVENT = 'taiton:category-videos-changed';
+const posterMemoryCache = new Map<string, string>();
+
+const BUILTIN_VIDEO_SHEET_MAP: Record<string, string> = {
+  'vid-dp-01': 'glass-door-fittings',
+  'vid-dp-04': 'glass-door-fittings',
+  'vid-dp-02': 'door-control-hardware',
+  'vid-dp-03': 'hinges',
+  'vid-se-01': 'shower-cubicle-fittings',
+  'vid-se-02': 'shower-cubicle-fittings',
+  'vid-se-03': 'shower-cubicle-fittings',
+  'vid-se-04': 'shower-cubicle-fittings',
+  'vid-pt-01': 'acoustic-movable-partition',
+  'vid-pt-04': 'acoustic-movable-partition',
+  'vid-pt-02': 'office-partition',
+  'vid-pt-03': 'office-partition',
+  'vid-pg-01': 'tavic',
+  'vid-pg-03': 'tavic',
+  'vid-pg-02': 'railing',
+  'vid-pg-04': '5d-embossed-glass-printing',
+};
+
+const FALLBACK_SHEET_BY_GROUP: Record<Exclude<HomepageCategory, 'all'>, string> = {
+  'doors-pivots': 'glass-door-fittings',
+  'shower-enclosures': 'shower-cubicle-fittings',
+  'profiles-glass': 'tavic',
+  partitions: 'acoustic-movable-partition',
+};
+
+/** Returns the exact 11-category sheet ID a video belongs to without duplicating items across shelves. */
+export function getSheetIdForVideo(video: StoredCategoryVideo): string {
+  if (video.sheetId) return video.sheetId;
+  return BUILTIN_VIDEO_SHEET_MAP[video.id] ?? FALLBACK_SHEET_BY_GROUP[video.category];
+}
 
 function openVideoDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -119,7 +158,11 @@ export async function captureVideoPosterFrame(
   src: string,
   preferredTime = 0.6
 ): Promise<string | undefined> {
-  if (typeof document === 'undefined') return undefined;
+  if (typeof document === 'undefined' || !src) return undefined;
+
+  const cacheKey = `${src}@${preferredTime}`;
+  const cached = posterMemoryCache.get(cacheKey);
+  if (cached) return cached;
 
   const video = document.createElement('video');
   video.muted = true;
@@ -154,7 +197,7 @@ export async function captureVideoPosterFrame(
     });
 
     const canvas = document.createElement('canvas');
-    const targetW = 720;
+    const targetW = isNativeAndroid() ? 384 : 720;
     const targetH = Math.max(1, Math.round((targetW * video.videoHeight) / video.videoWidth));
     canvas.width = targetW;
     canvas.height = targetH;
@@ -162,7 +205,9 @@ export async function captureVideoPosterFrame(
     if (!ctx) return undefined;
 
     ctx.drawImage(video, 0, 0, targetW, targetH);
-    return canvas.toDataURL('image/jpeg', 0.85);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    posterMemoryCache.set(cacheKey, dataUrl);
+    return dataUrl;
   } catch {
     return undefined;
   } finally {
@@ -244,12 +289,16 @@ export async function removeCategoryVideoUpload(id: string): Promise<void> {
   window.dispatchEvent(new CustomEvent(STORE_EVENT));
 }
 
+const DEFAULT_CATEGORY_VIDEOS_WITH_FLAG: StoredCategoryVideo[] =
+  UPLOADED_CATEGORY_VIDEOS.map((item) => ({ ...item, isAdminUpload: false }));
+
 export function useCategoryVideoStore(): {
   videos: StoredCategoryVideo[];
   addVideo: typeof addCategoryVideoUpload;
   removeVideo: typeof removeCategoryVideoUpload;
 } {
   const [adminVideos, setAdminVideos] = useState<StoredCategoryVideo[]>([]);
+  const [catalogRevision, setCatalogRevision] = useState(0);
   const blobUrlsRef = useRef<string[]>([]);
 
   const revokeActiveBlobUrls = useCallback(() => {
@@ -297,20 +346,66 @@ export function useCategoryVideoStore(): {
     const onChanged = () => {
       if (active) hydrateUploads();
     };
+    const onCatalogChanged = () => {
+      if (!active) return;
+      setCatalogRevision((rev) => rev + 1);
+      hydrateUploads();
+    };
     window.addEventListener(STORE_EVENT, onChanged);
-    window.addEventListener('storage', onChanged);
+    window.addEventListener(CATALOG_CHANGED_EVENT, onCatalogChanged);
+    window.addEventListener('storage', onCatalogChanged);
     return () => {
       active = false;
       window.removeEventListener(STORE_EVENT, onChanged);
-      window.removeEventListener('storage', onChanged);
+      window.removeEventListener(CATALOG_CHANGED_EVENT, onCatalogChanged);
+      window.removeEventListener('storage', onCatalogChanged);
       revokeActiveBlobUrls();
     };
   }, [hydrateUploads, revokeActiveBlobUrls]);
 
-  const videos: StoredCategoryVideo[] = [
-    ...adminVideos,
-    ...UPLOADED_CATEGORY_VIDEOS.map((item) => ({ ...item, isAdminUpload: false })),
-  ];
+  const syncedRemoteVideos = useMemo<StoredCategoryVideo[]>(() => {
+    void catalogRevision;
+    try {
+      const categories = localPersistenceAdapter.readCategories();
+      const catGroupMap = new Map(categories.map((c) => [c.id, c.filterGroup]));
+      const existingIds = new Set(adminVideos.map((v) => v.id));
+      return localPersistenceAdapter
+        .readMedia()
+        .filter(
+          (item) =>
+            item.isActive !== false &&
+            item.mediaType === 'video' &&
+            !item.id.startsWith('vid-seed-') &&
+            Boolean(item.mediaUrl) &&
+            !existingIds.has(item.id),
+        )
+        .map((item) => ({
+          id: item.id,
+          category: catGroupMap.get(item.categoryId) || 'doors-pivots',
+          sheetId: item.categoryId,
+          title: item.title,
+          filename: item.filename || `${item.id}.mp4`,
+          description: item.description || '',
+          videoSrc: item.mediaUrl,
+          previewTime: item.previewTime ?? 0.8,
+          thumbnailUrl: item.thumbnail,
+          isAdminUpload: true,
+          createdAt: item.createdAt,
+          releaseYear: item.releaseYear,
+        }));
+    } catch {
+      return [];
+    }
+  }, [adminVideos, catalogRevision]);
+
+  const videos = useMemo<StoredCategoryVideo[]>(
+    () => [
+      ...adminVideos,
+      ...syncedRemoteVideos,
+      ...DEFAULT_CATEGORY_VIDEOS_WITH_FLAG,
+    ],
+    [adminVideos, syncedRemoteVideos],
+  );
 
   return {
     videos,
