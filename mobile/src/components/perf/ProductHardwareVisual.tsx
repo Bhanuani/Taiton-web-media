@@ -94,7 +94,7 @@ export const ProductHardwareVisual = memo(function ProductHardwareVisual({
       {/* Dual-layer grounded Ambient Occlusion & Contact Shadow */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#1D1D1F]/16 blur-md ${
+        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#1D1D1F]/[0.16] blur-md ${
           variant === 'hero'
             ? 'bottom-4 h-6 w-3/5 opacity-85'
             : variant === 'thumb'

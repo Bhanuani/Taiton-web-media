@@ -153,7 +153,7 @@ export function CustomerInquiryFormCard({
   };
 
   const glassInputClass =
-    'w-full rounded-xl border border-white/90 bg-white/82 px-3.5 py-2.5 text-xs font-medium text-[#172B3A] placeholder-[#52657F]/80 shadow-[0_8px_20px_-12px_rgba(20,54,125,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-md transition-colors focus:border-[#14367D] focus:bg-white focus:outline-none';
+    'w-full rounded-xl border border-white/90 bg-white/[0.82] px-3.5 py-2.5 text-xs font-medium text-[#172B3A] placeholder-[#52657F]/80 shadow-[0_8px_20px_-12px_rgba(20,54,125,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-md transition-colors focus:border-[#14367D] focus:bg-white focus:outline-none';
 
   return (
     <div className="mt-4">

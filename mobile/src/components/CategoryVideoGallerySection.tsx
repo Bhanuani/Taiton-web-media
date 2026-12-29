@@ -389,7 +389,7 @@ export function CategoryVideoGallerySection({
                                   <Trash2 className="h-3 w-3" />
                                 </button>
                               )}
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D6D6D6] bg-[#FFFFFF]/92 text-[#1D1D1F] backdrop-blur-md transition-all duration-300 group-hover:border-[#0066CC] group-hover:bg-[#0066CC] group-hover:text-[#FFFFFF]">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D6D6D6] bg-[#FFFFFF]/[0.92] text-[#1D1D1F] backdrop-blur-md transition-all duration-300 group-hover:border-[#0066CC] group-hover:bg-[#0066CC] group-hover:text-[#FFFFFF]">
                                 <ArrowUpRight className="h-3.5 w-3.5" />
                               </span>
                             </div>
@@ -401,7 +401,7 @@ export function CategoryVideoGallerySection({
                               e.stopPropagation();
                               handleTogglePlay(video.id);
                             }}
-                            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#D6D6D6] bg-[#FFFFFF]/92 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-[#1D1D1F] backdrop-blur-md hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-[#FFFFFF]"
+                            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#D6D6D6] bg-[#FFFFFF]/[0.92] px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-[#1D1D1F] backdrop-blur-md hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-[#FFFFFF]"
                           >
                             <Pause className="h-3 w-3" />
                             <span>Pause</span>

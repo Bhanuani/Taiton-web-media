@@ -767,7 +767,7 @@ export function TaitonCategoryVideoGallery({
                       className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-300 ${
                         isPlaying
                           ? 'opacity-0'
-                          : 'bg-gradient-to-b from-black/65 via-black/15 to-black/88 opacity-100 group-hover:via-black/5'
+                          : 'bg-gradient-to-b from-black/65 via-black/15 to-black/[0.88] opacity-100 group-hover:via-black/5'
                       }`}
                     />
 

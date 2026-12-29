@@ -44,7 +44,7 @@ type ScreenView = 'login' | 'register' | 'verify-email' | 'forgot' | 'reset';
 
 const LOGIN_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const LOGIN_INPUT_SHELL_CLASS =
-  'group relative flex h-[52px] w-full items-center rounded-[18px] border border-white/90 bg-white/76 px-4 shadow-[0_12px_26px_-14px_rgba(32,62,130,0.22),inset_0_1.5px_2px_rgba(255,255,255,0.95)] backdrop-blur-xl transition-[border-color,background-color] duration-150 ease-out focus-within:border-[#6BA2FF] focus-within:bg-white/92';
+  'group relative flex h-[52px] w-full items-center rounded-[18px] border border-white/90 bg-white/[0.76] px-4 shadow-[0_12px_26px_-14px_rgba(32,62,130,0.22),inset_0_1.5px_2px_rgba(255,255,255,0.95)] backdrop-blur-xl transition-[border-color,background-color] duration-150 ease-out focus-within:border-[#6BA2FF] focus-within:bg-white/[0.92]';
 
 function LoginInputField({ children }: { children: ReactNode }) {
   return (
@@ -385,7 +385,7 @@ export function LoginScreen({
           transition={{ duration: 0.12, ease: LOGIN_EASE }}
           onClick={() => setNightAccent((prev) => !prev)}
           aria-label="Toggle login theme accent"
-          className="flex h-10 w-10 items-center justify-center rounded-[14px] border border-white/90 bg-white/82 text-[#102348] shadow-[0_10px_24px_-8px_rgba(22,52,122,0.24),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl transition-colors duration-150 active:scale-95"
+          className="flex h-10 w-10 items-center justify-center rounded-[14px] border border-white/90 bg-white/[0.82] text-[#102348] shadow-[0_10px_24px_-8px_rgba(22,52,122,0.24),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl transition-colors duration-150 active:scale-95"
         >
           {nightAccent ? (
             <Sun className="h-[17px] w-[17px] text-[#102348]" />
@@ -454,7 +454,7 @@ export function LoginScreen({
             initial={enableLoginAnim ? { opacity: 0, y: 6 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: enableLoginAnim ? 0.16 : 0, ease: LOGIN_EASE }}
-            className="mt-4 flex w-full flex-col gap-1.5 rounded-2xl border border-red-300/75 bg-red-50/88 px-3.5 py-2.5 text-xs leading-snug text-red-900 shadow-sm backdrop-blur-md"
+            className="mt-4 flex w-full flex-col gap-1.5 rounded-2xl border border-red-300/75 bg-red-50/[0.88] px-3.5 py-2.5 text-xs leading-snug text-red-900 shadow-sm backdrop-blur-md"
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
@@ -595,7 +595,7 @@ export function LoginScreen({
                 className="group relative flex h-[54px] w-full items-center justify-center rounded-full bg-[linear-gradient(95deg,#0C85FF_0%,#1857EC_52%,#424CFF_100%)] px-6 text-[16px] font-semibold text-white shadow-[0_18px_34px_-10px_rgba(24,87,236,0.58),inset_0_1.5px_2px_rgba(255,255,255,0.42)] transition-opacity duration-150 active:scale-[0.985] disabled:opacity-75"
               >
                 <span>{submitting ? 'Signing in...' : 'Login'}</span>
-                <span className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/14 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28)]">
+                <span className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.14] shadow-[inset_0_1px_1px_rgba(255,255,255,0.28)]">
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin text-white" />
                   ) : (
@@ -622,7 +622,7 @@ export function LoginScreen({
                 whileTap={!submitting && !googleSubmitting ? tapButtonConfig : undefined}
                 transition={{ duration: 0.12, ease: LOGIN_EASE }}
                 onClick={() => void handleGoogleLogin()}
-                className="mt-2.5 flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[18px] border border-white/95 bg-white/82 px-5 text-[14px] font-semibold text-[#102348] shadow-[0_12px_26px_-14px_rgba(32,62,130,0.24),inset_0_1.5px_2px_rgba(255,255,255,0.98)] backdrop-blur-xl transition-opacity duration-150 active:scale-[0.985] disabled:opacity-70"
+                className="mt-2.5 flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[18px] border border-white/95 bg-white/[0.82] px-5 text-[14px] font-semibold text-[#102348] shadow-[0_12px_26px_-14px_rgba(32,62,130,0.24),inset_0_1.5px_2px_rgba(255,255,255,0.98)] backdrop-blur-xl transition-opacity duration-150 active:scale-[0.985] disabled:opacity-70"
               >
                 {googleSubmitting ? (
                   <Loader2 className="h-[18px] w-[18px] animate-spin text-[#1654EB]" />
@@ -726,7 +726,7 @@ export function LoginScreen({
                 className="relative flex h-[54px] w-full items-center justify-center rounded-full bg-[linear-gradient(95deg,#0C85FF_0%,#1857EC_52%,#424CFF_100%)] px-6 text-[15px] font-semibold text-white shadow-[0_18px_34px_-10px_rgba(24,87,236,0.58),inset_0_1.5px_2px_rgba(255,255,255,0.42)] transition-opacity duration-150 active:scale-[0.985] disabled:opacity-75"
               >
                 <span>{submitting ? 'Creating Account...' : 'Create Account'}</span>
-                <span className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/14">
+                <span className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.14]">
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin text-white" />
                   ) : (
@@ -754,7 +754,7 @@ export function LoginScreen({
         {/* VIEW 3: EMAIL VERIFICATION CONFIRMATION */}
         {view === 'verify-email' && (
           <div className="mt-6 w-full space-y-3.5">
-            <div className="rounded-[22px] border border-white/90 bg-white/78 p-4 text-center shadow-[0_12px_26px_-14px_rgba(32,62,130,0.22)] backdrop-blur-xl">
+            <div className="rounded-[22px] border border-white/90 bg-white/[0.78] p-4 text-center shadow-[0_12px_26px_-14px_rgba(32,62,130,0.22)] backdrop-blur-xl">
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#EAF2FF] text-[#1654EB]">
                 <MailCheck className="h-5 w-5" />
               </div>
@@ -770,7 +770,7 @@ export function LoginScreen({
               whileTap={!submitting && Boolean(pendingEmail) ? tapButtonConfig : undefined}
               transition={{ duration: 0.12, ease: LOGIN_EASE }}
               onClick={() => void handleResendVerification(pendingEmail)}
-              className="flex h-[50px] w-full items-center justify-center rounded-[18px] border border-white/95 bg-white/82 px-5 text-[14px] font-semibold text-[#1654EB] shadow-[0_12px_26px_-14px_rgba(32,62,130,0.22)] backdrop-blur-xl transition-opacity duration-150 active:scale-[0.985] disabled:opacity-65"
+              className="flex h-[50px] w-full items-center justify-center rounded-[18px] border border-white/95 bg-white/[0.82] px-5 text-[14px] font-semibold text-[#1654EB] shadow-[0_12px_26px_-14px_rgba(32,62,130,0.22)] backdrop-blur-xl transition-opacity duration-150 active:scale-[0.985] disabled:opacity-65"
             >
               {submitting ? 'Sending...' : 'Resend Verification Email'}
             </motion.button>
@@ -816,7 +816,7 @@ export function LoginScreen({
               className="relative flex h-[54px] w-full items-center justify-center rounded-full bg-[linear-gradient(95deg,#0C85FF_0%,#1857EC_52%,#424CFF_100%)] px-6 text-[15px] font-semibold text-white shadow-[0_18px_34px_-10px_rgba(24,87,236,0.58),inset_0_1.5px_2px_rgba(255,255,255,0.42)] transition-opacity duration-150 active:scale-[0.985] disabled:opacity-75"
             >
               <span>{submitting ? 'Sending Link...' : 'Send Reset Link'}</span>
-              <span className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/14">
+              <span className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.14]">
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin text-white" />
                 ) : (

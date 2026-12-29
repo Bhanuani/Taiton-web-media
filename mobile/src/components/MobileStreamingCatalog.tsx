@@ -251,7 +251,7 @@ export const MobileStreamingCatalog = memo(function MobileStreamingCatalog({
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D1D1F]/28 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D1D1F]/[0.28] via-transparent to-transparent"
           />
 
           <span className="taiton-bronze-pill-primary absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full shadow-sm">

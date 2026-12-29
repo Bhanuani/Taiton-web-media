@@ -684,6 +684,16 @@ export function ProductDetailScreen({
   }, [isActive, product?.id]);
 
   useEffect(() => {
+    if (typeof document === 'undefined' || !isActive) return;
+    document.documentElement.dataset.taitonDetailOpen = 'true';
+    window.dispatchEvent(new CustomEvent('taiton:detail-open-change', { detail: true }));
+    return () => {
+      delete document.documentElement.dataset.taitonDetailOpen;
+      window.dispatchEvent(new CustomEvent('taiton:detail-open-change', { detail: false }));
+    };
+  }, [isActive]);
+
+  useEffect(() => {
     setSelectedFinishId(finishes[0]?.id ?? '');
     setSelectedVariant(pricingEntry?.variants[0] ?? 'Standard');
     setSlideIndex(0);
@@ -1229,7 +1239,7 @@ export function ProductDetailScreen({
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-3 left-1/2 h-6 w-3/5 -translate-x-1/2 rounded-full bg-[#1D1D1F]/16 blur-md"
+                    className="pointer-events-none absolute bottom-3 left-1/2 h-6 w-3/5 -translate-x-1/2 rounded-full bg-[#1D1D1F]/[0.16] blur-md"
                   />
                   <span
                     aria-hidden="true"

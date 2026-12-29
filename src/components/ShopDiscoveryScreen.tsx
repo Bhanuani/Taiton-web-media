@@ -156,7 +156,7 @@ const ShopFeedCard = memo(function ShopFeedCard({
           className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border transition-transform active:scale-90 ${
             isFavorite
               ? 'border-[#87CEEB] bg-[#14367D] text-[#FFFFFF] shadow-md'
-              : 'border-[#D5E8F5] bg-[#FFFFFF]/92 text-[#14367D]'
+              : 'border-[#D5E8F5] bg-[#FFFFFF]/[0.92] text-[#14367D]'
           }`}
         >
           <Heart
@@ -873,7 +873,7 @@ export function ShopDiscoveryScreen({
             <CrystalLiquidBackdrop className={isActive ? 'hidden sm:block' : 'hidden'} />
 
       {/* Sticky Architectural Light-Sky Glass Header */}
-      <header className="taiton-safe-header taiton-shop-sticky-header sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/92 backdrop-blur-xl">
+      <header className="taiton-safe-header taiton-shop-sticky-header sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/[0.92] backdrop-blur-xl">
         <div className="px-4 py-3">
           <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-2">
             <button
@@ -962,7 +962,9 @@ export function ShopDiscoveryScreen({
                   <Search className="h-4 w-4 shrink-0 text-[#8F96A3]" />
                   <input
                     ref={searchInputRef}
-                    type="search"
+                    type="text"
+                    inputMode="search"
+                    enterKeyHint="search"
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -1361,7 +1363,7 @@ export function ShopDiscoveryScreen({
                     type="button"
                     onClick={handleShareFeatured}
                     aria-label="Share featured product"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#FFFFFF]/92 text-[#14367D] shadow-md backdrop-blur-md active:scale-90"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#FFFFFF]/[0.92] text-[#14367D] shadow-md backdrop-blur-md active:scale-90"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                   </button>
@@ -1372,7 +1374,7 @@ export function ShopDiscoveryScreen({
                     className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-90 ${
                       favoriteSet.has(featuredProduct.id)
                         ? 'border-[#87CEEB] bg-[#14367D] text-[#FFFFFF]'
-                        : 'border-[#D5E8F5] bg-[#FFFFFF]/92 text-[#14367D]'
+                        : 'border-[#D5E8F5] bg-[#FFFFFF]/[0.92] text-[#14367D]'
                     }`}
                   >
                     <Heart

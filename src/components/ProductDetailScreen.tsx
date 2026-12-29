@@ -63,6 +63,7 @@ import {
 } from '../utils/smoothScrollMotion';
 import { shareProductOrCopyLink, useShareFeedback } from '../utils/shareProductLink';
 import {
+  buildCatalogueFinishesForProduct,
   getCataloguePricingEntry,
   resolveCataloguePriceDisplay,
 } from '../data/productPricingCatalogue';
@@ -345,7 +346,7 @@ const QuotationSheetModal = memo(function QuotationSheetModal({
         data-testid="quotation-sheet-card"
         onClick={(e) => e.stopPropagation()}
         style={{ maxHeight: sheetMaxHeight, willChange: 'transform, opacity', contain: 'layout style' }}
-        className="taiton-crystal-surface flex w-full max-w-md flex-col overflow-hidden !rounded-[24px] !bg-[#FFFFFF]/96 p-5 text-[#172B3A] shadow-2xl sm:!rounded-[28px]"
+        className="taiton-crystal-surface flex w-full max-w-md flex-col overflow-hidden !rounded-[24px] !bg-[#FFFFFF]/[0.96] p-5 text-[#172B3A] shadow-2xl sm:!rounded-[28px]"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#D5E8F5] pb-3">
           <div>
@@ -560,17 +561,36 @@ export function ProductDetailScreen({
   const allCategories = useActiveCategories();
   const enquiryList = useShopEnquiryList();
 
-  const finishes = useMemo<ProductFinishRecord[]>(
-    () => product.finishes ?? [],
-    [product.finishes],
-  );
-
-  const [selectedFinishId, setSelectedFinishId] = useState<string>(
-    () => finishes[0]?.id ?? '',
-  );
   const pricingEntry = useMemo(
     () => getCataloguePricingEntry(product.productCode || product.title),
     [product.productCode, product.title],
+  );
+
+  const finishes = useMemo<ProductFinishRecord[]>(() => {
+    const baseFinishes = product.finishes ?? [];
+    if (!pricingEntry || pricingEntry.finishes.length === 0) {
+      return baseFinishes;
+    }
+    const baseImage = product.mediaUrl || product.thumbnail;
+    return buildCatalogueFinishesForProduct(pricingEntry, baseImage).map((catFinish) => {
+      const existingExact = baseFinishes.find(
+        (f) => (f.code ?? '').toUpperCase() === (catFinish.code ?? '').toUpperCase(),
+      );
+      if (!existingExact) return catFinish;
+      const hasDedicatedThumb =
+        Boolean(existingExact.thumbnail && !existingExact.thumbnail.startsWith('data:image/svg+xml')) &&
+        existingExact.thumbnail !== baseImage;
+      const hasDedicatedImage = Boolean(existingExact.image && existingExact.image !== baseImage);
+      return {
+        ...catFinish,
+        thumbnail: hasDedicatedThumb ? existingExact.thumbnail : catFinish.thumbnail,
+        image: hasDedicatedImage ? existingExact.image : catFinish.image,
+      };
+    });
+  }, [pricingEntry, product.finishes, product.mediaUrl, product.thumbnail]);
+
+  const [selectedFinishId, setSelectedFinishId] = useState<string>(
+    () => finishes[0]?.id ?? '',
   );
   const [selectedVariant, setSelectedVariant] = useState<string>(
     () => pricingEntry?.variants[0] ?? '',
@@ -1005,7 +1025,7 @@ export function ProductDetailScreen({
                 type="button"
                 onClick={() => void handleShareProduct()}
                 aria-label="Share product"
-                className="taiton-liquid-control flex h-8 w-8 items-center justify-center rounded-full !bg-[#FFFFFF]/92 text-[#14367D] transition-transform active:scale-90"
+                className="taiton-liquid-control flex h-8 w-8 items-center justify-center rounded-full !bg-[#FFFFFF]/[0.92] text-[#14367D] transition-transform active:scale-90"
               >
                 <Share2 className="h-3.5 w-3.5" />
               </button>
@@ -1018,7 +1038,7 @@ export function ProductDetailScreen({
                 className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-90 ${
                   isFavorite
                     ? 'border-[#87CEEB] bg-[#14367D] text-[#FFFFFF] shadow-md'
-                    : 'border-[#D5E8F5] bg-[#FFFFFF]/92 text-[#14367D]'
+                    : 'border-[#D5E8F5] bg-[#FFFFFF]/[0.92] text-[#14367D]'
                 }`}
               >
                 <Heart
@@ -1486,7 +1506,7 @@ export function ProductDetailScreen({
         createPortal(
           <div
             data-testid="product-sticky-actions"
-            className="fixed inset-x-0 z-40 border-t border-[#D5E8F5] bg-[#FFFFFF]/92 px-3.5 py-2 backdrop-blur-xl"
+            className="fixed inset-x-0 z-40 border-t border-[#D5E8F5] bg-[#FFFFFF]/[0.92] px-3.5 py-2 backdrop-blur-xl"
             style={
               isAndroid
                 ? { bottom: 'calc(62px + max(0.35rem, var(--cap-safe-bottom, 0px)))' }
@@ -1634,7 +1654,7 @@ export function ProductDetailScreen({
                   : 'calc(100dvh - 32px)',
                 contain: 'layout style',
               }}
-              className="taiton-crystal-surface flex w-full max-w-md flex-col overflow-hidden !rounded-[24px] !bg-[#FFFFFF]/96 p-4 text-[#172B3A] shadow-2xl sm:!rounded-[28px]"
+              className="taiton-crystal-surface flex w-full max-w-md flex-col overflow-hidden !rounded-[24px] !bg-[#FFFFFF]/[0.96] p-4 text-[#172B3A] shadow-2xl sm:!rounded-[28px]"
             >
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D5E8F5] pb-3">
                 <div className="flex items-center gap-2.5">

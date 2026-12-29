@@ -501,7 +501,7 @@ export const MobileBottomNav = memo(function MobileBottomNav({
                 animate={{ scale: 1, opacity: 1 }}
                 transition={shouldReduceMotion ? { duration: 0.01 } : NAV_FLUID_WAVE_SETTLE_SPRING}
                 style={{ willChange: 'transform, opacity' }}
-                className="absolute -top-[2px] h-[34px] w-[34px] rounded-full border border-[#0066CC]/35 bg-[#0066CC]/12 shadow-[0_6px_14px_-4px_rgba(0,102,204,0.22)]"
+                className="absolute -top-[2px] h-[34px] w-[34px] rounded-full border border-[#0066CC]/35 bg-[#0066CC]/[0.12] shadow-[0_6px_14px_-4px_rgba(0,102,204,0.22)]"
               />
             </motion.div>
           </div>

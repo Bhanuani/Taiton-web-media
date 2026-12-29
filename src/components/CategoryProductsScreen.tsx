@@ -98,7 +98,7 @@ const CategoryProductCard = memo(function CategoryProductCard({
         />
 
         {finishCount > 0 && (
-          <span className="absolute left-2 top-2 rounded-full border border-[#D5E8F5] bg-[#FFFFFF]/92 px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-[#14367D]">
+          <span className="absolute left-2 top-2 rounded-full border border-[#D5E8F5] bg-[#FFFFFF]/[0.92] px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-[#14367D]">
             {finishCount} Finishes
           </span>
         )}
@@ -110,7 +110,7 @@ const CategoryProductCard = memo(function CategoryProductCard({
           className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border transition-transform active:scale-90 ${
             isFavorite
               ? 'border-[#87CEEB] bg-[#14367D] text-[#FFFFFF] shadow-md'
-              : 'border-[#D5E8F5] bg-[#FFFFFF]/92 text-[#14367D]'
+              : 'border-[#D5E8F5] bg-[#FFFFFF]/[0.92] text-[#14367D]'
           }`}
         >
           <Heart
@@ -457,7 +457,7 @@ export function CategoryProductsScreen({
             <CrystalLiquidBackdrop />
 
       {/* Sticky Light Architectural Glass Header + Visual 11-Category Pill Strip */}
-      <header className="taiton-safe-header sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/92 backdrop-blur-xl">
+      <header className="taiton-safe-header sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/[0.92] backdrop-blur-xl">
         <div className="px-4 py-3">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">

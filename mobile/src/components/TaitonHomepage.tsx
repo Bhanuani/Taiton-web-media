@@ -2553,7 +2553,7 @@ export function TaitonHomepage({
           role="dialog"
           aria-modal="true"
           aria-label="TAITON Navigation Drawer"
-          className="taiton-safe-drawer fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/98 p-6 text-[#1D1D1F] backdrop-blur-xl sm:p-10"
+          className="taiton-safe-drawer fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/[0.98] p-6 text-[#1D1D1F] backdrop-blur-xl sm:p-10"
         >
           <div className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-[#D6D6D6] pb-5">
             <span className="font-mono text-xs font-medium tracking-[0.3em] text-[#0066CC]">
@@ -2934,7 +2934,7 @@ export function TaitonHomepage({
                         <button
                           type="button"
                           onClick={() => onReturnToShowroom(0)}
-                          className="inline-flex items-center gap-2 rounded-full border border-[#D6D6D6] bg-[#FFFFFF]/92 px-5 py-2.5 font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#1D1D1F] backdrop-blur-md transition-all duration-200 hover:border-[#0066CC] hover:bg-[#FFFFFF] sm:px-6 sm:py-3 sm:text-[11.5px]"
+                          className="inline-flex items-center gap-2 rounded-full border border-[#D6D6D6] bg-[#FFFFFF]/[0.92] px-5 py-2.5 font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#1D1D1F] backdrop-blur-md transition-all duration-200 hover:border-[#0066CC] hover:bg-[#FFFFFF] sm:px-6 sm:py-3 sm:text-[11.5px]"
                         >
                           <span>ENTER 3D SHOWROOM</span>
                           <ArrowUpRight className="h-3.5 w-3.5 text-[#0066CC]" />

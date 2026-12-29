@@ -239,7 +239,7 @@ export function CustomerProfileScreen({
 
                 {/* Summary Glass Card: Last Orders | Bucket List */}
                 <div
-                  className="mt-5 grid w-full grid-cols-2 divide-x divide-[#D5E8F5] rounded-[24px] border border-white/95 bg-white/82 py-3.5 shadow-[0_18px_38px_-18px_rgba(20,54,125,0.24),inset_0_1.5px_2px_rgba(255,255,255,0.96)] backdrop-blur-md"
+                  className="mt-5 grid w-full grid-cols-2 divide-x divide-[#D5E8F5] rounded-[24px] border border-white/95 bg-white/[0.82] py-3.5 shadow-[0_18px_38px_-18px_rgba(20,54,125,0.24),inset_0_1.5px_2px_rgba(255,255,255,0.96)] backdrop-blur-md"
                 >
                   <button
                     type="button"
@@ -325,7 +325,7 @@ export function CustomerProfileScreen({
                           return (
                             <div
                               key={order.id}
-                              className="flex items-center justify-between gap-3 rounded-[20px] border border-white/95 bg-white/84 p-3 shadow-[0_12px_28px_-14px_rgba(20,54,125,0.2)]"
+                              className="flex items-center justify-between gap-3 rounded-[20px] border border-white/95 bg-white/[0.84] p-3 shadow-[0_12px_28px_-14px_rgba(20,54,125,0.2)]"
                             >
                               <div className="flex min-w-0 items-center gap-3">
                                 <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-[#D5E8F5] bg-white">
@@ -398,7 +398,7 @@ export function CustomerProfileScreen({
                                   setBucketModalOpen(true);
                                 }
                               }}
-                              className="flex w-full items-center justify-between gap-3 rounded-[20px] border border-white/95 bg-white/86 p-3 text-left shadow-[0_12px_28px_-14px_rgba(20,54,125,0.2)] transition-transform active:scale-[0.99]"
+                              className="flex w-full items-center justify-between gap-3 rounded-[20px] border border-white/95 bg-white/[0.86] p-3 text-left shadow-[0_12px_28px_-14px_rgba(20,54,125,0.2)] transition-transform active:scale-[0.99]"
                             >
                               <div className="flex min-w-0 items-center gap-3">
                                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[14px] border border-[#D5E8F5] bg-white">

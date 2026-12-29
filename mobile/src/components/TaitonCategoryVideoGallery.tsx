@@ -649,7 +649,7 @@ export function TaitonCategoryVideoGallery({
         />
 
         {/* Minimal Sticky Top Navigation Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#D6D6D6] bg-[#FFFFFF]/92 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-[#D6D6D6] bg-[#FFFFFF]/[0.92] backdrop-blur-md">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
             <div className="flex items-center gap-3">
               <span className="rounded-md border border-[#D6D6D6] bg-[#F5F5F7] px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.2em] text-[#0066CC]">
@@ -767,7 +767,7 @@ export function TaitonCategoryVideoGallery({
                       className={`pointer-events-none absolute inset-0 z-[2] transition-opacity duration-300 ${
                         isPlaying
                           ? 'opacity-0'
-                          : 'bg-gradient-to-b from-black/65 via-black/15 to-black/88 opacity-100 group-hover:via-black/5'
+                          : 'bg-gradient-to-b from-black/65 via-black/15 to-black/[0.88] opacity-100 group-hover:via-black/5'
                       }`}
                     />
 

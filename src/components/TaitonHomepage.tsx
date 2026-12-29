@@ -496,7 +496,7 @@ const AndroidDynamicIslandSearch = memo(function AndroidDynamicIslandSearch({
                 }}
                 tabIndex={islandExpanded ? 0 : -1}
                 aria-label="Close search"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/25"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white hover:bg-white/25"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1883,7 +1883,7 @@ export function TaitonHomepage({
 
   const renderContactFormCard = (instantHeading = false) => (
     <div
-      className={`bg-[#EAF6FF]/74 p-5 sm:p-10 ${
+      className={`bg-[#EAF6FF]/[0.74] p-5 sm:p-10 ${
         isAndroidShell ? 'lg:col-span-12' : 'lg:col-span-7'
       }`}
     >
@@ -2060,7 +2060,7 @@ export function TaitonHomepage({
         className={`taiton-safe-header fixed inset-x-0 top-0 z-30 transition-all duration-300 ${
           headerScrolled
             ? 'border-b border-[#D5E8F5] bg-[#FFFFFF]/95 shadow-[0_12px_32px_-12px_rgba(20,54,125,0.14)] backdrop-blur-xl'
-            : 'border-b border-[#D5E8F5]/75 bg-gradient-to-b from-[#FFFFFF]/92 via-[#EAF6FF]/85 to-[#EAF6FF]/65 backdrop-blur-md'
+            : 'border-b border-[#D5E8F5]/75 bg-gradient-to-b from-[#FFFFFF]/[0.92] via-[#EAF6FF]/85 to-[#EAF6FF]/65 backdrop-blur-md'
         }`}
       >
         <MotionConfig reducedMotion="user">
@@ -2307,7 +2307,7 @@ export function TaitonHomepage({
           role="dialog"
           aria-modal="true"
           aria-label="TAITON Navigation Drawer"
-          className="taiton-safe-drawer fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/98 p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
+          className="taiton-safe-drawer fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/[0.98] p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
         >
           <div className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-[#D5E8F5] pb-5">
             <span className="font-mono text-xs font-medium tracking-[0.3em] text-[#14367D]">
@@ -2421,7 +2421,7 @@ export function TaitonHomepage({
           ref={heroSectionRef}
           data-testid="home-reveal-hero"
           aria-label="TAITON Architectural Showcase Hero"
-          className="taiton-safe-hero-compact relative z-10 w-full border-b border-[#D5E8F5] bg-gradient-to-b from-[#FFFFFF]/90 via-[#EAF6FF]/88 to-[#DDEAF6]/92 px-3 pb-4"
+          className="taiton-safe-hero-compact relative z-10 w-full border-b border-[#D5E8F5] bg-gradient-to-b from-[#FFFFFF]/90 via-[#EAF6FF]/[0.88] to-[#DDEAF6]/[0.92] px-3 pb-4"
         >
           {/* Crystal-framed Video-Player Box */}
           <div
@@ -2540,7 +2540,7 @@ export function TaitonHomepage({
             <button
               type="button"
               onClick={() => onReturnToShowroom(0)}
-              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#D5E8F5] bg-[#FFFFFF]/92 px-2.5 py-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#14367D] backdrop-blur-xl transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF] active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#D5E8F5] bg-[#FFFFFF]/[0.92] px-2.5 py-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#14367D] backdrop-blur-xl transition-all duration-200 hover:border-[#87CEEB] hover:bg-[#EAF6FF] active:scale-[0.98]"
             >
               <span>ENTER 3D SHOWROOM</span>
               <ArrowUpRight className="h-3 w-3 shrink-0 text-[#14367D]" />
@@ -2778,7 +2778,7 @@ export function TaitonHomepage({
           data-testid="home-reveal-coverflow"
           className={`scroll-mt-24 border-b border-[#D5E8F5] ${
             isAndroidShell
-              ? 'bg-gradient-to-b from-[#FFFFFF]/56 via-[#FFFFFF]/50 to-[#FFFFFF]/46 px-4 py-4'
+              ? 'bg-gradient-to-b from-[#FFFFFF]/[0.56] via-[#FFFFFF]/50 to-[#FFFFFF]/[0.46] px-4 py-4'
               : 'bg-[#FFFFFF]/45 px-5 py-8 backdrop-blur-[4px] sm:px-8 sm:py-11'
           }`}
         >
@@ -2986,7 +2986,7 @@ export function TaitonHomepage({
            =================================================================== */}
         {!(isAndroidShell && !belowFoldFooterReady) && (
         <>
-        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5]/65 bg-[#FFFFFF]/68 lg:grid-cols-12">
+        <section id="spec-desk" className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5]/65 bg-[#FFFFFF]/[0.68] lg:grid-cols-12">
           {!isAndroidShell && (
             <div className="border-b border-[#D5E8F5] p-5 sm:p-10 lg:col-span-7 lg:border-b-0 lg:border-r">
               <span className="font-mono text-[10px] font-medium tracking-[0.28em] text-[#14367D]">
@@ -3015,7 +3015,7 @@ export function TaitonHomepage({
           )}
 
           <div
-            className={`bg-[#EAF6FF]/74 p-5 sm:p-10 ${
+            className={`bg-[#EAF6FF]/[0.74] p-5 sm:p-10 ${
               isAndroidShell ? 'lg:col-span-12' : 'lg:col-span-5'
             }`}
           >
@@ -3031,7 +3031,7 @@ export function TaitonHomepage({
         <section
           id="contact-us"
           aria-label="Contact Us"
-          className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5]/65 bg-[#FFFFFF]/68 lg:grid-cols-12"
+          className="grid scroll-mt-24 grid-cols-1 border-b border-[#D5E8F5]/65 bg-[#FFFFFF]/[0.68] lg:grid-cols-12"
         >
           {!isAndroidShell && (
             <div className="border-b border-[#D5E8F5] p-5 sm:p-10 lg:col-span-5 lg:border-b-0 lg:border-r">
@@ -3284,7 +3284,7 @@ export function TaitonHomepage({
               onAnimationStart={mobileContactLayer.onAnimationStart}
               onAnimationComplete={mobileContactLayer.onAnimationComplete}
             >
-              <header className="taiton-safe-header sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/92 px-4 py-3 backdrop-blur-xl">
+              <header className="taiton-safe-header sticky top-0 z-30 border-b border-[#D5E8F5] bg-[#FFFFFF]/[0.92] px-4 py-3 backdrop-blur-xl">
                 <div className="mx-auto flex max-w-3xl items-center justify-between gap-2.5">
                   <button
                     type="button"
@@ -3307,7 +3307,7 @@ export function TaitonHomepage({
               >
                 <section
                   aria-label="Contact to CAD Team"
-                  className="overflow-hidden rounded-[24px] border border-[#D5E8F5] bg-[#EAF6FF]/74 p-5 shadow-[0_18px_42px_-16px_rgba(20,54,125,0.16)] sm:p-10"
+                  className="overflow-hidden rounded-[24px] border border-[#D5E8F5] bg-[#EAF6FF]/[0.74] p-5 shadow-[0_18px_42px_-16px_rgba(20,54,125,0.16)] sm:p-10"
                 >
                   {renderCadTeamFormCard(true)}
                 </section>

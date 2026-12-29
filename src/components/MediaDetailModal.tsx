@@ -735,7 +735,7 @@ export function MediaDetailModal({
       <div
         ref={scrimRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[#041029]/82"
+        className="pointer-events-none fixed inset-0 z-0 bg-[#041029]/[0.82]"
       />
 
       {/* Matching Crystal Blue Refraction Spotlight */}
@@ -800,21 +800,21 @@ export function MediaDetailModal({
                 <Play className="h-4 w-4 fill-current" />
                 <span>Play</span>
               </div>
-              <div className="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-white/35 bg-white/12 text-sm font-medium text-white">
+              <div className="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-white/35 bg-white/[0.12] text-sm font-medium text-white">
                 <Download className="h-4 w-4 text-[#BDEEFF]" />
                 <span>Download</span>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2.5">
-              <div className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/12 px-3 text-xs font-medium text-white/95">
+              <div className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/[0.12] px-3 text-xs font-medium text-white/95">
                 <ThumbsUp className="h-4 w-4" />
                 <span>Like</span>
               </div>
-              <div className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/12 px-3 text-xs font-medium text-white/95">
+              <div className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/[0.12] px-3 text-xs font-medium text-white/95">
                 <MessageSquare className="h-4 w-4" />
                 <span>Comments</span>
               </div>
-              <div className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/12 px-3 text-xs font-medium text-white/95">
+              <div className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/[0.12] px-3 text-xs font-medium text-white/95">
                 <Share2 className="h-4 w-4" />
                 <span>Share</span>
               </div>
@@ -985,7 +985,7 @@ export function MediaDetailModal({
                     ? 'Download failed, tap to retry'
                     : 'Download'
             }
-            className="relative flex h-12 w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-white/35 bg-white/12 text-sm font-medium text-white backdrop-blur-xl transition-colors active:scale-[0.985] disabled:opacity-80"
+            className="relative flex h-12 w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-white/35 bg-white/[0.12] text-sm font-medium text-white backdrop-blur-xl transition-colors active:scale-[0.985] disabled:opacity-80"
           >
             {downloadState === 'downloading' ? (
               <>
@@ -1019,7 +1019,7 @@ export function MediaDetailModal({
             className={`flex h-11 items-center justify-center gap-2 rounded-2xl border px-3 text-xs font-medium backdrop-blur-xl transition-colors active:scale-[0.97] ${
               liked
                 ? 'border-[#39BDF5]/80 bg-[#39BDF5]/25 text-white shadow-sm'
-                : 'border-white/35 bg-white/12 text-white/95 hover:border-[#BDEEFF]'
+                : 'border-white/35 bg-white/[0.12] text-white/95 hover:border-[#BDEEFF]'
             }`}
           >
             <ThumbsUp className={`h-4 w-4 ${liked ? 'fill-current text-[#BDEEFF]' : ''}`} />
@@ -1033,7 +1033,7 @@ export function MediaDetailModal({
             className={`flex h-11 items-center justify-center gap-2 rounded-2xl border px-3 text-xs font-medium backdrop-blur-xl transition-colors active:scale-[0.97] ${
               commentsOpen
                 ? 'border-[#39BDF5]/80 bg-[#39BDF5]/25 text-white shadow-sm'
-                : 'border-white/35 bg-white/12 text-white/95 hover:border-[#BDEEFF]'
+                : 'border-white/35 bg-white/[0.12] text-white/95 hover:border-[#BDEEFF]'
             }`}
           >
             <MessageSquare className="h-4 w-4" />
@@ -1043,7 +1043,7 @@ export function MediaDetailModal({
           <button
             type="button"
             onClick={handleShare}
-            className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/12 px-3 text-xs font-medium text-white/95 backdrop-blur-xl transition-colors hover:border-[#BDEEFF] active:scale-[0.97]"
+            className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/[0.12] px-3 text-xs font-medium text-white/95 backdrop-blur-xl transition-colors hover:border-[#BDEEFF] active:scale-[0.97]"
           >
             <Share2 className="h-4 w-4" />
             <span>Share</span>
