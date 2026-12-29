@@ -1,51 +1,51 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Box,
   Camera,
   CheckCircle2,
-  Eye,
+  DoorOpen,
   KeyRound,
-  Layers,
   MessageSquare,
-  Pause,
-  Play,
+  PenTool,
   RotateCcw,
   Scan,
   Send,
   SlidersHorizontal,
   Sparkles,
-  Tag,
   Upload,
   X,
 } from 'lucide-react';
 import {
-  analyzeRoomImage,
+  analyzeRoomImageForDoor,
   askTProAssistant,
   clearGeminiApiKey,
+  generateDoorPlacementPlan,
   getSavedGeminiApiKey,
   getSavedGeminiModel,
   saveGeminiApiKey,
   saveGeminiModel,
 } from './tproAnalyzer';
-import { TPRO_ROOM_PRESETS } from './tproRoomPresets';
-import { TProRoomScene3D } from './TProRoomScene3D';
-
-const LazyTelescopicDoorStudio = lazy(() =>
-  import('./TelescopicDoorStudio').then((m) => ({ default: m.TelescopicDoorStudio })),
-);
 import {
-  TPRO_FINISH_OPTIONS,
-  TPRO_ROOM_TYPE_LABELS,
-  type TProCameraPreset,
-  type TProChatMessage,
-  type TProFinishCode,
-  type TProGeminiModel,
-  type TProPlacementItem,
-  type TProRoomAnalysis,
-  type TProRoomType,
-  type TProViewMode,
+  buildInitialDoorOptions,
+  getAvailableAluminiumDoorProducts,
+  resolveDoorVisualConfig,
+} from './tproDoorCatalog';
+import type { TProDoorGeometrySpec } from './tproDoorGeometry';
+import { TProAreaSelector } from './TProAreaSelector';
+import { TProRoomScene3D } from './TProRoomScene3D';
+import { TProUploadCategoryStep } from './TProUploadCategoryStep';
+import type {
+  TProAluminiumDoorProductSpec,
+  TProChatMessage,
+  TProDetailedRoomAnalysis,
+  TProDoorPlacementResult,
+  TProFlowStep,
+  TProGeminiModel,
+  TProProductCategoryId,
+  TProResolvedDoorVisuals,
+  TProRoomImageAsset,
+  TProSelectedDoorOptions,
+  TProSelectionRegion,
 } from './tproTypes';
 
 interface TProStudioModalProps {
@@ -53,1251 +53,1037 @@ interface TProStudioModalProps {
   onClose: () => void;
 }
 
-type StudioStage = 'upload' | 'scanning' | 'studio';
-type PanelTab = 'should' | 'avoid' | 'enhance' | 'chat';
+type StudioBottomTab = 'customize' | 'analysis' | 'chat';
 
-const SCAN_STEPS = [
-  'Reading room geometry & lighting tones',
-  'Detecting walls, openings & wet/dry zones',
-  'Matching real TAITON catalogue hardware',
-  'Running clearance & do-not-place safety rules',
-  'Building animated 3D room scene',
+const GEMINI_MODELS: readonly { id: TProGeminiModel; label: string }[] = [
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
 ];
 
-function BeforeAfterCompare({
-  imageUrl,
-  analysis,
-  activeFinish,
-}: {
-  imageUrl: string;
-  analysis: TProRoomAnalysis;
-  activeFinish: TProFinishCode;
-}) {
-  const [split, setSplit] = useState(50);
-  const finishObj =
-    TPRO_FINISH_OPTIONS.find((f) => f.code === activeFinish) ??
-    TPRO_FINISH_OPTIONS[0];
+function mapVisualsToGeometrySpec(
+  visuals: TProResolvedDoorVisuals
+): Omit<TProDoorGeometrySpec, 'width' | 'height' | 'depth'> {
+  const profileStyle: TProDoorGeometrySpec['profileStyle'] =
+    visuals.profileStyle === 'framed' ? 'mid-rail' : visuals.profileStyle;
 
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0c1a2e] select-none">
-      {/* BEFORE: Original Room Photo */}
-      <img
-        src={imageUrl}
-        alt="Original room"
-        className="h-full w-full object-cover"
-      />
+  const handleStyle: TProDoorGeometrySpec['handleStyle'] =
+    visuals.handleStyle === 'bar'
+      ? 'pull-bar'
+      : visuals.handleStyle === 'flush'
+      ? 'recessed'
+      : 'lever';
 
-      {/* AFTER: Annotated Fitting Blueprint Overlay clipped by split slider */}
-      <div
-        className="absolute inset-0 overflow-hidden"
-        style={{ clipPath: `inset(0 0 0 ${split}%)` }}
-      >
-        <img
-          src={imageUrl}
-          alt="Fitted room blueprint"
-          className="h-full w-full object-cover brightness-[0.68] contrast-[1.08] saturate-[0.72]"
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(56,189,248,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.16) 1px, transparent 1px)',
-            backgroundSize: '36px 36px',
-          }}
-        />
-        {/* Projected placement markers mapped across the room photo */}
-        {analysis.items.map((item) => {
-          const leftPct = Math.max(12, Math.min(88, 50 + item.position.x * 19));
-          const topPct = Math.max(18, Math.min(82, 72 - item.position.y * 22 + item.position.z * 8));
-          const tone =
-            item.verdict === 'should'
-              ? 'border-emerald-300 bg-emerald-500/90 text-white'
-              : item.verdict === 'avoid'
-                ? 'border-red-300 bg-red-600/90 text-white'
-                : 'border-sky-300 bg-sky-500/90 text-white';
-          return (
-            <div
-              key={item.id}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-            >
-              <motion.div
-                animate={{ scale: [1, 1.07, 1] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-lg backdrop-blur-md ${tone}`}
-              >
-                <span>
-                  {item.verdict === 'should' ? '✓' : item.verdict === 'avoid' ? '✕' : '★'}
-                </span>
-                <span>{item.productCode}</span>
-              </motion.div>
-            </div>
-          );
-        })}
-
-        {/* Active finish pill */}
-        <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0f172a]/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
-          <span
-            className="h-2.5 w-2.5 rounded-full border border-white/50"
-            style={{ backgroundColor: finishObj.swatchHex }}
-          />
-          <span>{finishObj.shortName} Plan</span>
-        </div>
-      </div>
-
-      {/* Labels */}
-      <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
-        Before · Original
-      </span>
-      <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] text-white/90 backdrop-blur-md">
-        Drag divider to compare placement overlay
-      </span>
-
-      {/* Divider handle */}
-      <div
-        className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
-        style={{ left: `${split}%` }}
-      >
-        <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#0066CC] text-white shadow-xl">
-          <SlidersHorizontal className="h-4 w-4" />
-        </div>
-      </div>
-
-      <input
-        type="range"
-        min={8}
-        max={92}
-        value={split}
-        onChange={(e) => setSplit(Number(e.target.value))}
-        aria-label="Compare before and after room fitting overlay"
-        className="absolute inset-0 z-20 h-full w-full cursor-ew-resize opacity-0"
-      />
-    </div>
-  );
+  return {
+    mechanism: visuals.mechanism,
+    leafCount: visuals.panelCount,
+    profileStyle,
+    profileColorHex: visuals.frameColorHex,
+    profileMetalness: visuals.metalness,
+    profileRoughness: visuals.roughness,
+    glassColorHex: visuals.glassTintHex,
+    glassOpacity: visuals.glassOpacity,
+    glassRoughness: visuals.frosted ? 0.44 : 0.08,
+    handleColorHex:
+      visuals.frameColorHex.toLowerCase() === '#25282e' ? '#1B1D22' : '#D0D6DE',
+    handleStyle,
+    hingeSide: visuals.hingeSide,
+  };
 }
 
-export function TProStudioModal({ open, onClose }: TProStudioModalProps) {
-  const [studioMode, setStudioMode] = useState<'general' | 'telescopic'>('general');
-  const [stage, setStage] = useState<StudioStage>('upload');
-  const [imageUrl, setImageUrl] = useState<string>('');
-  const [roomTypeOverride, setRoomTypeOverride] = useState<TProRoomType | 'auto'>('auto');
-  const [scanStep, setScanStep] = useState(0);
-  const [analysis, setAnalysis] = useState<TProRoomAnalysis | null>(null);
-  const [activeFinish, setActiveFinish] = useState<TProFinishCode>('SSS');
-  const [viewMode, setViewMode] = useState<TProViewMode>('hybrid-photo');
-  const [cameraPreset, setCameraPreset] = useState<TProCameraPreset>('isometric');
-  const [autoAnimate, setAutoAnimate] = useState(true);
-  const [autoOrbit, setAutoOrbit] = useState(true);
-  const [showLabels, setShowLabels] = useState(true);
-  const [explodeAmount, setExplodeAmount] = useState(0);
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<PanelTab>('should');
-  const [isDragging, setIsDragging] = useState(false);
+function deriveLightingTone(
+  analysis: TProDetailedRoomAnalysis | null
+): 'warm' | 'neutral' | 'cool' {
+  if (!analysis) return 'neutral';
+  const summary = analysis.lightingAndShadows.summary.toLowerCase();
+  const hex = analysis.lightingAndShadows.colorTemperatureHex.toLowerCase();
+  if (summary.includes('warm') || summary.includes('amber') || hex === '#fff3dc') {
+    return 'warm';
+  }
+  if (summary.includes('cool') || summary.includes('daylight') || hex === '#eef6ff') {
+    return 'cool';
+  }
+  return 'neutral';
+}
 
-  // Gemini API Key settings popover
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [geminiModel, setGeminiModel] = useState<TProGeminiModel>('gemini-2.5-flash');
-  const [hasSavedKey, setHasSavedKey] = useState(false);
+function createOfflineAnalysisStub(asset: TProRoomImageAsset): TProDetailedRoomAnalysis {
+  return {
+    id: `room-offline-${Date.now()}`,
+    source: 'local-fallback',
+    apiStatus: 'fallback-no-key',
+    roomSummary: 'Manual offline mode active. Original uploaded room photograph preserved outside marked door zone.',
+    wallBoundaries: ['Wall plane preserved outside selected doorway boundaries.'],
+    floorBoundary: 'Align door bottom threshold cleanly along marked opening bottom line.',
+    ceilingBoundary: 'Original ceiling preserved untouched.',
+    existingDoorsAndWindows: ['Existing structure outside marked area remains unaltered.'],
+    availableInstallArea: 'User-confirmed Pen/Polygon opening region.',
+    perspectiveAndAngle: {
+      summary: 'Preserved original photograph camera perspective.',
+      cameraElevation: 'eye-level',
+      horizontalTiltDeg: 0,
+      verticalTiltDeg: 0,
+    },
+    lightingAndShadows: {
+      summary: 'Neutral studio fill matched to original photograph.',
+      ambientBrightness: 0.72,
+      lightDirection: 'top',
+      shadowDirection: 'Soft downward threshold floor shadow.',
+      colorTemperatureHex: '#FFFFFF',
+    },
+    existingObjects: ['All room furniture and objects preserved untouched.'],
+    architecturalElements: ['Existing framing kept intact outside doorway selection.'],
+    estimatedDimensions: `Source resolution ${asset.width}x${asset.height}px — visual placement scale only.`,
+    measurementDisclaimer:
+      'Dimensions cannot be measured reliably from a single 2D photo. Verify exact site opening measurements before ordering.',
+    warnings: ['Confirm plumb wall jambs and level finished floor on site before fabrication.'],
+    recommendations: ['Drag the door 360° or tap it to inspect hinge/sliding clearance.'],
+    metrics: {
+      brightness: 0.72,
+      warmth: 0,
+      coolToneRatio: 0.5,
+      edgeDensity: 0.3,
+      dominantHex: '#E5E7EB',
+      wallHex: '#F3F4F6',
+      floorHex: '#D1D5DB',
+      accentHex: '#AEB6C0',
+      aspectRatio: asset.width / Math.max(1, asset.height),
+    },
+    analyzedAt: Date.now(),
+  };
+}
 
-  // Chat state
+export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose }) => {
+  const availableDoors = useMemo(() => getAvailableAluminiumDoorProducts(), []);
+
+  const [step, setStep] = useState<TProFlowStep>('upload');
+  const [imageAsset, setImageAsset] = useState<TProRoomImageAsset | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<TProProductCategoryId | null>(null);
+  const [roomAnalysis, setRoomAnalysis] = useState<TProDetailedRoomAnalysis | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [selectionRegion, setSelectionRegion] = useState<TProSelectionRegion | null>(null);
+  const [placementResult, setPlacementResult] = useState<TProDoorPlacementResult | null>(null);
+  const [placementError, setPlacementError] = useState<string | null>(null);
+
+  const [activeDoorProduct, setActiveDoorProduct] = useState<TProAluminiumDoorProductSpec>(
+    () => availableDoors[0]
+  );
+  const [selectedOptions, setSelectedOptions] = useState<TProSelectedDoorOptions>(() =>
+    buildInitialDoorOptions(availableDoors[0])
+  );
+
+  const [isDoorOpen, setIsDoorOpen] = useState(false);
+  const [orbitResetSignal, setOrbitResetSignal] = useState(0);
+  const [orbitState, setOrbitState] = useState({ yawDeg: 0, zoom: 1 });
+  const [bottomTab, setBottomTab] = useState<StudioBottomTab>('customize');
+
+  const [showKeySettings, setShowKeySettings] = useState(false);
+  const [keyInput, setKeyInput] = useState('');
+  const [hasSavedKey, setHasSavedKey] = useState(() => Boolean(getSavedGeminiApiKey()));
+  const [selectedModel, setSelectedModel] = useState<TProGeminiModel>(() => getSavedGeminiModel());
+
   const [chatMessages, setChatMessages] = useState<TProChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const cancelPendingRequest = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const saved = getSavedGeminiApiKey();
-    setApiKeyInput(saved);
-    setHasSavedKey(Boolean(saved));
-    setGeminiModel(getSavedGeminiModel());
-  }, [open]);
+    return () => cancelPendingRequest();
+  }, [cancelPendingRequest]);
 
+  const handleSelectDoorProduct = useCallback((product: TProAluminiumDoorProductSpec) => {
+    setActiveDoorProduct(product);
+    setSelectedOptions(buildInitialDoorOptions(product));
+    setIsDoorOpen(false);
+  }, []);
+
+  // Capture-phase Android hardware back button handling
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const onAndroidBack = (e: Event) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+
+    const handleAndroidBack = (event: Event) => {
+      event.preventDefault();
+      if (showKeySettings) {
+        setShowKeySettings(false);
+        return;
+      }
+      if (step === 'studio') {
+        setStep('pen-select');
+        return;
+      }
+      if (step === 'placing') {
+        cancelPendingRequest();
+        setStep('pen-select');
+        return;
+      }
+      if (step === 'pen-select') {
+        setStep('category-select');
+        return;
+      }
+      if (step === 'analyzing') {
+        cancelPendingRequest();
+        setStep('category-select');
+        return;
+      }
+      if (step === 'category-select') {
+        setStep('upload');
+        return;
+      }
       onClose();
     };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('taiton:android-back', onAndroidBack, { capture: true });
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (showKeySettings) {
+        setShowKeySettings(false);
+      } else {
+        onClose();
+      }
+    };
+
+    window.addEventListener('taiton:android-back', handleAndroidBack, { capture: true });
+    window.addEventListener('keydown', handleEscape);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('taiton:android-back', onAndroidBack, { capture: true });
+      window.removeEventListener('taiton:android-back', handleAndroidBack, { capture: true });
+      window.removeEventListener('keydown', handleEscape);
     };
-  }, [open, onClose]);
+  }, [cancelPendingRequest, onClose, open, showKeySettings, step]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages, chatLoading]);
-
-  const runAnalysis = useCallback(
-    async (
-      nextUrl: string,
-      hint = '',
-      override: TProRoomType | 'auto' = roomTypeOverride,
-    ) => {
-      setImageUrl(nextUrl);
-      setStage('scanning');
-      setScanStep(0);
-      setSelectedItemId(null);
-      setExplodeAmount(0);
-
-      const result = await analyzeRoomImage({
-        imageUrl: nextUrl,
-        fileNameHint: hint,
-        roomTypeOverride: override,
-        onStageChange: (idx) => setScanStep(idx),
-      });
-
-      setAnalysis(result);
-      setActiveFinish(result.recommendedFinish);
-      setViewMode('hybrid-photo');
-      setCameraPreset('isometric');
-      setActiveTab('should');
-      setStage('studio');
-
-      const shouldCodes = result.items
-        .filter((i) => i.verdict === 'should')
-        .map((i) => i.productCode)
-        .join(', ');
-
-      setChatMessages([
-        {
-          id: `welcome-${Date.now()}`,
-          role: 'assistant',
-          source: result.source === 'gemini-vision' ? 'gemini' : 'local',
-          timestamp: Date.now(),
-          referencedCodes: result.items.map((i) => i.productCode),
-          text: `I analyzed your ${result.roomTitle} (${result.dimensionsEstimate}). Recommended TAITON fittings: ${shouldCodes}. Click any green (✓ should), red (✕ avoid), or blue (★ enhance) pin inside the animated 3D room, or ask me anything before fitting!`,
-        },
-      ]);
+  const handleImageReady = useCallback(
+    (asset: TProRoomImageAsset) => {
+      cancelPendingRequest();
+      setImageAsset(asset);
+      setSelectedCategory(null);
+      setRoomAnalysis(null);
+      setAnalysisError(null);
+      setSelectionRegion(null);
+      setPlacementResult(null);
+      setPlacementError(null);
+      setIsDoorOpen(false);
+      setStep('category-select');
     },
-    [roomTypeOverride],
+    [cancelPendingRequest]
   );
 
-  const handleFileSelected = useCallback(
-    (file: File | null | undefined) => {
-      if (!file || !file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          void runAnalysis(reader.result, file.name);
+  const handleRemoveImage = useCallback(() => {
+    cancelPendingRequest();
+    setImageAsset(null);
+    setSelectedCategory(null);
+    setRoomAnalysis(null);
+    setAnalysisError(null);
+    setSelectionRegion(null);
+    setPlacementResult(null);
+    setStep('upload');
+  }, [cancelPendingRequest]);
+
+  const runRoomAnalysis = useCallback(
+    async (asset: TProRoomImageAsset) => {
+      cancelPendingRequest();
+      const ctrl = new AbortController();
+      abortControllerRef.current = ctrl;
+
+      setStep('analyzing');
+      setAnalysisError(null);
+
+      try {
+        const result = await analyzeRoomImageForDoor({
+          imageAsset: asset,
+          signal: ctrl.signal,
+        });
+        if (ctrl.signal.aborted) return;
+        setRoomAnalysis(result);
+
+        // Honest error handling: never silently report success if Gemini API failed
+        if (result.apiStatus === 'api-error') {
+          setAnalysisError(
+            result.apiErrorMessage ||
+              'Gemini API request failed while analyzing the uploaded room.'
+          );
+          return;
         }
-      };
-      reader.readAsDataURL(file);
+
+        setStep('pen-select');
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Room analysis failed. Please check your Gemini API configuration.';
+        setAnalysisError(msg);
+      }
     },
-    [runAnalysis],
+    [cancelPendingRequest]
   );
 
-  const handleSaveSettings = () => {
-    saveGeminiApiKey(apiKeyInput);
-    saveGeminiModel(geminiModel);
-    setHasSavedKey(Boolean(apiKeyInput.trim()));
-    setSettingsOpen(false);
-  };
+  const handleSelectCategory = useCallback(
+    (categoryId: TProProductCategoryId) => {
+      if (categoryId !== 'aluminium-door' || !imageAsset) return;
+      setSelectedCategory(categoryId);
+      void runRoomAnalysis(imageAsset);
+    },
+    [imageAsset, runRoomAnalysis]
+  );
 
-  const handleClearKey = () => {
-    clearGeminiApiKey();
-    setApiKeyInput('');
-    setHasSavedKey(false);
-  };
+  const runDoorPlacement = useCallback(
+    async (region: TProSelectionRegion) => {
+      if (!imageAsset) return;
+      cancelPendingRequest();
+      const ctrl = new AbortController();
+      abortControllerRef.current = ctrl;
 
-  const handleSendChat = async (presetText?: string) => {
-    if (!analysis || chatLoading) return;
-    const text = (presetText ?? chatInput).trim();
-    if (!text) return;
-    setChatInput('');
-    const userMsg: TProChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text,
-      timestamp: Date.now(),
-    };
-    setChatMessages((prev) => [...prev, userMsg]);
-    setChatLoading(true);
-    try {
-      const reply = await askTProAssistant({
-        question: text,
-        analysis,
-        history: [...chatMessages, userMsg],
-        activeFinish,
-      });
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          text: reply.text,
-          source: reply.source,
-          referencedCodes: reply.referencedCodes,
-          timestamp: Date.now(),
-        },
-      ]);
-    } finally {
-      setChatLoading(false);
+      setSelectionRegion(region);
+      setPlacementError(null);
+      setStep('placing');
+
+      const analysisForPlacement = roomAnalysis ?? createOfflineAnalysisStub(imageAsset);
+      if (!roomAnalysis) {
+        setRoomAnalysis(analysisForPlacement);
+      }
+
+      try {
+        const placed = await generateDoorPlacementPlan({
+          imageAsset,
+          roomAnalysis: analysisForPlacement,
+          selectionRegion: region,
+          doorProduct: activeDoorProduct,
+          selectedOptions,
+          signal: ctrl.signal,
+        });
+        if (ctrl.signal.aborted) return;
+        setPlacementResult(placed);
+        if (placed.apiStatus === 'api-error') {
+          setPlacementError(
+            placed.apiErrorMessage || 'Gemini placement advisory check encountered an error.'
+          );
+        }
+        setIsDoorOpen(false);
+        setOrbitResetSignal((n) => n + 1);
+        setBottomTab('customize');
+        setStep('studio');
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        setPlacementError(
+          err instanceof Error ? err.message : 'Unable to finalize AI placement notes.'
+        );
+        setIsDoorOpen(false);
+        setOrbitResetSignal((n) => n + 1);
+        setStep('studio');
+      }
+    },
+    [activeDoorProduct, cancelPendingRequest, imageAsset, roomAnalysis, selectedOptions]
+  );
+
+  const doorVisuals = useMemo(
+    () => resolveDoorVisualConfig(activeDoorProduct, selectedOptions),
+    [activeDoorProduct, selectedOptions]
+  );
+
+  const doorGeometrySpec = useMemo(
+    () => mapVisualsToGeometrySpec(doorVisuals),
+    [doorVisuals]
+  );
+
+  const handleSaveApiSettings = useCallback(() => {
+    const trimmed = keyInput.trim();
+    if (trimmed) {
+      saveGeminiApiKey(trimmed);
+      setHasSavedKey(true);
+      setKeyInput('');
     }
-  };
+    saveGeminiModel(selectedModel);
+    setShowKeySettings(false);
+  }, [keyInput, selectedModel]);
 
-  const selectedItem: TProPlacementItem | null =
-    analysis?.items.find((i) => i.id === selectedItemId) ?? null;
+  const handleClearApiKey = useCallback(() => {
+    clearGeminiApiKey();
+    setHasSavedKey(false);
+    setKeyInput('');
+  }, []);
 
-  const shouldItems = analysis?.items.filter((i) => i.verdict === 'should') ?? [];
-  const avoidItems = analysis?.items.filter((i) => i.verdict === 'avoid') ?? [];
-  const enhanceItems = analysis?.items.filter((i) => i.verdict === 'enhance') ?? [];
+  const handleSendChat = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      const trimmed = chatInput.trim();
+      if (!trimmed || chatLoading || !imageAsset) return;
 
-  const handleFocusItem = (item: TProPlacementItem) => {
-    setSelectedItemId(item.id);
-    if (viewMode === 'compare') setViewMode('hybrid-photo');
-    setAutoOrbit(false);
-  };
+      const analysisForChat = roomAnalysis ?? createOfflineAnalysisStub(imageAsset);
+
+      const userMsg: TProChatMessage = {
+        id: `msg-${Date.now()}`,
+        role: 'user',
+        text: trimmed,
+        timestamp: Date.now(),
+      };
+      const nextHistory = [...chatMessages, userMsg];
+      setChatMessages(nextHistory);
+      setChatInput('');
+      setChatLoading(true);
+
+      try {
+        const reply = await askTProAssistant({
+          question: trimmed,
+          roomAnalysis: analysisForChat,
+          placementResult,
+          doorProduct: activeDoorProduct,
+          selectedOptions,
+          history: nextHistory,
+        });
+
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `msg-${Date.now()}-reply`,
+            role: 'assistant',
+            text: reply.apiError ? `${reply.apiError}\n\n${reply.text}` : reply.text,
+            source: reply.source,
+            apiError: reply.apiError,
+            timestamp: Date.now(),
+          },
+        ]);
+      } catch (err) {
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `msg-${Date.now()}-err`,
+            role: 'assistant',
+            text:
+              err instanceof Error
+                ? err.message
+                : 'Unable to reach Gemini right now. Please retry shortly.',
+            source: 'local',
+            apiError: err instanceof Error ? err.message : 'Request failed',
+            timestamp: Date.now(),
+          },
+        ]);
+      } finally {
+        setChatLoading(false);
+      }
+    },
+    [
+      activeDoorProduct,
+      chatInput,
+      chatLoading,
+      chatMessages,
+      imageAsset,
+      placementResult,
+      roomAnalysis,
+      selectedOptions,
+    ]
+  );
+
+  if (!open) return null;
+
+  const headerSubtitle =
+    step === 'upload'
+      ? 'Upload your room → Select opening'
+      : step === 'category-select'
+      ? 'Select product to install'
+      : step === 'analyzing'
+      ? 'Analyzing room geometry & light'
+      : step === 'pen-select'
+      ? 'Draw area around door opening'
+      : step === 'placing'
+      ? 'Aligning Aluminium Door in 3D'
+      : 'Rotate door 360° · Tap door to open';
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          key="tpro-studio-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
-          className="fixed inset-0 z-[110] flex items-end justify-center bg-[#0b1220]/55 p-0 backdrop-blur-md sm:items-center sm:p-4"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 36, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 28, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex h-[94dvh] w-full max-w-[1260px] flex-col overflow-hidden rounded-t-[28px] border border-white/50 bg-[#FFFFFF] shadow-[0_30px_90px_-15px_rgba(0,0,0,0.45)] sm:h-[90vh] sm:rounded-[28px]"
+    <div
+      className="fixed inset-0 z-[120] bg-white flex flex-col overflow-hidden text-[#1D1D1F]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="T-Pro AI Room Studio"
+      data-testid="tpro-studio-modal"
+    >
+      {/* COMPACT REFERENCE TOP HEADER */}
+      <header className="taiton-safe-header shrink-0 px-3.5 pb-2.5 bg-white border-b border-[#E5E5EA] flex items-center justify-between gap-2 relative z-20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#0A84FF] to-[#0066CC] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Sparkles className="w-4.5 h-4.5" />
+            <span
+              className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                hasSavedKey ? 'bg-emerald-500' : 'bg-sky-400'
+              }`}
+            />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-[15px] font-bold tracking-tight text-[#1D1D1F] leading-tight truncate">
+              T-Pro AI Room Studio
+            </h1>
+            <p className="text-[11px] text-[#707070] leading-tight truncate mt-0.5">
+              {headerSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setStep('upload')}
+            aria-label="Upload or change room photo"
+            title="Upload room image"
+            data-testid="tpro-header-upload-btn"
+            className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[#0071E3] flex items-center justify-center transition-colors"
           >
-            {/* Header */}
-            <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 border-b border-[#E6E6E8] bg-[#FFFFFF]/95 px-4 py-3 backdrop-blur-xl sm:px-6">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0066CC] via-[#0071E3] to-[#29b6f6] text-white shadow-[0_6px_18px_-4px_rgba(0,102,204,0.55)]">
-                  <Sparkles className="h-[18px] w-[18px]" />
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="truncate text-sm font-bold tracking-tight text-[#1D1D1F] sm:text-base">
-                      T-Pro AI Room Studio
-                    </h2>
-                    <span
-                      className={`hidden items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-flex ${
-                        analysis?.source === 'gemini-vision' || hasSavedKey
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                          : 'bg-[#F0F7FF] text-[#0066CC] ring-1 ring-[#0066CC]/20'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          analysis?.source === 'gemini-vision' || hasSavedKey
-                            ? 'bg-emerald-500'
-                            : 'bg-[#0066CC]'
-                        }`}
-                      />
-                      {hasSavedKey ? 'Gemini Vision Ready' : 'Smart Studio Mode'}
-                    </span>
-                  </div>
-                  <p className="truncate text-[11px] text-[#707070]">
-                    Upload your room → Preview animated 3D TAITON fittings before installation
+            <Upload className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowKeySettings((prev) => !prev)}
+            aria-label="Gemini API settings"
+            title="Gemini API key and model settings"
+            data-testid="tpro-header-key-btn"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+              hasSavedKey
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[#1D1D1F]'
+            }`}
+          >
+            <KeyRound className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close T-Pro AI Room Studio"
+            title="Close"
+            data-testid="tpro-header-close-btn"
+            className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[#1D1D1F] flex items-center justify-center transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* GEMINI SETTINGS POPOVER */}
+        {showKeySettings && (
+          <div
+            className="absolute right-3 top-full mt-1.5 w-72 rounded-2xl border border-[#D6D6D6] bg-white p-3.5 shadow-xl z-40 space-y-3"
+            data-testid="tpro-key-popover"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#1D1D1F]">Gemini AI Settings</span>
+              <span
+                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                  hasSavedKey
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {hasSavedKey ? 'Custom Key Saved' : 'Default Config'}
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-medium text-[#707070]">
+                Gemini API Key (stored locally only)
+              </label>
+              <input
+                type="password"
+                value={keyInput}
+                onChange={(e) => setKeyInput(e.target.value)}
+                placeholder={hasSavedKey ? '•••••••• (Saved on device)' : 'Paste Gemini API key'}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#D6D6D6] text-xs focus:outline-none focus:border-[#0071E3]"
+                data-testid="tpro-api-key-input"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-medium text-[#707070]">
+                Gemini Model
+              </label>
+              <select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value as TProGeminiModel)}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#D6D6D6] text-xs bg-white focus:outline-none focus:border-[#0071E3]"
+              >
+                {GEMINI_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              {hasSavedKey ? (
+                <button
+                  type="button"
+                  onClick={handleClearApiKey}
+                  className="text-[11px] font-semibold text-red-600 hover:underline"
+                >
+                  Clear Key
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowKeySettings(false)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#707070] hover:bg-[#F5F5F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveApiSettings}
+                  data-testid="tpro-save-key-btn"
+                  className="px-3 py-1 rounded-lg bg-[#0071E3] text-white text-[11px] font-semibold"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* BODY CONTENT BY STEP */}
+      {(step === 'upload' || step === 'category-select') && (
+        <TProUploadCategoryStep
+          step={step}
+          imageAsset={imageAsset}
+          selectedCategory={selectedCategory}
+          onImageReady={handleImageReady}
+          onRemoveImage={handleRemoveImage}
+          onProceedToCategory={() => setStep('category-select')}
+          onSelectCategory={handleSelectCategory}
+          errorMessage={analysisError}
+          onClearError={() => setAnalysisError(null)}
+        />
+      )}
+
+      {step === 'analyzing' && (
+        <div
+          className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFC]"
+          data-testid="tpro-analyzing-step"
+        >
+          {analysisError ? (
+            <div className="max-w-sm w-full rounded-2xl border border-amber-200 bg-white p-5 shadow-xs space-y-3 text-left">
+              <div className="flex items-start gap-2.5 text-amber-700">
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#1D1D1F]">
+                    Gemini Room Analysis Unavailable
+                  </h2>
+                  <p className="text-xs text-[#707070] mt-1 leading-relaxed">
+                    {analysisError}
                   </p>
                 </div>
               </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                {stage === 'studio' && (
+              <div className="flex flex-col gap-2 pt-1">
+                {imageAsset && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setStage('upload');
-                      setSelectedItemId(null);
-                    }}
-                    className="flex items-center gap-1.5 rounded-full border border-[#D6D6D6] bg-[#F5F5F7] px-3 py-1.5 text-[11px] font-semibold text-[#1D1D1F] transition hover:bg-[#E6E6E8]"
+                    onClick={() => void runRoomAnalysis(imageAsset)}
+                    data-testid="tpro-retry-analysis-btn"
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#0071E3] text-white text-xs font-semibold"
                   >
-                    <Upload className="h-3.5 w-3.5 text-[#0066CC]" />
-                    <span className="hidden sm:inline">New Room</span>
+                    Retry Gemini Analysis
                   </button>
                 )}
-
                 <button
                   type="button"
-                  onClick={() => setSettingsOpen((v) => !v)}
-                  title="Configure Gemini Pro API Key"
-                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                    hasSavedKey
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                      : 'border-[#D6D6D6] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]'
-                  }`}
+                  onClick={() => {
+                    setAnalysisError(null);
+                    setStep('pen-select');
+                  }}
+                  data-testid="tpro-offline-continue-pen-btn"
+                  className="w-full py-2.5 px-3 rounded-xl border border-[#D6D6D6] bg-[#F5F5F7] text-[#1D1D1F] text-xs font-semibold"
                 >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">
-                    {hasSavedKey ? 'Gemini Key Active' : 'Add Gemini Key'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close T-Pro Studio"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D6D6D6] bg-[#F5F5F7] text-[#1D1D1F] transition hover:bg-[#E6E6E8] active:scale-95"
-                >
-                  <X className="h-4 w-4" />
+                  Continue to Pen Selection Without AI Notes
                 </button>
               </div>
-
-              {/* Gemini API Key Settings Popover */}
-              <AnimatePresence>
-                {settingsOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                    className="absolute right-4 top-full z-50 mt-2 w-[min(92vw,360px)] rounded-2xl border border-[#D6D6D6] bg-white p-4 shadow-2xl"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#1D1D1F]">
-                        Gemini Pro / Flash API Key
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSettingsOpen(false)}
-                        className="text-[#86868B] hover:text-[#1D1D1F]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#707070]">
-                      Add your Gemini API key to enable live multimodal vision analysis of any uploaded photo. Stored only in your browser&apos;s local storage.
-                    </p>
-                    <input
-                      type="password"
-                      value={apiKeyInput}
-                      onChange={(e) => setApiKeyInput(e.target.value)}
-                      placeholder="AIza..."
-                      className="mt-2.5 w-full rounded-xl border border-[#D6D6D6] bg-[#F5F5F7] px-3 py-2 text-xs text-[#1D1D1F] outline-none focus:border-[#0066CC] focus:bg-white"
-                    />
-                    <div className="mt-2.5 flex items-center gap-1.5">
-                      {(['gemini-2.5-flash', 'gemini-2.5-pro'] as TProGeminiModel[]).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setGeminiModel(m)}
-                          className={`flex-1 rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
-                            geminiModel === m
-                              ? 'border-[#0066CC] bg-[#0066CC] text-white'
-                              : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
-                          }`}
-                        >
-                          {m === 'gemini-2.5-pro' ? 'Gemini 2.5 Pro' : 'Gemini 2.5 Flash'}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      {hasSavedKey ? (
-                        <button
-                          type="button"
-                          onClick={handleClearKey}
-                          className="text-[11px] font-medium text-red-600 hover:underline"
-                        >
-                          Remove key
-                        </button>
-                      ) : (
-                        <span className="text-[10px] text-[#86868B]">Optional — demo works free</span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={handleSaveSettings}
-                        className="rounded-full bg-[#0066CC] px-4 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0055ad]"
-                      >
-                        Save Key
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </header>
-
-            {/* BODY */}
-            <div className="relative flex-1 overflow-hidden">
-              {studioMode === 'telescopic' ? (
-                <Suspense
-                  fallback={
-                    <div className="flex h-full items-center justify-center bg-[#F5F5F7] text-xs font-semibold text-[#707070]">
-                      Loading Telescopic Door Studio…
-                    </div>
-                  }
-                >
-                  <LazyTelescopicDoorStudio
-                    onExitToGeneralStudio={() => setStudioMode('general')}
-                  />
-                </Suspense>
-              ) : (
-              <>
-              {/* STAGE 1: UPLOAD & DEMO PRESETS */}
-              {stage === 'upload' && (
-                <div className="h-full overflow-y-auto bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFF] to-[#F5F5F7] px-4 py-6 sm:px-8 sm:py-8">
-                  <div className="mx-auto max-w-4xl space-y-6">
-                    {/* New Phase 1 Entry: Aluminium Telescopic Sliding Door Studio */}
-                    <button
-                      type="button"
-                      data-testid="open-telescopic-studio-btn"
-                      onClick={() => setStudioMode('telescopic')}
-                      className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-[#0066CC]/35 bg-gradient-to-r from-[#F0F7FF] via-white to-[#F0F7FF] p-4 text-left shadow-sm transition hover:border-[#0066CC] active:scale-[0.99]"
-                    >
-                      <div className="min-w-0">
-                        <div className="inline-flex items-center gap-1 rounded-full bg-[#0066CC] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-white">
-                          <Sparkles className="h-2.5 w-2.5" />
-                          New · TAVIC Catalogue
-                        </div>
-                        <div className="mt-1.5 text-sm font-bold text-[#1D1D1F] sm:text-base">
-                          Aluminium Telescopic Sliding Door Studio
-                        </div>
-                        <p className="mt-0.5 text-[11.5px] text-[#707070]">
-                          8 verified configs (1+0 to 4+1 HD) · Editable opening selector · Product-only 360° preview
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-[#0066CC] px-3.5 py-1.5 text-xs font-semibold text-white">
-                        Launch
-                      </span>
-                    </button>
-                    {/* Hero Upload Dropzone */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDragging(true);
-                      }}
-                      onDragLeave={() => setIsDragging(false)}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setIsDragging(false);
-                        handleFileSelected(e.dataTransfer.files?.[0]);
-                      }}
-                      className={`relative overflow-hidden rounded-[26px] border-2 border-dashed p-7 text-center transition-all sm:p-10 ${
-                        isDragging
-                          ? 'scale-[1.01] border-[#0066CC] bg-[#EBF4FF]'
-                          : 'border-[#C8D4E3] bg-white shadow-[0_14px_40px_-24px_rgba(0,102,204,0.28)]'
-                      }`}
-                    >
-                      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-[#0071E3]/10 blur-3xl" />
-                      <div className="pointer-events-none absolute -bottom-16 -left-12 h-44 w-44 rounded-full bg-cyan-400/10 blur-3xl" />
-
-                      <motion.div
-                        animate={{ y: [0, -6, 0] }}
-                        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                        className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0066CC] to-[#29b6f6] text-white shadow-[0_14px_30px_-8px_rgba(0,102,204,0.55)]"
-                      >
-                        <Camera className="h-8 w-8" />
-                      </motion.div>
-
-                      <h3 className="text-xl font-bold tracking-tight text-[#1D1D1F] sm:text-2xl">
-                        Visualize Your Room in Animated 3D
-                      </h3>
-                      <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#707070] sm:text-sm">
-                        Upload any photo of your bathroom, office cabin, entrance lobby, wardrobe, or puja room. T-Pro analyzes the space and places real animated{' '}
-                        <span className="font-semibold text-[#1D1D1F]">TAITON</span> hardware with clear{' '}
-                        <span className="font-semibold text-emerald-600">Should Place</span>,{' '}
-                        <span className="font-semibold text-red-600">Should NOT</span>, and{' '}
-                        <span className="font-semibold text-[#0066CC]">Enhance</span> guides.
-                      </p>
-
-                      {/* Optional Room Type Chips */}
-                      <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setRoomTypeOverride('auto')}
-                          className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                            roomTypeOverride === 'auto'
-                              ? 'bg-[#1D1D1F] text-white'
-                              : 'bg-[#F5F5F7] text-[#555] hover:bg-[#E6E6E8]'
-                          }`}
-                        >
-                          Auto Detect
-                        </button>
-                        {(Object.keys(TPRO_ROOM_TYPE_LABELS) as TProRoomType[]).map((rt) => (
-                          <button
-                            key={rt}
-                            type="button"
-                            onClick={() => setRoomTypeOverride(rt)}
-                            className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
-                              roomTypeOverride === rt
-                                ? 'bg-[#0066CC] text-white'
-                                : 'bg-[#F5F5F7] text-[#555] hover:bg-[#E6E6E8]'
-                            }`}
-                          >
-                            {TPRO_ROOM_TYPE_LABELS[rt]}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handleFileSelected(e.target.files?.[0])}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0066CC] to-[#0071E3] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_26px_-10px_rgba(0,102,204,0.6)] transition hover:brightness-110 active:scale-[0.98]"
-                        >
-                          <Upload className="h-4 w-4" />
-                          Upload Room Image
-                        </button>
-                      </div>
-                    </motion.div>
-
-                    {/* Instant Try Demo Rooms */}
-                    <div>
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#707070]">
-                          Or Try an Instant 3D Room Demo
-                        </span>
-                        <span className="text-[11px] text-[#86868B]">
-                          Real TAITON catalogue hardware
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {TPRO_ROOM_PRESETS.map((preset) => (
-                          <motion.button
-                            key={preset.id}
-                            type="button"
-                            whileHover={{ y: -3 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() =>
-                              void runAnalysis(preset.imageUrl, preset.title, preset.roomType)
-                            }
-                            className="group overflow-hidden rounded-2xl border border-[#D6D6D6] bg-white text-left shadow-sm transition hover:border-[#0066CC] hover:shadow-md"
-                          >
-                            <div className="relative h-28 w-full overflow-hidden bg-[#E9EEF3]">
-                              <img
-                                src={preset.imageUrl}
-                                alt={preset.title}
-                                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                              />
-                              <span
-                                className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white shadow"
-                                style={{ backgroundColor: preset.accentHex }}
-                              >
-                                {preset.tag}
-                              </span>
-                            </div>
-                            <div className="p-3">
-                              <div className="text-xs font-bold text-[#1D1D1F]">
-                                {preset.title}
-                              </div>
-                              <div className="mt-0.5 text-[11px] text-[#707070]">
-                                {preset.subtitle}
-                              </div>
-                            </div>
-                          </motion.button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STAGE 2: ANIMATED LASER SCANNING */}
-              {stage === 'scanning' && (
-                <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[#071324] px-4 py-8 text-white">
-                  <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-cyan-400/40 bg-[#0d1f36] shadow-[0_0_60px_rgba(14,165,233,0.3)]">
-                    {imageUrl && (
-                      <img
-                        src={imageUrl}
-                        alt="Scanning room"
-                        className="h-64 w-full object-cover opacity-75 sm:h-80"
-                      />
-                    )}
-                    {/* Sweeping laser beam */}
-                    <motion.div
-                      animate={{ top: ['0%', '96%', '0%'] }}
-                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                      className="pointer-events-none absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-cyan-300 to-transparent shadow-[0_0_24px_8px_rgba(34,211,238,0.65)]"
-                    />
-                    {/* Blueprint grid shimmer */}
-                    <div
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        backgroundImage:
-                          'linear-gradient(to right, rgba(56,189,248,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.18) 1px, transparent 1px)',
-                        backgroundSize: '34px 34px',
-                      }}
-                    />
-                    {/* Pulsing corner brackets */}
-                    <div className="pointer-events-none absolute left-4 top-4 h-7 w-7 border-l-2 border-t-2 border-cyan-300" />
-                    <div className="pointer-events-none absolute right-4 top-4 h-7 w-7 border-r-2 border-t-2 border-cyan-300" />
-                    <div className="pointer-events-none absolute bottom-4 left-4 h-7 w-7 border-b-2 border-l-2 border-cyan-300" />
-                    <div className="pointer-events-none absolute bottom-4 right-4 h-7 w-7 border-b-2 border-r-2 border-cyan-300" />
-                    <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-cyan-300/50 bg-[#071324]/85 px-4 py-1.5 text-xs font-semibold text-cyan-200 backdrop-blur-md">
-                      <Scan className="h-4 w-4 animate-pulse" />
-                      <span>T-Pro Spatial Scan Active…</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 w-full max-w-md space-y-2">
-                    {SCAN_STEPS.map((label, idx) => {
-                      const done = idx < scanStep;
-                      const active = idx === scanStep;
-                      return (
-                        <div
-                          key={label}
-                          className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs transition-all ${
-                            active
-                              ? 'bg-cyan-500/20 font-semibold text-cyan-100 ring-1 ring-cyan-400/40'
-                              : done
-                                ? 'text-emerald-300'
-                                : 'text-slate-500'
-                          }`}
-                        >
-                          <CheckCircle2
-                            className={`h-3.5 w-3.5 shrink-0 ${
-                              done
-                                ? 'text-emerald-400'
-                                : active
-                                  ? 'animate-pulse text-cyan-300'
-                                  : 'text-slate-600'
-                            }`}
-                          />
-                          <span>{label}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* STAGE 3: INTERACTIVE 3D ANIMATED STUDIO + INTELLIGENCE PANEL */}
-              {stage === 'studio' && analysis && (
-                <div className="flex h-full flex-col lg:flex-row">
-                  {/* LEFT / TOP: HERO 3D ANIMATED VIEWPORT */}
-                  <div className="relative h-[48%] min-h-[290px] w-full shrink-0 overflow-hidden bg-[#dbe4ee] lg:h-full lg:flex-1">
-                    {viewMode === 'compare' ? (
-                      <BeforeAfterCompare
-                        imageUrl={imageUrl}
-                        analysis={analysis}
-                        activeFinish={activeFinish}
-                      />
-                    ) : (
-                      <TProRoomScene3D
-                        imageUrl={imageUrl}
-                        analysis={analysis}
-                        activeFinish={activeFinish}
-                        viewMode={viewMode}
-                        autoAnimate={autoAnimate}
-                        autoOrbit={autoOrbit}
-                        explodeAmount={explodeAmount}
-                        cameraPreset={cameraPreset}
-                        selectedItemId={selectedItemId}
-                        onSelectItem={setSelectedItemId}
-                        showLabels={showLabels}
-                      />
-                    )}
-
-                    {/* Top-Left View Mode Switcher */}
-                    <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-1 rounded-full border border-white/60 bg-white/85 p-1 shadow-lg backdrop-blur-xl">
-                      {(
-                        [
-                          { id: 'hybrid-photo', label: 'Photo + 3D', icon: Layers },
-                          { id: '3d-fitted', label: '3D Room', icon: Box },
-                          { id: 'compare', label: 'Before/After', icon: SlidersHorizontal },
-                          { id: 'blueprint', label: 'X-Ray', icon: Eye },
-                        ] as const
-                      ).map(({ id, label, icon: Icon }) => (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => setViewMode(id)}
-                          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold transition sm:text-[11px] ${
-                            viewMode === id
-                              ? 'bg-[#0066CC] text-white shadow'
-                              : 'text-[#1D1D1F] hover:bg-[#E6E6E8]/80'
-                          }`}
-                        >
-                          <Icon className="h-3 w-3" />
-                          <span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Top-Right Finish Swatches */}
-                    <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/60 bg-white/85 px-2.5 py-1.5 shadow-lg backdrop-blur-xl">
-                      <span className="hidden text-[10px] font-semibold text-[#707070] sm:inline">
-                        Finish
-                      </span>
-                      {TPRO_FINISH_OPTIONS.map((f) => (
-                        <button
-                          key={f.code}
-                          type="button"
-                          title={f.name}
-                          onClick={() => setActiveFinish(f.code)}
-                          className={`h-5 w-5 rounded-full border-2 transition-transform ${
-                            activeFinish === f.code
-                              ? 'scale-[1.15] border-[#0066CC] ring-2 ring-[#0066CC]/30'
-                              : 'border-white hover:scale-105'
-                          }`}
-                          style={{ backgroundColor: f.swatchHex }}
-                        />
-                      ))}
-                    </div>
-
-                    {/* Bottom Camera / Animation Control Bar */}
-                    {viewMode !== 'compare' && (
-                      <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/60 bg-white/85 p-1 shadow-lg backdrop-blur-xl">
-                          {(['isometric', 'front', 'top', 'walkin'] as TProCameraPreset[]).map(
-                            (preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => {
-                                  setCameraPreset(preset);
-                                  setSelectedItemId(null);
-                                }}
-                                className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize transition ${
-                                  cameraPreset === preset && !selectedItemId
-                                    ? 'bg-[#1D1D1F] text-white'
-                                    : 'text-[#555] hover:bg-[#E6E6E8]'
-                                }`}
-                              >
-                                {preset === 'walkin' ? 'Walk-In' : preset}
-                              </button>
-                            ),
-                          )}
-                        </div>
-
-                        <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/60 bg-white/85 px-2.5 py-1 shadow-lg backdrop-blur-xl">
-                          <button
-                            type="button"
-                            onClick={() => setAutoAnimate((v) => !v)}
-                            title="Animate doors, sensors & motion"
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
-                              autoAnimate
-                                ? 'bg-[#0066CC] text-white'
-                                : 'bg-[#F5F5F7] text-[#555]'
-                            }`}
-                          >
-                            {autoAnimate ? (
-                              <Pause className="h-3 w-3" />
-                            ) : (
-                              <Play className="h-3 w-3" />
-                            )}
-                            <span>Motion</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setAutoOrbit((v) => !v)}
-                            title="Auto orbit camera"
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
-                              autoOrbit
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-[#F5F5F7] text-[#555]'
-                            }`}
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span className="hidden sm:inline">Orbit</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setShowLabels((v) => !v)}
-                            title="Toggle 3D labels"
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
-                              showLabels
-                                ? 'bg-[#1D1D1F] text-white'
-                                : 'bg-[#F5F5F7] text-[#555]'
-                            }`}
-                          >
-                            <Tag className="h-3 w-3" />
-                          </button>
-
-                          <div className="hidden items-center gap-1.5 pl-1 sm:flex">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-[#707070]">
-                              Explode
-                            </span>
-                            <input
-                              type="range"
-                              min={0}
-                              max={1}
-                              step={0.05}
-                              value={explodeAmount}
-                              onChange={(e) => setExplodeAmount(Number(e.target.value))}
-                              className="h-1 w-16 accent-[#0066CC]"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Selected Item Floating HUD Card */}
-                    <AnimatePresence>
-                      {selectedItem && viewMode !== 'compare' && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                          className="absolute bottom-14 left-3 z-30 w-[min(92%,320px)] rounded-2xl border border-white/70 bg-white/95 p-3 shadow-2xl backdrop-blur-xl"
-                        >
-                          <div className="flex items-start gap-2.5">
-                            {selectedItem.catalogMeta?.thumbnail ? (
-                              <img
-                                src={selectedItem.catalogMeta.thumbnail}
-                                alt={selectedItem.productCode}
-                                className="h-14 w-14 shrink-0 rounded-xl border border-[#E6E6E8] bg-[#F5F5F7] object-contain p-1"
-                              />
-                            ) : (
-                              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#F0F7FF] text-[#0066CC]">
-                                <Box className="h-6 w-6" />
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                                    selectedItem.verdict === 'should'
-                                      ? 'bg-emerald-100 text-emerald-700'
-                                      : selectedItem.verdict === 'avoid'
-                                        ? 'bg-red-100 text-red-700'
-                                        : 'bg-sky-100 text-sky-700'
-                                  }`}
-                                >
-                                  {selectedItem.verdict === 'should'
-                                    ? 'Should Place'
-                                    : selectedItem.verdict === 'avoid'
-                                      ? 'Do Not Place'
-                                      : 'Enhance'}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedItemId(null)}
-                                  className="text-[#86868B] hover:text-[#1D1D1F]"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                              <div className="mt-1 truncate text-xs font-bold text-[#1D1D1F]">
-                                {selectedItem.productCode}
-                              </div>
-                              <div className="text-[10px] font-medium text-[#0066CC]">
-                                {selectedItem.catalogMeta?.priceLabel ?? 'Price on request'}
-                              </div>
-                            </div>
-                          </div>
-                          <p className="mt-2 text-[11px] leading-relaxed text-[#4B5563]">
-                            {selectedItem.reason}
-                          </p>
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
-                            <span className="rounded-md bg-[#F5F5F7] px-2 py-0.5 font-medium text-[#1D1D1F]">
-                              {selectedItem.zone}
-                            </span>
-                            <span className="rounded-md bg-[#F0F7FF] px-2 py-0.5 font-medium text-[#0066CC]">
-                              {selectedItem.clearanceSpec}
-                            </span>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  {/* RIGHT / BOTTOM: INTELLIGENCE & CHATBOT PANEL */}
-                  <aside className="flex flex-1 flex-col overflow-hidden border-t border-[#E6E6E8] bg-[#FFFFFF] lg:h-full lg:w-[390px] lg:flex-none lg:border-l lg:border-t-0">
-                    {/* Compact Room Analysis Summary */}
-                    <div className="shrink-0 border-b border-[#E6E6E8] bg-[#F8FAFC] px-4 py-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-bold text-[#1D1D1F]">
-                              {analysis.roomTitle}
-                            </span>
-                            <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#0066CC] ring-1 ring-[#0066CC]/20">
-                              {analysis.source === 'gemini-vision' ? 'Gemini AI' : 'Smart 3D'}
-                            </span>
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#707070]">
-                            <span>{analysis.dimensionsEstimate}</span>
-                            <span>•</span>
-                            <span className="font-semibold text-[#1D1D1F]">
-                              {analysis.estimatedBudgetRange}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#555]">
-                        {analysis.summary}
-                      </p>
-                    </div>
-
-                    {/* Panel Tabs */}
-                    <div className="grid shrink-0 grid-cols-4 border-b border-[#E6E6E8] bg-white px-2 pt-2">
-                      {(
-                        [
-                          { id: 'should', label: `Should (${shouldItems.length})`, icon: CheckCircle2, tone: 'text-emerald-600' },
-                          { id: 'avoid', label: `Avoid (${avoidItems.length})`, icon: AlertTriangle, tone: 'text-red-600' },
-                          { id: 'enhance', label: `Enhance`, icon: Sparkles, tone: 'text-[#0066CC]' },
-                          { id: 'chat', label: 'T-Pro Chat', icon: MessageSquare, tone: 'text-[#1D1D1F]' },
-                        ] as const
-                      ).map(({ id, label, icon: Icon, tone }) => (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => setActiveTab(id)}
-                          className={`flex flex-col items-center justify-center gap-0.5 border-b-2 pb-2 text-[10px] font-semibold transition ${
-                            activeTab === id
-                              ? `border-[#0066CC] ${tone}`
-                              : 'border-transparent text-[#86868B] hover:text-[#1D1D1F]'
-                          }`}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          <span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Tab Content */}
-                    <div className="flex-1 overflow-y-auto px-3.5 py-3">
-                      {activeTab === 'should' && (
-                        <div className="space-y-2.5">
-                          {shouldItems.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => handleFocusItem(item)}
-                              className={`flex w-full items-start gap-3 rounded-2xl border p-2.5 text-left transition ${
-                                selectedItemId === item.id
-                                  ? 'border-emerald-500 bg-emerald-50/70 shadow-sm'
-                                  : 'border-[#E6E6E8] bg-white hover:border-emerald-300'
-                              }`}
-                            >
-                              {item.catalogMeta?.thumbnail ? (
-                                <img
-                                  src={item.catalogMeta.thumbnail}
-                                  alt={item.productCode}
-                                  className="h-14 w-14 shrink-0 rounded-xl border border-[#E6E6E8] bg-[#FAFAFC] object-contain p-1"
-                                />
-                              ) : (
-                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                                  <CheckCircle2 className="h-5 w-5" />
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="truncate text-xs font-bold text-[#1D1D1F]">
-                                    {item.productCode}
-                                  </span>
-                                  <span className="shrink-0 text-[10px] font-semibold text-[#0071E3]">
-                                    {item.catalogMeta?.priceLabel ?? 'On request'}
-                                  </span>
-                                </div>
-                                <div className="mt-0.5 text-[11px] font-medium text-[#374151]">
-                                  {item.label}
-                                </div>
-                                <div className="mt-1 flex flex-wrap gap-1">
-                                  <span className="rounded bg-emerald-100/80 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-800">
-                                    ✓ {item.zone}
-                                  </span>
-                                  <span className="rounded bg-[#F5F5F7] px-1.5 py-0.5 text-[9.5px] text-[#555]">
-                                    {item.clearanceSpec}
-                                  </span>
-                                </div>
-                                <p className="mt-1 text-[10.5px] leading-relaxed text-[#707070]">
-                                  {item.reason}
-                                </p>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {activeTab === 'avoid' && (
-                        <div className="space-y-2.5">
-                          {avoidItems.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => handleFocusItem(item)}
-                              className={`w-full rounded-2xl border p-3 text-left transition ${
-                                selectedItemId === item.id
-                                  ? 'border-red-500 bg-red-50'
-                                  : 'border-red-200 bg-red-50/40 hover:border-red-400'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2 text-xs font-bold text-red-700">
-                                <AlertTriangle className="h-4 w-4 shrink-0" />
-                                <span>{item.label}</span>
-                              </div>
-                              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-red-600/90">
-                                <span>Zone: {item.zone}</span>
-                                <span>•</span>
-                                <span>{item.clearanceSpec}</span>
-                              </div>
-                              <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
-                                {item.reason}
-                              </p>
-                              <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-red-700 underline">
-                                Locate danger zone in 3D →
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {activeTab === 'enhance' && (
-                        <div className="space-y-3">
-                          {enhanceItems.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => handleFocusItem(item)}
-                              className={`w-full rounded-2xl border p-3 text-left transition ${
-                                selectedItemId === item.id
-                                  ? 'border-[#0066CC] bg-[#F0F7FF]'
-                                  : 'border-[#CFE4FF] bg-[#F7FBFF] hover:border-[#0066CC]'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-[#0066CC]">
-                                  ★ {item.productCode}
-                                </span>
-                                <span className="text-[10px] font-semibold text-[#1D1D1F]">
-                                  {item.catalogMeta?.priceLabel ?? 'Upgrade'}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 text-[11.5px] font-semibold text-[#1D1D1F]">
-                                {item.label}
-                              </div>
-                              <p className="mt-1 text-[11px] leading-relaxed text-[#4B5563]">
-                                {item.reason}
-                              </p>
-                            </button>
-                          ))}
-
-                          <div className="rounded-2xl border border-[#E6E6E8] bg-[#F5F5F7] p-3">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-[#707070]">
-                              Design Enhancement Checklist
-                            </div>
-                            <ul className="mt-2 space-y-1.5">
-                              {analysis.enhancementChecklist.map((tip) => (
-                                <li
-                                  key={tip}
-                                  className="flex items-start gap-2 text-[11px] leading-relaxed text-[#1D1D1F]"
-                                >
-                                  <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#0066CC]" />
-                                  <span>{tip}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-                      )}
-
-                      {activeTab === 'chat' && (
-                        <div className="flex h-full flex-col">
-                          <div className="flex-1 space-y-2.5 pb-2">
-                            {chatMessages.map((msg) => (
-                              <div
-                                key={msg.id}
-                                className={`flex ${
-                                  msg.role === 'user' ? 'justify-end' : 'justify-start'
-                                }`}
-                              >
-                                <div
-                                  className={`max-w-[88%] rounded-2xl px-3 py-2 text-[11.5px] leading-relaxed ${
-                                    msg.role === 'user'
-                                      ? 'bg-[#0066CC] text-white'
-                                      : 'border border-[#E6E6E8] bg-[#F5F5F7] text-[#1D1D1F]'
-                                  }`}
-                                >
-                                  {msg.text}
-                                  {msg.role === 'assistant' && msg.source && (
-                                    <div className="mt-1 text-[9px] font-semibold uppercase tracking-wider text-[#86868B]">
-                                      {msg.source === 'gemini' ? 'Gemini Pro' : 'T-Pro Expert'}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                            {chatLoading && (
-                              <div className="flex justify-start">
-                                <div className="rounded-2xl bg-[#F5F5F7] px-3 py-2 text-[11px] text-[#707070]">
-                                  Thinking…
-                                </div>
-                              </div>
-                            )}
-                            <div ref={chatEndRef} />
-                          </div>
-
-                          {/* Quick Suggested Prompts */}
-                          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
-                            {[
-                              'What should I avoid?',
-                              'Best finish for this room?',
-                              'Estimated budget?',
-                              'How can I enhance it?',
-                            ].map((prompt) => (
-                              <button
-                                key={prompt}
-                                type="button"
-                                onClick={() => void handleSendChat(prompt)}
-                                className="shrink-0 rounded-full border border-[#D6D6D6] bg-white px-2.5 py-1 text-[10px] font-medium text-[#1D1D1F] hover:border-[#0066CC] hover:text-[#0066CC]"
-                              >
-                                {prompt}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Chat input pinned when in chat tab */}
-                    {activeTab === 'chat' && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleSendChat();
-                        }}
-                        className="flex shrink-0 items-center gap-2 border-t border-[#E6E6E8] bg-white px-3 py-2.5"
-                      >
-                        <input
-                          type="text"
-                          value={chatInput}
-                          onChange={(e) => setChatInput(e.target.value)}
-                          placeholder="Ask T-Pro about placement, finish, or upgrades…"
-                          className="flex-1 rounded-full border border-[#D6D6D6] bg-[#F5F5F7] px-3.5 py-2 text-xs text-[#1D1D1F] outline-none focus:border-[#0066CC] focus:bg-white"
-                        />
-                        <button
-                          type="submit"
-                          disabled={chatLoading || !chatInput.trim()}
-                          aria-label="Send message"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0066CC] text-white transition hover:bg-[#0055ad] disabled:opacity-40"
-                        >
-                          <Send className="h-4 w-4" />
-                        </button>
-                      </form>
-                    )}
-                  </aside>
-                </div>
-              )}
-              </>
-              )}
             </div>
-          </motion.div>
-        </motion.div>
+          ) : (
+            <div className="max-w-xs space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0071E3] flex items-center justify-center mx-auto animate-pulse">
+                <Scan className="w-6 h-6" />
+              </div>
+              <h2 className="text-sm font-bold text-[#1D1D1F]">Analyzing Uploaded Room</h2>
+              <p className="text-xs text-[#707070] leading-relaxed">
+                Reading walls, floor line, lighting direction, and perspective while preserving your original photo.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  cancelPendingRequest();
+                  if (imageAsset && !roomAnalysis) {
+                    setRoomAnalysis(createOfflineAnalysisStub(imageAsset));
+                  }
+                  setStep('pen-select');
+                }}
+                className="text-xs font-semibold text-[#0071E3] hover:underline pt-1"
+              >
+                Skip to Manual Pen Tool
+              </button>
+            </div>
+          )}
+        </div>
       )}
-    </AnimatePresence>
+
+      {step === 'pen-select' && imageAsset && (
+        <TProAreaSelector
+          imageAsset={imageAsset}
+          initialSelection={selectionRegion}
+          suggestedBox={roomAnalysis?.suggestedInstallBox ?? null}
+          onConfirmSelection={(region) => {
+            void runDoorPlacement(region);
+          }}
+          onBackToCategory={() => setStep('category-select')}
+        />
+      )}
+
+      {step === 'placing' && (
+        <div
+          className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFC]"
+          data-testid="tpro-placing-step"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0071E3] flex items-center justify-center mx-auto animate-pulse mb-3">
+            <DoorOpen className="w-6 h-6" />
+          </div>
+          <h2 className="text-sm font-bold text-[#1D1D1F]">Placing Aluminium Door in Selected Area</h2>
+          <p className="text-xs text-[#707070] mt-1 max-w-xs">
+            Preparing 360-degree interactive door model inside your fixed room perspective…
+          </p>
+        </div>
+      )}
+
+      {step === 'studio' && imageAsset && selectionRegion && (
+        <div className="flex-1 min-h-0 flex flex-col" data-testid="tpro-studio-workspace">
+          {/* MAIN 3D VIEWPORT (~61% OF SCREEN HEIGHT, ZERO TEXT INSIDE) */}
+          <div
+            className="w-full shrink-0 relative"
+            style={{ height: '61dvh', minHeight: '280px' }}
+          >
+            <TProRoomScene3D
+              imageAsset={imageAsset}
+              selectionRegion={selectionRegion}
+              doorSpec={doorGeometrySpec}
+              isDoorOpen={isDoorOpen}
+              onToggleDoor={() => setIsDoorOpen((prev) => !prev)}
+              lightingTone={deriveLightingTone(roomAnalysis)}
+              orbitResetSignal={orbitResetSignal}
+              onOrbitStateChange={setOrbitState}
+            />
+          </div>
+
+          {/* BOTTOM TAB BAR (MATCHES REFERENCE SCREENSHOT) */}
+          <nav
+            className="shrink-0 grid grid-cols-3 border-t border-b border-[#E5E5EA] bg-white"
+            aria-label="Studio details and customization"
+          >
+            {(
+              [
+                { id: 'customize', label: 'Customize', Icon: SlidersHorizontal },
+                { id: 'analysis', label: 'Room AI', Icon: CheckCircle2 },
+                { id: 'chat', label: 'T-Pro Chat', Icon: MessageSquare },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = bottomTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setBottomTab(id)}
+                  data-testid={`tpro-tab-${id}`}
+                  className={`py-2.5 px-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold border-b-2 transition-colors ${
+                    active
+                      ? 'border-[#0071E3] text-[#0071E3]'
+                      : 'border-transparent text-[#707070] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* SCROLLABLE BOTTOM PANEL */}
+          <div
+            className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 bg-[#FAFAFC]"
+            style={{ paddingBottom: 'max(0.85rem, var(--cap-safe-bottom, 0px))' }}
+          >
+            {bottomTab === 'customize' && (
+              <div className="space-y-3" data-testid="tpro-panel-customize">
+                {/* Interactive Controls Bar (kept outside the 3D viewport) */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsDoorOpen((prev) => !prev)}
+                    data-testid="tpro-toggle-door-btn"
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                      isDoorOpen
+                        ? 'bg-[#1D1D1F] text-white'
+                        : 'bg-[#0071E3] text-white hover:bg-[#0066CC]'
+                    }`}
+                  >
+                    <DoorOpen className="w-3.5 h-3.5" />
+                    {isDoorOpen ? 'Close Door' : 'Open Door'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setOrbitResetSignal((n) => n + 1)}
+                    data-testid="tpro-reset-orbit-btn"
+                    className="px-2.5 py-1.5 rounded-xl border border-[#D6D6D6] bg-white text-xs font-medium text-[#1D1D1F] flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset ({orbitState.yawDeg}°)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep('pen-select')}
+                    data-testid="tpro-redraw-area-btn"
+                    className="px-2.5 py-1.5 rounded-xl border border-[#D6D6D6] bg-white text-xs font-medium text-[#1D1D1F] flex items-center gap-1"
+                  >
+                    <PenTool className="w-3.5 h-3.5" />
+                    Redraw Area
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep('upload')}
+                    className="px-2.5 py-1.5 rounded-xl border border-[#D6D6D6] bg-white text-xs font-medium text-[#707070] flex items-center gap-1"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    New Photo
+                  </button>
+                </div>
+
+                {/* Product Summary & Placeholder Notice */}
+                <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-[#1D1D1F]">
+                        {activeDoorProduct.name}
+                      </p>
+                      <p className="text-[11px] text-[#707070] mt-0.5">
+                        {activeDoorProduct.subtitle}
+                      </p>
+                    </div>
+                    {activeDoorProduct.isDevelopmentPlaceholder && (
+                      <span
+                        className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"
+                        data-testid="tpro-dev-placeholder-badge"
+                      >
+                        Dev Placeholder
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Product Selector (when supplied entries exist) */}
+                {availableDoors.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableDoors.map((prod) => (
+                      <button
+                        key={prod.id}
+                        type="button"
+                        onClick={() => handleSelectDoorProduct(prod)}
+                        className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${
+                          prod.id === activeDoorProduct.id
+                            ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
+                            : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
+                        }`}
+                      >
+                        {prod.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Strictly Data-Driven Customization Groups */}
+                {activeDoorProduct.customizationGroups.map((group) => (
+                  <div
+                    key={group.key}
+                    className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2"
+                    data-testid={`tpro-field-${group.key}`}
+                  >
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
+                      {group.label}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.options.map((opt) => {
+                        const selected = selectedOptions[group.key] === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedOptions((prev) => ({
+                                ...prev,
+                                [group.key]: opt.id,
+                              }))
+                            }
+                            data-testid={`tpro-option-${group.key}-${opt.id}`}
+                            className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                              selected
+                                ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
+                                : 'border-[#D6D6D6] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]'
+                            }`}
+                          >
+                            {opt.frameColorHex && (
+                              <span
+                                className="w-3 h-3 rounded-full border border-black/20 shrink-0"
+                                style={{ backgroundColor: opt.frameColorHex }}
+                              />
+                            )}
+                            {opt.glassTintHex && !opt.frameColorHex && (
+                              <span
+                                className="w-3 h-3 rounded-full border border-black/20 shrink-0"
+                                style={{ backgroundColor: opt.glassTintHex }}
+                              />
+                            )}
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {bottomTab === 'analysis' && (
+              <div className="space-y-2.5" data-testid="tpro-panel-analysis">
+                {(analysisError ||
+                  placementError ||
+                  roomAnalysis?.apiStatus === 'api-error' ||
+                  roomAnalysis?.apiStatus === 'fallback-no-key') && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1.5">
+                    <p className="font-semibold">
+                      {analysisError ||
+                        placementError ||
+                        roomAnalysis?.apiErrorMessage ||
+                        'Running in local offline room-preservation mode (no Gemini key active).'}
+                    </p>
+                    {imageAsset && (
+                      <button
+                        type="button"
+                        onClick={() => void runRoomAnalysis(imageAsset)}
+                        className="text-[11px] font-bold text-[#0071E3] hover:underline"
+                      >
+                        Run / Retry Gemini Room Analysis
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {placementResult && (
+                  <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-1">
+                    <p className="text-xs font-bold text-[#1D1D1F]">AI Door Alignment Guidance</p>
+                    <p className="text-xs text-[#424245] leading-relaxed">
+                      {placementResult.placementGuidance}
+                    </p>
+                    {placementResult.fitWarnings.length > 0 && (
+                      <ul className="pt-1 list-disc list-inside text-[11px] text-[#707070] space-y-0.5">
+                        {placementResult.fitWarnings.map((w, idx) => (
+                          <li key={idx}>{w}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                {roomAnalysis ? (
+                  <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2 text-xs">
+                    <div>
+                      <span className="font-semibold text-[#707070]">Estimated Dimensions: </span>
+                      <span className="text-[#1D1D1F]">{roomAnalysis.estimatedDimensions}</span>
+                    </div>
+                    <p className="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
+                      {roomAnalysis.measurementDisclaimer}
+                    </p>
+                    <div>
+                      <span className="font-semibold text-[#707070]">Wall / Floor / Ceiling: </span>
+                      <span>
+                        {roomAnalysis.wallBoundaries.join(', ')}; {roomAnalysis.floorBoundary};{' '}
+                        {roomAnalysis.ceilingBoundary}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#707070]">Perspective & Lighting: </span>
+                      <span>
+                        {roomAnalysis.perspectiveAndAngle.summary} ·{' '}
+                        {roomAnalysis.lightingAndShadows.summary}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#707070]">Existing Room Elements: </span>
+                      <span>
+                        {roomAnalysis.existingDoorsAndWindows.join(', ')} ·{' '}
+                        {roomAnalysis.existingObjects.join(', ')}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#707070]">
+                    No Gemini room analysis loaded yet. Original room pixels remain completely preserved outside your marked installation box.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {bottomTab === 'chat' && (
+              <div className="space-y-3" data-testid="tpro-panel-chat">
+                <div className="space-y-2">
+                  {chatMessages.length === 0 ? (
+                    <p className="text-xs text-[#707070] bg-white border border-[#E2E2E7] rounded-2xl p-3">
+                      Ask about doorway clearance, hinged vs sliding opening fit, aluminium profile finish, or site measurement requirements.
+                    </p>
+                  ) : (
+                    chatMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                          msg.role === 'user'
+                            ? 'bg-[#0071E3] text-white ml-8'
+                            : msg.apiError
+                            ? 'bg-red-50 border border-red-200 text-red-800 mr-4'
+                            : 'bg-white border border-[#E2E2E7] text-[#1D1D1F] mr-4'
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap">{msg.text}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <form onSubmit={(e) => void handleSendChat(e)} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="Ask T-Pro about this Aluminium Door…"
+                    disabled={chatLoading}
+                    data-testid="tpro-chat-input"
+                    className="flex-1 px-3 py-2 rounded-xl border border-[#D6D6D6] bg-white text-xs focus:outline-none focus:border-[#0071E3]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={chatLoading || !chatInput.trim()}
+                    data-testid="tpro-chat-send-btn"
+                    className="px-3 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-semibold disabled:opacity-45 flex items-center gap-1"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    {chatLoading ? '…' : 'Send'}
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
-}
+};
 
 export default TProStudioModal;

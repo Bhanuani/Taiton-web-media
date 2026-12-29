@@ -1,67 +1,66 @@
-export type TProRoomType =
-  | 'bathroom'
-  | 'office'
-  | 'living-lobby'
-  | 'bedroom-wardrobe'
-  | 'puja-feature'
-  | 'conference';
+export type TProFlowStep =
+  | 'upload'
+  | 'category-select'
+  | 'analyzing'
+  | 'pen-select'
+  | 'placing'
+  | 'studio';
 
-export type TProFinishCode = 'SSS' | 'BM' | 'GP' | 'RGP';
-
-export type TProPlacementVerdict = 'should' | 'avoid' | 'enhance';
-
-export type TProEquipmentKind =
+export type TProProductCategoryId =
   | 'shower-enclosure'
-  | 'patch-door'
-  | 'sensor-sliding-door'
   | 'office-partition'
-  | 'sliding-folding'
-  | 'pull-handle'
-  | 'smart-lock'
-  | 'floor-spring'
-  | 'concealed-hinge'
-  | 'embossed-panel'
-  | 'magnetic-seal'
-  | 'acoustic-wall';
+  | 'automatic-door'
+  | 'patch-fittings'
+  | 'aluminium-door'
+  | 'aluminium-window';
 
-export type TProCameraPreset = 'isometric' | 'front' | 'top' | 'walkin';
-
-export type TProViewMode = '3d-fitted' | 'hybrid-photo' | 'compare' | 'blueprint';
+export interface TProProductCategoryOption {
+  id: TProProductCategoryId;
+  label: string;
+  enabled: boolean;
+  statusLabel: string;
+  description: string;
+}
 
 export type TProGeminiModel = 'gemini-2.5-flash' | 'gemini-2.5-pro';
 
-export interface TProVec3 {
+export interface TProRoomImageAsset {
+  id: string;
+  dataUrl: string;
+  fileName: string;
+  mimeType: string;
+  source: 'gallery' | 'camera' | 'sample';
+  width: number;
+  height: number;
+  bytes: number;
+}
+
+export interface TProPoint {
   x: number;
   y: number;
-  z: number;
 }
 
-export interface TProCatalogProductMeta {
-  productCode: string;
-  title: string;
-  categoryId: string;
-  thumbnail: string | null;
-  summary: string | null;
-  priceLabel: string;
-  availableFinishes: string[];
-  sourcePage?: number;
+export interface TProNormalizedBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
-export interface TProPlacementItem {
+export type TProPenMode = 'pen' | 'freehand' | 'polygon';
+
+export interface TProSelectionStroke {
   id: string;
-  verdict: TProPlacementVerdict;
-  kind: TProEquipmentKind;
-  productCode: string;
-  label: string;
-  zone: string;
-  position: TProVec3;
-  rotationY?: number;
-  scale?: number;
-  clearanceSpec: string;
-  reason: string;
-  tip?: string;
-  estimatedQty?: string;
-  catalogMeta?: TProCatalogProductMeta | null;
+  mode: TProPenMode;
+  points: TProPoint[];
+}
+
+export interface TProSelectionRegion {
+  mode: TProPenMode;
+  strokes: TProSelectionStroke[];
+  polygon: TProPoint[];
+  bounds: TProNormalizedBox;
+  confirmedAt: number;
 }
 
 export interface TProRoomMetrics {
@@ -76,26 +75,137 @@ export interface TProRoomMetrics {
   aspectRatio: number;
 }
 
-export interface TProRoomAnalysis {
-  id: string;
-  source: 'gemini-vision' | 'local-smart';
-  modelUsed?: string;
-  roomType: TProRoomType;
-  roomTitle: string;
-  confidence: number;
-  dimensionsEstimate: string;
+export interface TProPerspectiveAnalysis {
   summary: string;
-  recommendedFinish: TProFinishCode;
-  lightingMood: 'warm' | 'cool' | 'neutral' | 'luxury';
-  estimatedBudgetRange: string;
-  keyObservations: string[];
-  wallColorHex: string;
-  floorColorHex: string;
-  accentColorHex: string;
-  items: TProPlacementItem[];
-  enhancementChecklist: string[];
-  metrics?: TProRoomMetrics;
+  cameraElevation: string;
+  horizontalTiltDeg: number;
+  verticalTiltDeg: number;
+}
+
+export interface TProLightingAnalysis {
+  summary: string;
+  ambientBrightness: number;
+  lightDirection: 'left' | 'right' | 'top' | 'front';
+  shadowDirection: string;
+  colorTemperatureHex: string;
+}
+
+export type TProApiStatus = 'success' | 'fallback-no-key' | 'api-error';
+
+export interface TProDetailedRoomAnalysis {
+  id: string;
+  source: 'gemini-vision' | 'local-fallback';
+  apiStatus: TProApiStatus;
+  apiErrorMessage?: string;
+  apiHttpStatus?: number;
+  modelUsed?: string;
+  roomSummary: string;
+  wallBoundaries: string[];
+  floorBoundary: string;
+  ceilingBoundary: string;
+  existingDoorsAndWindows: string[];
+  availableInstallArea: string;
+  suggestedInstallBox?: TProNormalizedBox;
+  perspectiveAndAngle: TProPerspectiveAnalysis;
+  lightingAndShadows: TProLightingAnalysis;
+  existingObjects: string[];
+  architecturalElements: string[];
+  estimatedDimensions: string;
+  measurementDisclaimer: string;
+  warnings: string[];
+  recommendations: string[];
+  metrics: TProRoomMetrics;
   analyzedAt: number;
+}
+
+export type TProDoorMechanism = 'hinged' | 'sliding' | 'pivot' | 'folding';
+
+export type TProDoorCustomizationFieldKey =
+  | 'doorType'
+  | 'profileDesign'
+  | 'profileFinish'
+  | 'glassType'
+  | 'glassColor'
+  | 'handle'
+  | 'dimensions'
+  | 'openingMechanism';
+
+export interface TProDoorCustomizationOption {
+  id: string;
+  label: string;
+  isPlaceholder?: boolean;
+  mechanism?: TProDoorMechanism;
+  hingeSide?: 'left' | 'right';
+  panelCount?: 1 | 2;
+  frameColorHex?: string;
+  metalness?: number;
+  roughness?: number;
+  glassTintHex?: string;
+  glassOpacity?: number;
+  frosted?: boolean;
+  handleStyle?: 'lever' | 'bar' | 'flush';
+  profileStyle?: 'slim' | 'standard' | 'framed';
+}
+
+export interface TProDoorCustomizationGroup {
+  key: TProDoorCustomizationFieldKey;
+  label: string;
+  options: TProDoorCustomizationOption[];
+}
+
+export interface TProAluminiumDoorProductSpec {
+  id: string;
+  isDevelopmentPlaceholder: boolean;
+  productCode?: string;
+  name: string;
+  subtitle: string;
+  referenceImageUrl?: string;
+  priceLabel?: string;
+  defaultMechanism: TProDoorMechanism;
+  defaultHingeSide: 'left' | 'right';
+  defaultOptions: Partial<Record<TProDoorCustomizationFieldKey, string>>;
+  customizationGroups: TProDoorCustomizationGroup[];
+  specificationNotes?: string[];
+}
+
+export type TProSelectedDoorOptions = Partial<Record<TProDoorCustomizationFieldKey, string>>;
+
+export interface TProResolvedDoorVisuals {
+  mechanism: TProDoorMechanism;
+  hingeSide: 'left' | 'right';
+  panelCount: 1 | 2;
+  frameColorHex: string;
+  metalness: number;
+  roughness: number;
+  glassTintHex: string;
+  glassOpacity: number;
+  frosted: boolean;
+  handleStyle: 'lever' | 'bar' | 'flush';
+  profileStyle: 'slim' | 'standard' | 'framed';
+}
+
+export interface TProDoorPlacementResult {
+  selectionRegion: TProSelectionRegion;
+  alignedBounds: TProNormalizedBox;
+  placementGuidance: string;
+  fitWarnings: string[];
+  apiStatus: TProApiStatus;
+  apiErrorMessage?: string;
+  apiHttpStatus?: number;
+  placedAt: number;
+}
+
+export type TProFinishCode = 'SSS' | 'BM' | 'GP' | 'RGP' | 'PSS' | (string & {});
+
+export interface TProCatalogProductMeta {
+  productCode: string;
+  title: string;
+  categoryId: string;
+  thumbnail: string | null;
+  summary: string | null;
+  priceLabel: string;
+  availableFinishes: TProFinishCode[];
+  sourcePage?: number | string;
 }
 
 export interface TProChatMessage {
@@ -104,71 +214,5 @@ export interface TProChatMessage {
   text: string;
   timestamp: number;
   source?: 'gemini' | 'local';
-  referencedCodes?: string[];
+  apiError?: string;
 }
-
-export interface TProRoomPreset {
-  id: string;
-  roomType: TProRoomType;
-  title: string;
-  subtitle: string;
-  tag: string;
-  imageUrl: string;
-  accentHex: string;
-}
-
-export const TPRO_ROOM_TYPE_LABELS: Record<TProRoomType, string> = {
-  bathroom: 'Bathroom & Shower',
-  office: 'Office & Cabin',
-  'living-lobby': 'Entrance & Lobby',
-  'bedroom-wardrobe': 'Bedroom & Wardrobe',
-  'puja-feature': 'Puja & Feature Wall',
-  conference: 'Conference & Studio',
-};
-
-export const TPRO_FINISH_OPTIONS: Array<{
-  code: TProFinishCode;
-  name: string;
-  shortName: string;
-  hex: string;
-  metalness: number;
-  roughness: number;
-  swatchHex: string;
-}> = [
-  {
-    code: 'SSS',
-    name: 'Satin Stainless Steel',
-    shortName: 'Satin Steel',
-    hex: '#cfd4dc',
-    metalness: 0.88,
-    roughness: 0.24,
-    swatchHex: '#D9DCE0',
-  },
-  {
-    code: 'BM',
-    name: 'Black Matt Anodized',
-    shortName: 'Black Matt',
-    hex: '#202226',
-    metalness: 0.62,
-    roughness: 0.42,
-    swatchHex: '#252427',
-  },
-  {
-    code: 'GP',
-    name: 'Gold Polished PVD',
-    shortName: 'Polished Gold',
-    hex: '#d9a744',
-    metalness: 0.94,
-    roughness: 0.16,
-    swatchHex: '#D9A744',
-  },
-  {
-    code: 'RGP',
-    name: 'Rose Gold Polished',
-    shortName: 'Rose Gold',
-    hex: '#c98068',
-    metalness: 0.92,
-    roughness: 0.18,
-    swatchHex: '#C67B62',
-  },
-];

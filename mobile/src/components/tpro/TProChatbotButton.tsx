@@ -37,7 +37,9 @@ export function TProChatbotButton() {
   };
 
   const bottomOffset = detailOpen
-    ? 'calc(84px + max(0.5rem, var(--cap-safe-bottom, 0px)))'
+    ? nativeMobile
+      ? 'calc(132px + max(0.5rem, var(--cap-safe-bottom, 0px)))'
+      : 'calc(84px + max(0.5rem, var(--cap-safe-bottom, 0px)))'
     : nativeMobile
       ? 'calc(76px + max(0.35rem, var(--cap-safe-bottom, 0px)))'
       : 'max(1.25rem, var(--cap-safe-bottom, 0px))';
