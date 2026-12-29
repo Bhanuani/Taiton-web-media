@@ -3,6 +3,9 @@ name: Verify TAITON Website PR
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'mobile/**'
+      - 'backups/**'
 
 permissions:
   contents: read

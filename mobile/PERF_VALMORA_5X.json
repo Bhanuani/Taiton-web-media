@@ -1,0 +1,1280 @@
+{
+  "generatedAt": "2026-12-14T18:25:14.597Z",
+  "environment": "Headless Chromium CDP (Android Capacitor stub + offline JWT, SwiftShader WebGL, median of 5 runs)",
+  "results": [
+    {
+      "tier": {
+        "id": "1x_mobile_ref",
+        "label": "1x CPU Mobile Reference (392x850)",
+        "width": 392,
+        "height": 850,
+        "dpr": 2.75,
+        "cpuRate": 1,
+        "deviceMemoryGb": 8,
+        "cores": 8
+      },
+      "runs": 5,
+      "medianSummary": {
+        "boot": {
+          "fcpMs": {
+            "median": 2300,
+            "min": 452,
+            "max": 5228
+          },
+          "loadMs": {
+            "median": 2430.2,
+            "min": 200.6,
+            "max": 5310.7
+          },
+          "ltCount": {
+            "median": 4,
+            "min": 3,
+            "max": 5
+          },
+          "ltTotalMs": {
+            "median": 3413,
+            "min": 178,
+            "max": 3593
+          },
+          "ltMaxMs": {
+            "median": 3106,
+            "min": 71,
+            "max": 3365
+          },
+          "nodes": {
+            "median": 973,
+            "min": 968,
+            "max": 973
+          },
+          "jsHeapMB": {
+            "median": 6.97,
+            "min": 6.79,
+            "max": 7.08
+          }
+        },
+        "homeScroll": {
+          "avgFps": {
+            "median": 0,
+            "min": 0,
+            "max": 12
+          },
+          "p95Ms": {
+            "median": 0,
+            "min": 0,
+            "max": 783.2
+          },
+          "maxMs": {
+            "median": 0,
+            "min": 0,
+            "max": 783.2
+          },
+          "over17msPct": {
+            "median": 0,
+            "min": 0,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 1,
+            "min": 0,
+            "max": 2
+          },
+          "ltTotalMs": {
+            "median": 173,
+            "min": 0,
+            "max": 1037
+          },
+          "ltMaxMs": {
+            "median": 122,
+            "min": 0,
+            "max": 1037
+          },
+          "recalcStyleMs": {
+            "median": 16,
+            "min": 2,
+            "max": 44
+          },
+          "layoutMs": {
+            "median": 17,
+            "min": 11,
+            "max": 67
+          },
+          "scriptMs": {
+            "median": 21,
+            "min": 5,
+            "max": 44
+          },
+          "nodesEnd": {
+            "median": 1689,
+            "min": 1686,
+            "max": 1690
+          },
+          "jsHeapMB": {
+            "median": 7.82,
+            "min": 7.55,
+            "max": 7.96
+          }
+        },
+        "tabSwitches": {
+          "avgFps": {
+            "median": 1,
+            "min": 0.5,
+            "max": 1.2
+          },
+          "p95Ms": {
+            "median": 2699.5,
+            "min": 1816.4,
+            "max": 4665.9
+          },
+          "maxMs": {
+            "median": 2699.5,
+            "min": 1816.4,
+            "max": 4665.9
+          },
+          "over17msPct": {
+            "median": 100,
+            "min": 84.6,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 6,
+            "min": 4,
+            "max": 8
+          },
+          "ltTotalMs": {
+            "median": 4015,
+            "min": 2618,
+            "max": 5812
+          },
+          "ltMaxMs": {
+            "median": 3389,
+            "min": 2095,
+            "max": 4783
+          },
+          "recalcStyleMs": {
+            "median": 272,
+            "min": 107,
+            "max": 439
+          },
+          "layoutMs": {
+            "median": 91,
+            "min": 55,
+            "max": 175
+          },
+          "scriptMs": {
+            "median": 3660,
+            "min": 2547,
+            "max": 5596
+          },
+          "nodesEnd": {
+            "median": 2440,
+            "min": 2352,
+            "max": 2442
+          },
+          "jsHeapMB": {
+            "median": 9.4,
+            "min": 9.29,
+            "max": 9.54
+          }
+        },
+        "productDetail": {
+          "avgFps": {
+            "median": 1.2,
+            "min": 1,
+            "max": 1.7
+          },
+          "p95Ms": {
+            "median": 2083.3,
+            "min": 1749.7,
+            "max": 3866.3
+          },
+          "maxMs": {
+            "median": 2083.3,
+            "min": 1749.7,
+            "max": 3866.3
+          },
+          "over17msPct": {
+            "median": 85,
+            "min": 78.6,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 3,
+            "min": 1,
+            "max": 3
+          },
+          "ltTotalMs": {
+            "median": 2467,
+            "min": 619,
+            "max": 5604
+          },
+          "ltMaxMs": {
+            "median": 2230,
+            "min": 619,
+            "max": 5055
+          },
+          "recalcStyleMs": {
+            "median": 91,
+            "min": 44,
+            "max": 143
+          },
+          "layoutMs": {
+            "median": 27,
+            "min": 10,
+            "max": 62
+          },
+          "scriptMs": {
+            "median": 2365,
+            "min": 680,
+            "max": 5584
+          },
+          "nodesEnd": {
+            "median": 2295,
+            "min": 2292,
+            "max": 2376
+          },
+          "jsHeapMB": {
+            "median": 9.95,
+            "min": 9.61,
+            "max": 10.26
+          }
+        },
+        "valmoraReveal": {
+          "avgFps": {
+            "median": 0.4,
+            "min": 0.2,
+            "max": 0.5
+          },
+          "p95Ms": {
+            "median": 6899,
+            "min": 5065.9,
+            "max": 10365.3
+          },
+          "maxMs": {
+            "median": 6899,
+            "min": 5065.9,
+            "max": 10365.3
+          },
+          "over17msPct": {
+            "median": 100,
+            "min": 63.6,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 1,
+            "min": 1,
+            "max": 1
+          },
+          "ltTotalMs": {
+            "median": 7976,
+            "min": 5858,
+            "max": 11290
+          },
+          "ltMaxMs": {
+            "median": 7976,
+            "min": 5858,
+            "max": 11290
+          },
+          "recalcStyleMs": {
+            "median": 1,
+            "min": 1,
+            "max": 5
+          },
+          "layoutMs": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "scriptMs": {
+            "median": 7985,
+            "min": 5868,
+            "max": 11305
+          },
+          "nodesEnd": {
+            "median": 2278,
+            "min": 2276,
+            "max": 2279
+          },
+          "jsHeapMB": {
+            "median": 17.56,
+            "min": 12.49,
+            "max": 20.26
+          }
+        }
+      },
+      "trials": [
+        {
+          "boot": {
+            "fcpMs": 540,
+            "loadMs": 200.6,
+            "ltCount": 3,
+            "ltTotalMs": 178,
+            "ltMaxMs": 71,
+            "nodes": 968,
+            "jsHeapMB": 6.85
+          },
+          "homeScroll": {
+            "avgFps": 1.4,
+            "p95Ms": 783.2,
+            "maxMs": 783.2,
+            "over17msPct": 100,
+            "ltCount": 1,
+            "ltTotalMs": 1037,
+            "ltMaxMs": 1037,
+            "recalcStyleMs": 16,
+            "layoutMs": 12,
+            "scriptMs": 27,
+            "nodesEnd": 1690,
+            "jsHeapMB": 7.83
+          },
+          "tabSwitches": {
+            "avgFps": 1.1,
+            "p95Ms": 2699.5,
+            "maxMs": 2699.5,
+            "over17msPct": 100,
+            "ltCount": 4,
+            "ltTotalMs": 3284,
+            "ltMaxMs": 3010,
+            "recalcStyleMs": 133,
+            "layoutMs": 163,
+            "scriptMs": 3144,
+            "nodesEnd": 2442,
+            "jsHeapMB": 9.48
+          },
+          "productDetail": {
+            "avgFps": 1.7,
+            "p95Ms": 1749.7,
+            "maxMs": 1749.7,
+            "over17msPct": 82.4,
+            "ltCount": 1,
+            "ltTotalMs": 619,
+            "ltMaxMs": 619,
+            "recalcStyleMs": 44,
+            "layoutMs": 13,
+            "scriptMs": 680,
+            "nodesEnd": 2376,
+            "jsHeapMB": 10.26
+          },
+          "valmoraReveal": {
+            "avgFps": 0.3,
+            "p95Ms": 7265.9,
+            "maxMs": 7265.9,
+            "over17msPct": 100,
+            "ltCount": 1,
+            "ltTotalMs": 7976,
+            "ltMaxMs": 7976,
+            "recalcStyleMs": 1,
+            "layoutMs": 0,
+            "scriptMs": 7985,
+            "nodesEnd": 2278,
+            "jsHeapMB": 17.56
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 2300,
+            "loadMs": 2430.2,
+            "ltCount": 5,
+            "ltTotalMs": 3413,
+            "ltMaxMs": 3106,
+            "nodes": 973,
+            "jsHeapMB": 6.97
+          },
+          "homeScroll": {
+            "avgFps": 0,
+            "p95Ms": 0,
+            "maxMs": 0,
+            "over17msPct": 0,
+            "ltCount": 0,
+            "ltTotalMs": 0,
+            "ltMaxMs": 0,
+            "recalcStyleMs": 14,
+            "layoutMs": 67,
+            "scriptMs": 21,
+            "nodesEnd": 1686,
+            "jsHeapMB": 7.67
+          },
+          "tabSwitches": {
+            "avgFps": 1.2,
+            "p95Ms": 1983.4,
+            "maxMs": 1983.4,
+            "over17msPct": 84.6,
+            "ltCount": 7,
+            "ltTotalMs": 4015,
+            "ltMaxMs": 3389,
+            "recalcStyleMs": 272,
+            "layoutMs": 55,
+            "scriptMs": 3660,
+            "nodesEnd": 2352,
+            "jsHeapMB": 9.4
+          },
+          "productDetail": {
+            "avgFps": 1.2,
+            "p95Ms": 2082.9,
+            "maxMs": 2082.9,
+            "over17msPct": 78.6,
+            "ltCount": 3,
+            "ltTotalMs": 2467,
+            "ltMaxMs": 2230,
+            "recalcStyleMs": 108,
+            "layoutMs": 33,
+            "scriptMs": 2365,
+            "nodesEnd": 2304,
+            "jsHeapMB": 9.85
+          },
+          "valmoraReveal": {
+            "avgFps": 0.2,
+            "p95Ms": 10365.3,
+            "maxMs": 10365.3,
+            "over17msPct": 100,
+            "ltCount": 1,
+            "ltTotalMs": 11290,
+            "ltMaxMs": 11290,
+            "recalcStyleMs": 1,
+            "layoutMs": 0,
+            "scriptMs": 11305,
+            "nodesEnd": 2276,
+            "jsHeapMB": 20.26
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 5228,
+            "loadMs": 5310.7,
+            "ltCount": 4,
+            "ltTotalMs": 3423,
+            "ltMaxMs": 3194,
+            "nodes": 973,
+            "jsHeapMB": 7.08
+          },
+          "homeScroll": {
+            "avgFps": 0,
+            "p95Ms": 0,
+            "maxMs": 0,
+            "over17msPct": 0,
+            "ltCount": 0,
+            "ltTotalMs": 0,
+            "ltMaxMs": 0,
+            "recalcStyleMs": 2,
+            "layoutMs": 17,
+            "scriptMs": 5,
+            "nodesEnd": 1686,
+            "jsHeapMB": 7.55
+          },
+          "tabSwitches": {
+            "avgFps": 0.7,
+            "p95Ms": 1816.4,
+            "maxMs": 1816.4,
+            "over17msPct": 100,
+            "ltCount": 6,
+            "ltTotalMs": 2618,
+            "ltMaxMs": 2095,
+            "recalcStyleMs": 107,
+            "layoutMs": 81,
+            "scriptMs": 2547,
+            "nodesEnd": 2440,
+            "jsHeapMB": 9.35
+          },
+          "productDetail": {
+            "avgFps": 1.1,
+            "p95Ms": 3866.3,
+            "maxMs": 3866.3,
+            "over17msPct": 100,
+            "ltCount": 3,
+            "ltTotalMs": 4120,
+            "ltMaxMs": 3496,
+            "recalcStyleMs": 143,
+            "layoutMs": 62,
+            "scriptMs": 3960,
+            "nodesEnd": 2292,
+            "jsHeapMB": 9.61
+          },
+          "valmoraReveal": {
+            "avgFps": 0.4,
+            "p95Ms": 5065.9,
+            "maxMs": 5065.9,
+            "over17msPct": 63.6,
+            "ltCount": 1,
+            "ltTotalMs": 6814,
+            "ltMaxMs": 6814,
+            "recalcStyleMs": 2,
+            "layoutMs": 0,
+            "scriptMs": 6824,
+            "nodesEnd": 2279,
+            "jsHeapMB": 19.36
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 452,
+            "loadMs": 382.5,
+            "ltCount": 3,
+            "ltTotalMs": 228,
+            "ltMaxMs": 84,
+            "nodes": 968,
+            "jsHeapMB": 6.79
+          },
+          "homeScroll": {
+            "avgFps": 12,
+            "p95Ms": 83.3,
+            "maxMs": 83.3,
+            "over17msPct": 100,
+            "ltCount": 1,
+            "ltTotalMs": 174,
+            "ltMaxMs": 174,
+            "recalcStyleMs": 40,
+            "layoutMs": 50,
+            "scriptMs": 44,
+            "nodesEnd": 1689,
+            "jsHeapMB": 7.96
+          },
+          "tabSwitches": {
+            "avgFps": 1,
+            "p95Ms": 3582.7,
+            "maxMs": 3582.7,
+            "over17msPct": 100,
+            "ltCount": 4,
+            "ltTotalMs": 4698,
+            "ltMaxMs": 4347,
+            "recalcStyleMs": 343,
+            "layoutMs": 91,
+            "scriptMs": 4604,
+            "nodesEnd": 2355,
+            "jsHeapMB": 9.54
+          },
+          "productDetail": {
+            "avgFps": 1.7,
+            "p95Ms": 2083.3,
+            "maxMs": 2083.3,
+            "over17msPct": 85,
+            "ltCount": 3,
+            "ltTotalMs": 1635,
+            "ltMaxMs": 1479,
+            "recalcStyleMs": 91,
+            "layoutMs": 27,
+            "scriptMs": 1577,
+            "nodesEnd": 2293,
+            "jsHeapMB": 10.15
+          },
+          "valmoraReveal": {
+            "avgFps": 0.5,
+            "p95Ms": 5432.4,
+            "maxMs": 5432.4,
+            "over17msPct": 100,
+            "ltCount": 1,
+            "ltTotalMs": 5858,
+            "ltMaxMs": 5858,
+            "recalcStyleMs": 1,
+            "layoutMs": 0,
+            "scriptMs": 5868,
+            "nodesEnd": 2278,
+            "jsHeapMB": 12.49
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 4664,
+            "loadMs": 4685.2,
+            "ltCount": 4,
+            "ltTotalMs": 3593,
+            "ltMaxMs": 3365,
+            "nodes": 973,
+            "jsHeapMB": 7.08
+          },
+          "homeScroll": {
+            "avgFps": 0,
+            "p95Ms": 0,
+            "maxMs": 0,
+            "over17msPct": 0,
+            "ltCount": 2,
+            "ltTotalMs": 173,
+            "ltMaxMs": 122,
+            "recalcStyleMs": 44,
+            "layoutMs": 11,
+            "scriptMs": 13,
+            "nodesEnd": 1689,
+            "jsHeapMB": 7.82
+          },
+          "tabSwitches": {
+            "avgFps": 0.5,
+            "p95Ms": 4665.9,
+            "maxMs": 4665.9,
+            "over17msPct": 85.7,
+            "ltCount": 8,
+            "ltTotalMs": 5812,
+            "ltMaxMs": 4783,
+            "recalcStyleMs": 439,
+            "layoutMs": 175,
+            "scriptMs": 5596,
+            "nodesEnd": 2442,
+            "jsHeapMB": 9.29
+          },
+          "productDetail": {
+            "avgFps": 1,
+            "p95Ms": 3316.1,
+            "maxMs": 3316.1,
+            "over17msPct": 100,
+            "ltCount": 3,
+            "ltTotalMs": 5604,
+            "ltMaxMs": 5055,
+            "recalcStyleMs": 84,
+            "layoutMs": 10,
+            "scriptMs": 5584,
+            "nodesEnd": 2295,
+            "jsHeapMB": 9.95
+          },
+          "valmoraReveal": {
+            "avgFps": 0.4,
+            "p95Ms": 6899,
+            "maxMs": 6899,
+            "over17msPct": 73.3,
+            "ltCount": 1,
+            "ltTotalMs": 8744,
+            "ltMaxMs": 8744,
+            "recalcStyleMs": 5,
+            "layoutMs": 0,
+            "scriptMs": 8750,
+            "nodesEnd": 2278,
+            "jsHeapMB": 13.89
+          }
+        }
+      ]
+    },
+    {
+      "tier": {
+        "id": "4x_low_end_720p",
+        "label": "4x CPU Low-End Android Gate (720x1600, 2GB)",
+        "width": 360,
+        "height": 800,
+        "dpr": 2,
+        "cpuRate": 4,
+        "deviceMemoryGb": 2,
+        "cores": 4
+      },
+      "runs": 5,
+      "medianSummary": {
+        "boot": {
+          "fcpMs": {
+            "median": 1068,
+            "min": 776,
+            "max": 4252
+          },
+          "loadMs": {
+            "median": 520.7,
+            "min": 0,
+            "max": 2368
+          },
+          "ltCount": {
+            "median": 3,
+            "min": 0,
+            "max": 3
+          },
+          "ltTotalMs": {
+            "median": 483,
+            "min": 0,
+            "max": 547
+          },
+          "ltMaxMs": {
+            "median": 174,
+            "min": 0,
+            "max": 219
+          },
+          "nodes": {
+            "median": 968,
+            "min": 53,
+            "max": 969
+          },
+          "jsHeapMB": {
+            "median": 6.78,
+            "min": 1.94,
+            "max": 6.87
+          }
+        },
+        "homeScroll": {
+          "avgFps": {
+            "median": 1.7,
+            "min": 1.3,
+            "max": 11.5
+          },
+          "p95Ms": {
+            "median": 1266.7,
+            "min": 233.3,
+            "max": 1399.8
+          },
+          "maxMs": {
+            "median": 1266.7,
+            "min": 233.3,
+            "max": 1399.8
+          },
+          "over17msPct": {
+            "median": 100,
+            "min": 66.7,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 5,
+            "min": 4,
+            "max": 11
+          },
+          "ltTotalMs": {
+            "median": 1014,
+            "min": 371,
+            "max": 3667
+          },
+          "ltMaxMs": {
+            "median": 769,
+            "min": 102,
+            "max": 3027
+          },
+          "recalcStyleMs": {
+            "median": 94,
+            "min": 25,
+            "max": 104
+          },
+          "layoutMs": {
+            "median": 139,
+            "min": 25,
+            "max": 168
+          },
+          "scriptMs": {
+            "median": 75,
+            "min": 51,
+            "max": 524
+          },
+          "nodesEnd": {
+            "median": 1689,
+            "min": 969,
+            "max": 1690
+          },
+          "jsHeapMB": {
+            "median": 7.97,
+            "min": 6.88,
+            "max": 8.19
+          }
+        },
+        "tabSwitches": {
+          "avgFps": {
+            "median": 0.9,
+            "min": 0.6,
+            "max": 1.3
+          },
+          "p95Ms": {
+            "median": 2999.6,
+            "min": 1849.6,
+            "max": 7215.8
+          },
+          "maxMs": {
+            "median": 2999.6,
+            "min": 1849.6,
+            "max": 7215.8
+          },
+          "over17msPct": {
+            "median": 100,
+            "min": 100,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 10,
+            "min": 7,
+            "max": 11
+          },
+          "ltTotalMs": {
+            "median": 4159,
+            "min": 2540,
+            "max": 9063
+          },
+          "ltMaxMs": {
+            "median": 2986,
+            "min": 1827,
+            "max": 8009
+          },
+          "recalcStyleMs": {
+            "median": 312,
+            "min": 294,
+            "max": 1209
+          },
+          "layoutMs": {
+            "median": 208,
+            "min": 151,
+            "max": 484
+          },
+          "scriptMs": {
+            "median": 3350,
+            "min": 2097,
+            "max": 8446
+          },
+          "nodesEnd": {
+            "median": 2460,
+            "min": 2442,
+            "max": 2608
+          },
+          "jsHeapMB": {
+            "median": 9.55,
+            "min": 9.03,
+            "max": 10.16
+          }
+        },
+        "productDetail": {
+          "avgFps": {
+            "median": 1.2,
+            "min": 0.9,
+            "max": 2.1
+          },
+          "p95Ms": {
+            "median": 2299.7,
+            "min": 1749.7,
+            "max": 2549.5
+          },
+          "maxMs": {
+            "median": 2299.7,
+            "min": 1749.7,
+            "max": 2549.5
+          },
+          "over17msPct": {
+            "median": 100,
+            "min": 96.9,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 5,
+            "min": 4,
+            "max": 9
+          },
+          "ltTotalMs": {
+            "median": 3611,
+            "min": 2377,
+            "max": 4333
+          },
+          "ltMaxMs": {
+            "median": 2562,
+            "min": 1841,
+            "max": 2886
+          },
+          "recalcStyleMs": {
+            "median": 211,
+            "min": 184,
+            "max": 294
+          },
+          "layoutMs": {
+            "median": 80,
+            "min": 9,
+            "max": 684
+          },
+          "scriptMs": {
+            "median": 3161,
+            "min": 2142,
+            "max": 3403
+          },
+          "nodesEnd": {
+            "median": 2298,
+            "min": 2291,
+            "max": 2500
+          },
+          "jsHeapMB": {
+            "median": 10.05,
+            "min": 9.87,
+            "max": 10.39
+          }
+        },
+        "valmoraReveal": {
+          "avgFps": {
+            "median": 1.1,
+            "min": 0.3,
+            "max": 2.6
+          },
+          "p95Ms": {
+            "median": 3016.2,
+            "min": 2149.6,
+            "max": 8665.6
+          },
+          "maxMs": {
+            "median": 4366,
+            "min": 2649.5,
+            "max": 8665.6
+          },
+          "over17msPct": {
+            "median": 87,
+            "min": 55.1,
+            "max": 100
+          },
+          "ltCount": {
+            "median": 1,
+            "min": 1,
+            "max": 3
+          },
+          "ltTotalMs": {
+            "median": 5007,
+            "min": 3546,
+            "max": 8868
+          },
+          "ltMaxMs": {
+            "median": 5007,
+            "min": 3306,
+            "max": 8868
+          },
+          "recalcStyleMs": {
+            "median": 2,
+            "min": 1,
+            "max": 62
+          },
+          "layoutMs": {
+            "median": 0,
+            "min": 0,
+            "max": 5
+          },
+          "scriptMs": {
+            "median": 5059,
+            "min": 3445,
+            "max": 8889
+          },
+          "nodesEnd": {
+            "median": 2276,
+            "min": 2166,
+            "max": 2280
+          },
+          "jsHeapMB": {
+            "median": 13.46,
+            "min": 10.56,
+            "max": 15.19
+          }
+        }
+      },
+      "trials": [
+        {
+          "boot": {
+            "fcpMs": 4252,
+            "loadMs": 0,
+            "ltCount": 0,
+            "ltTotalMs": 0,
+            "ltMaxMs": 0,
+            "nodes": 53,
+            "jsHeapMB": 1.94
+          },
+          "homeScroll": {
+            "avgFps": 11.5,
+            "p95Ms": 233.3,
+            "maxMs": 233.3,
+            "over17msPct": 66.7,
+            "ltCount": 4,
+            "ltTotalMs": 597,
+            "ltMaxMs": 232,
+            "recalcStyleMs": 25,
+            "layoutMs": 110,
+            "scriptMs": 524,
+            "nodesEnd": 969,
+            "jsHeapMB": 6.88
+          },
+          "tabSwitches": {
+            "avgFps": 0.9,
+            "p95Ms": 3495.7,
+            "maxMs": 3495.7,
+            "over17msPct": 100,
+            "ltCount": 10,
+            "ltTotalMs": 8360,
+            "ltMaxMs": 3132,
+            "recalcStyleMs": 1209,
+            "layoutMs": 484,
+            "scriptMs": 3436,
+            "nodesEnd": 2608,
+            "jsHeapMB": 9.55
+          },
+          "productDetail": {
+            "avgFps": 0.9,
+            "p95Ms": 1749.7,
+            "maxMs": 1749.7,
+            "over17msPct": 100,
+            "ltCount": 5,
+            "ltTotalMs": 2767,
+            "ltMaxMs": 2218,
+            "recalcStyleMs": 257,
+            "layoutMs": 31,
+            "scriptMs": 2411,
+            "nodesEnd": 2294,
+            "jsHeapMB": 9.87
+          },
+          "valmoraReveal": {
+            "avgFps": 0.3,
+            "p95Ms": 8665.6,
+            "maxMs": 8665.6,
+            "over17msPct": 100,
+            "ltCount": 1,
+            "ltTotalMs": 8868,
+            "ltMaxMs": 8868,
+            "recalcStyleMs": 2,
+            "layoutMs": 0,
+            "scriptMs": 8889,
+            "nodesEnd": 2276,
+            "jsHeapMB": 15.07
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 1068,
+            "loadMs": 691.3,
+            "ltCount": 3,
+            "ltTotalMs": 483,
+            "ltMaxMs": 174,
+            "nodes": 968,
+            "jsHeapMB": 6.78
+          },
+          "homeScroll": {
+            "avgFps": 1.3,
+            "p95Ms": 1399.8,
+            "maxMs": 1399.8,
+            "over17msPct": 100,
+            "ltCount": 4,
+            "ltTotalMs": 1014,
+            "ltMaxMs": 769,
+            "recalcStyleMs": 99,
+            "layoutMs": 25,
+            "scriptMs": 51,
+            "nodesEnd": 1689,
+            "jsHeapMB": 7.71
+          },
+          "tabSwitches": {
+            "avgFps": 1,
+            "p95Ms": 2999.6,
+            "maxMs": 2999.6,
+            "over17msPct": 100,
+            "ltCount": 10,
+            "ltTotalMs": 4159,
+            "ltMaxMs": 2986,
+            "recalcStyleMs": 312,
+            "layoutMs": 183,
+            "scriptMs": 3350,
+            "nodesEnd": 2460,
+            "jsHeapMB": 9.29
+          },
+          "productDetail": {
+            "avgFps": 1.2,
+            "p95Ms": 1866.6,
+            "maxMs": 1866.6,
+            "over17msPct": 100,
+            "ltCount": 4,
+            "ltTotalMs": 2377,
+            "ltMaxMs": 1841,
+            "recalcStyleMs": 190,
+            "layoutMs": 100,
+            "scriptMs": 2142,
+            "nodesEnd": 2304,
+            "jsHeapMB": 10.16
+          },
+          "valmoraReveal": {
+            "avgFps": 1,
+            "p95Ms": 4366,
+            "maxMs": 4366,
+            "over17msPct": 87,
+            "ltCount": 1,
+            "ltTotalMs": 4594,
+            "ltMaxMs": 4594,
+            "recalcStyleMs": 1,
+            "layoutMs": 0,
+            "scriptMs": 4642,
+            "nodesEnd": 2278,
+            "jsHeapMB": 15.19
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 776,
+            "loadMs": 405.2,
+            "ltCount": 3,
+            "ltTotalMs": 437,
+            "ltMaxMs": 167,
+            "nodes": 968,
+            "jsHeapMB": 6.85
+          },
+          "homeScroll": {
+            "avgFps": 1.4,
+            "p95Ms": 1299.7,
+            "maxMs": 1299.7,
+            "over17msPct": 100,
+            "ltCount": 5,
+            "ltTotalMs": 371,
+            "ltMaxMs": 102,
+            "recalcStyleMs": 94,
+            "layoutMs": 158,
+            "scriptMs": 75,
+            "nodesEnd": 1689,
+            "jsHeapMB": 8.05
+          },
+          "tabSwitches": {
+            "avgFps": 0.8,
+            "p95Ms": 2283,
+            "maxMs": 2283,
+            "over17msPct": 100,
+            "ltCount": 7,
+            "ltTotalMs": 3384,
+            "ltMaxMs": 2530,
+            "recalcStyleMs": 295,
+            "layoutMs": 151,
+            "scriptMs": 3007,
+            "nodesEnd": 2460,
+            "jsHeapMB": 9.78
+          },
+          "productDetail": {
+            "avgFps": 2.1,
+            "p95Ms": 2549.5,
+            "maxMs": 2549.5,
+            "over17msPct": 96.9,
+            "ltCount": 9,
+            "ltTotalMs": 4333,
+            "ltMaxMs": 2562,
+            "recalcStyleMs": 211,
+            "layoutMs": 684,
+            "scriptMs": 3161,
+            "nodesEnd": 2291,
+            "jsHeapMB": 10.05
+          },
+          "valmoraReveal": {
+            "avgFps": 1.1,
+            "p95Ms": 3016.2,
+            "maxMs": 3016.2,
+            "over17msPct": 94.7,
+            "ltCount": 3,
+            "ltTotalMs": 3546,
+            "ltMaxMs": 3306,
+            "recalcStyleMs": 62,
+            "layoutMs": 5,
+            "scriptMs": 3445,
+            "nodesEnd": 2168,
+            "jsHeapMB": 10.56
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 2264,
+            "loadMs": 2368,
+            "ltCount": 3,
+            "ltTotalMs": 507,
+            "ltMaxMs": 219,
+            "nodes": 969,
+            "jsHeapMB": 6.87
+          },
+          "homeScroll": {
+            "avgFps": 2.2,
+            "p95Ms": 450,
+            "maxMs": 450,
+            "over17msPct": 100,
+            "ltCount": 6,
+            "ltTotalMs": 3667,
+            "ltMaxMs": 3027,
+            "recalcStyleMs": 41,
+            "layoutMs": 168,
+            "scriptMs": 56,
+            "nodesEnd": 1689,
+            "jsHeapMB": 7.97
+          },
+          "tabSwitches": {
+            "avgFps": 1.3,
+            "p95Ms": 1849.6,
+            "maxMs": 1849.6,
+            "over17msPct": 100,
+            "ltCount": 8,
+            "ltTotalMs": 2540,
+            "ltMaxMs": 1827,
+            "recalcStyleMs": 321,
+            "layoutMs": 208,
+            "scriptMs": 2097,
+            "nodesEnd": 2461,
+            "jsHeapMB": 10.16
+          },
+          "productDetail": {
+            "avgFps": 1,
+            "p95Ms": 2299.7,
+            "maxMs": 2299.7,
+            "over17msPct": 100,
+            "ltCount": 5,
+            "ltTotalMs": 3611,
+            "ltMaxMs": 2886,
+            "recalcStyleMs": 184,
+            "layoutMs": 9,
+            "scriptMs": 3403,
+            "nodesEnd": 2298,
+            "jsHeapMB": 10.01
+          },
+          "valmoraReveal": {
+            "avgFps": 2.6,
+            "p95Ms": 2149.6,
+            "maxMs": 4999.2,
+            "over17msPct": 55.1,
+            "ltCount": 2,
+            "ltTotalMs": 5678,
+            "ltMaxMs": 5262,
+            "recalcStyleMs": 2,
+            "layoutMs": 0,
+            "scriptMs": 5319,
+            "nodesEnd": 2280,
+            "jsHeapMB": 13.46
+          }
+        },
+        {
+          "boot": {
+            "fcpMs": 816,
+            "loadMs": 520.7,
+            "ltCount": 3,
+            "ltTotalMs": 547,
+            "ltMaxMs": 206,
+            "nodes": 968,
+            "jsHeapMB": 6.78
+          },
+          "homeScroll": {
+            "avgFps": 1.7,
+            "p95Ms": 1266.7,
+            "maxMs": 1266.7,
+            "over17msPct": 100,
+            "ltCount": 11,
+            "ltTotalMs": 2610,
+            "ltMaxMs": 1779,
+            "recalcStyleMs": 104,
+            "layoutMs": 139,
+            "scriptMs": 191,
+            "nodesEnd": 1690,
+            "jsHeapMB": 8.19
+          },
+          "tabSwitches": {
+            "avgFps": 0.6,
+            "p95Ms": 7215.8,
+            "maxMs": 7215.8,
+            "over17msPct": 100,
+            "ltCount": 11,
+            "ltTotalMs": 9063,
+            "ltMaxMs": 8009,
+            "recalcStyleMs": 294,
+            "layoutMs": 213,
+            "scriptMs": 8446,
+            "nodesEnd": 2442,
+            "jsHeapMB": 9.03
+          },
+          "productDetail": {
+            "avgFps": 1.4,
+            "p95Ms": 2416.4,
+            "maxMs": 2416.4,
+            "over17msPct": 100,
+            "ltCount": 7,
+            "ltTotalMs": 3843,
+            "ltMaxMs": 2811,
+            "recalcStyleMs": 294,
+            "layoutMs": 80,
+            "scriptMs": 3351,
+            "nodesEnd": 2500,
+            "jsHeapMB": 10.39
+          },
+          "valmoraReveal": {
+            "avgFps": 1.3,
+            "p95Ms": 2649.5,
+            "maxMs": 2649.5,
+            "over17msPct": 72.3,
+            "ltCount": 1,
+            "ltTotalMs": 5007,
+            "ltMaxMs": 5007,
+            "recalcStyleMs": 3,
+            "layoutMs": 0,
+            "scriptMs": 5059,
+            "nodesEnd": 2166,
+            "jsHeapMB": 11.54
+          }
+        }
+      ]
+    }
+  ]
+}

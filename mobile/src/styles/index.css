@@ -1,0 +1,1052 @@
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/roboto/files/roboto-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DE-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020-2021, U+20A3-20B9, U+20BD, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  /* TAITON Apple-Inspired Minimalist Design Tokens */
+  --apple-white: #FFFFFF;
+  --apple-mist: #F5F5F7;
+  --apple-paper: #FAFAFC;
+  --apple-graphite: #1D1D1F;
+  --apple-slate: #707070;
+  --apple-steel: #86868B;
+  --apple-silver: #D6D6D6;
+  --apple-control: #E6E6E8;
+  --apple-blue: #0066CC;
+  --apple-pricing-blue: #0071E3;
+  --apple-black: #000000;
+
+  --brand-black: #1D1D1F;
+  --brand-blue: #0066CC;
+  --brand-orange: #0071E3;
+  --app-background: #FFFFFF;
+  --surface-primary: #F5F5F7;
+  --surface-secondary: #FAFAFC;
+  --surface-blue: #0066CC;
+  --surface-light: #FFFFFF;
+  --text-primary: #1D1D1F;
+  --text-secondary: #707070;
+  --text-dark: #1D1D1F;
+  --text-inverse: #FFFFFF;
+  --border-subtle: #D6D6D6;
+  --button-primary: #0066CC;
+  --button-primary-text: #FFFFFF;
+  --accent-orange: #0071E3;
+  --accent-highlight: #0066CC;
+  --gradient-brand-primary: #FFFFFF;
+  --gradient-brand-blue: #0066CC;
+  --gradient-brand-orange: #0071E3;
+
+  /* Semantic aliases preserved for existing utility classes */
+  --brand-primary: var(--apple-blue);
+  --brand-sky: var(--apple-pricing-blue);
+  --bg-main: var(--app-background);
+  --bg-secondary: var(--surface-primary);
+  --crystal-blue: var(--apple-blue);
+  --ice-blue: var(--surface-secondary);
+  --glass-white: var(--apple-white);
+  --glass-surface: rgba(255, 255, 255, 0.9);
+  --glass-border: var(--border-subtle);
+  --border-light: var(--border-subtle);
+  --text-main: var(--text-primary);
+  --arch-border: var(--border-subtle);
+  --arch-shadow: 0 2px 12px rgba(29, 29, 31, 0.06);
+
+  /* Global Roboto typography stack (real variable weights 100–900 via bundled Roboto Variable) */
+  --font-display: 'Roboto', system-ui, sans-serif;
+  --font-sans: 'Roboto', system-ui, sans-serif;
+  --font-mono: 'Roboto', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  scroll-behavior: auto;
+  overflow-x: clip;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-primary) var(--bg-secondary);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+/* Crisp light architectural scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-primary);
+}
+
+.hud-text-shadow {
+  text-shadow: 0 2px 16px rgba(255, 255, 255, 0.9), 0 1px 4px rgba(255, 255, 255, 0.75);
+}
+
+.hairline-border {
+  border: 1px solid var(--arch-border);
+}
+
+.hairline-titanium {
+  border: 1px solid #D6D6D6;
+}
+
+.sky-card {
+  background-color: #FFFFFF;
+  border: 1px solid #D6D6D6;
+  box-shadow: var(--arch-shadow);
+}
+
+.sky-btn-primary {
+  background-color: #0066CC;
+  color: #FFFFFF;
+  border: 1px solid #0066CC;
+  box-shadow: 0 2px 8px rgba(0, 102, 204, 0.16);
+  transition: background-color 200ms ease, border-color 200ms ease, transform 180ms ease;
+}
+
+.sky-btn-primary:hover {
+  background-color: #0071E3;
+  border-color: #0071E3;
+  transform: translateY(-1px);
+}
+
+.sky-btn-secondary {
+  background-color: #F5F5F7;
+  color: #1D1D1F;
+  border: 1px solid #D6D6D6;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, transform 180ms ease;
+}
+
+.sky-btn-secondary:hover {
+  background-color: #E6E6E8;
+  border-color: #86868B;
+  color: #1D1D1F;
+  transform: translateY(-1px);
+}
+
+/* Tactile minimalist button physics for TAITON Mobile interface */
+.taiton-btn-3d {
+  background-color: #F5F5F7;
+  color: #1D1D1F;
+  border: 1px solid #D6D6D6;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 120ms ease;
+}
+
+.taiton-btn-3d-gold {
+  background-color: #0066CC;
+  color: #FFFFFF;
+  border-color: #0066CC;
+}
+
+.taiton-btn-3d-blue {
+  background-color: #F5F5F7;
+  color: #1D1D1F;
+  border-color: #D6D6D6;
+}
+
+.taiton-btn-3d-gold:hover {
+  background-color: #0071E3;
+  border-color: #0071E3;
+  color: #FFFFFF;
+}
+
+.taiton-btn-3d-blue:hover {
+  background-color: #E6E6E8;
+  border-color: #86868B;
+  color: #1D1D1F;
+}
+
+.taiton-btn-3d:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Native Capacitor Android edge-to-edge safe-area clearances (web untouched) */
+html.cap-android {
+  overscroll-behavior-y: none;
+  --taiton-v-stretch: 0px;
+  --cap-safe-top: max(
+    env(safe-area-inset-top, 0px),
+    var(--safe-area-inset-top, 0px),
+    var(--cap-cutout-clearance, var(--cap-cutout-bottom, 0px))
+  );
+  --cap-island-top: calc(
+    max(
+      env(safe-area-inset-top, 0px),
+      var(--safe-area-inset-top, 0px),
+      var(--cap-cutout-clearance, var(--cap-cutout-bottom, 28px))
+    ) + 3px
+  );
+  --cap-island-center-x: clamp(
+    calc(var(--cap-safe-left, 0px) + 76px),
+    var(--cap-cutout-center-x, 50%),
+    calc(100vw - var(--cap-safe-right, 0px) - 76px)
+  );
+  --cap-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --cap-safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --cap-safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+}
+
+html.cap-android .taiton-safe-header {
+  padding-top: var(--cap-safe-top);
+  padding-left: var(--cap-safe-left);
+  padding-right: var(--cap-safe-right);
+}
+
+html.cap-android .taiton-safe-drawer {
+  padding-top: max(1.5rem, calc(var(--cap-safe-top) + 0.75rem));
+  padding-bottom: max(1.5rem, calc(var(--cap-safe-bottom) + 0.75rem));
+}
+
+html.cap-android .taiton-safe-footer-bar {
+  padding-bottom: calc(4.25rem + var(--cap-safe-bottom));
+}
+
+html.cap-android .taiton-bottom-nav {
+  bottom: max(0.35rem, var(--cap-safe-bottom));
+}
+
+@keyframes taiton-logo-tilt-3d {
+  0%,
+  100% {
+    transform: perspective(360px) rotateY(-8deg) rotateX(2deg) translateZ(0);
+  }
+  50% {
+    transform: perspective(360px) rotateY(8deg) rotateX(-2deg) translateZ(2px);
+  }
+}
+
+@keyframes taiton-metal-sheen {
+  0%,
+  68% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.72;
+  }
+  92%,
+  100% {
+    transform: translateX(190%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.taiton-emblem-3d {
+  transform-style: preserve-3d;
+  animation: taiton-logo-tilt-3d 5.2s ease-in-out infinite;
+  filter: drop-shadow(0 3px 6px rgba(10, 24, 56, 0.32))
+    drop-shadow(0 1px 1px rgba(255, 255, 255, 0.25));
+}
+
+.taiton-emblem-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: taiton-metal-sheen 5.2s ease-in-out infinite;
+}
+
+html.cap-android .taiton-safe-hud {
+  padding-top: max(1rem, calc(var(--cap-safe-top) + 0.35rem));
+  padding-bottom: max(1rem, calc(var(--cap-safe-bottom) + 0.35rem));
+  padding-left: max(1rem, var(--cap-safe-left));
+  padding-right: max(1rem, var(--cap-safe-right));
+}
+
+html.cap-android .taiton-safe-hero-content {
+  padding-top: calc(7.75rem + var(--cap-safe-top));
+}
+
+html.cap-android .taiton-safe-hero-compact {
+  padding-top: calc(3.25rem + var(--cap-safe-top));
+}
+
+.taiton-dynamic-island {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #D6D6D6;
+  box-shadow: 0 4px 16px rgba(29, 29, 31, 0.08);
+}
+
+.taiton-dynamic-island-panel {
+  background: #FFFFFF;
+  border: 1px solid #D6D6D6;
+  box-shadow: 0 12px 32px rgba(29, 29, 31, 0.12);
+}
+
+/* Compact Apple-style surface treatments for category names & section labels */
+.taiton-glass-label-light {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #D6D6D6;
+  box-shadow: 0 4px 14px rgba(29, 29, 31, 0.06);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.taiton-glass-label-dark {
+  background: #FFFFFF;
+  border: 1px solid #D6D6D6;
+  box-shadow: 0 4px 14px rgba(29, 29, 31, 0.06);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.taiton-glass-video-caption {
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid #D6D6D6;
+}
+
+
+/* ============================================================================
+   TAITON APPLE-INSPIRED MINIMALIST ARCHITECTURAL SURFACES
+   Pure White (#FFFFFF), Studio Mist (#F5F5F7), Paper Frost (#FAFAFC),
+   Graphite (#1D1D1F), Hairline Silver (#D6D6D6), and Apple Blue (#0066CC)
+   ============================================================================ */
+
+.taiton-crystal-surface {
+  background-color: #FFFFFF;
+  border: 1px solid #D6D6D6;
+  border-radius: 28px;
+  box-shadow: 0 2px 12px rgba(29, 29, 31, 0.05);
+}
+
+.taiton-crystal-card {
+  background-color: #FAFAFC;
+  border: 1px solid #D6D6D6;
+  border-radius: 24px;
+  box-shadow: 0 1px 4px rgba(29, 29, 31, 0.04);
+}
+
+.taiton-bronze-showcase {
+  background-color: #FAFAFC;
+  border: 1px solid #D6D6D6;
+  box-shadow: 0 2px 10px rgba(29, 29, 31, 0.05);
+}
+
+.taiton-bronze-pill-btn {
+  background-color: #F5F5F7;
+  border: 1px solid #D6D6D6;
+  color: #1D1D1F;
+}
+
+.taiton-bronze-pill-primary {
+  background-color: #0066CC;
+  border: 1px solid #0066CC;
+  color: #FFFFFF;
+}
+
+.taiton-liquid-stage {
+  position: relative;
+  background-color: #F5F5F7;
+  border: 1px solid #D6D6D6;
+  box-shadow: 0 2px 10px rgba(29, 29, 31, 0.04);
+}
+
+.taiton-liquid-pill {
+  background-color: #FFFFFF;
+  border: 1px solid #D6D6D6;
+  color: #1D1D1F;
+}
+
+.taiton-liquid-chip {
+  background-color: #F5F5F7;
+  border: 1px solid #D6D6D6;
+  color: #1D1D1F;
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.taiton-liquid-chip-active {
+  background-color: #0066CC;
+  border: 1px solid #0066CC;
+  color: #FFFFFF;
+}
+
+.taiton-liquid-card-bezel {
+  border: 1px solid #D6D6D6;
+  background-color: #FFFFFF;
+  box-shadow: 0 4px 18px rgba(29, 29, 31, 0.06);
+}
+
+.taiton-liquid-stage[data-dragging='true'] .taiton-liquid-card-bezel {
+  transition: none !important;
+}
+
+.taiton-liquid-control {
+  background-color: #F5F5F7;
+  border: 1px solid #D6D6D6;
+  color: #1D1D1F;
+}
+
+/* ============================================================================
+   PINTEREST-INSPIRED BLUE ORBITAL PLASMA VOICE MIC ANIMATION (GPU-ONLY)
+   ============================================================================ */
+
+@keyframes taiton-voice-orbit-cw {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04, 0.96);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes taiton-voice-orbit-ccw {
+  0% {
+    transform: rotate(360deg) scale(0.97, 1.03);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.03, 0.97);
+  }
+  100% {
+    transform: rotate(0deg) scale(0.97, 1.03);
+  }
+}
+
+@keyframes taiton-voice-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes taiton-voice-close {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1.04);
+  }
+  35% {
+    opacity: 0.92;
+    transform: rotate(45deg) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(140deg) scale(0.42);
+  }
+}
+
+.taiton-voice-orbit-cw {
+  animation: taiton-voice-orbit-cw 1.9s linear infinite;
+  will-change: transform;
+}
+
+.taiton-voice-orbit-ccw {
+  animation: taiton-voice-orbit-ccw 2.5s linear infinite;
+  will-change: transform;
+}
+
+.taiton-voice-breathe {
+  animation: taiton-voice-breathe 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.taiton-voice-close {
+  animation: taiton-voice-close 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Adaptive low-tier GPU optimization: lighten heavy full-screen blur fills while preserving Crystal Liquid Glass look */
+html[data-taiton-tier='low'] .backdrop-blur-2xl {
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+html[data-taiton-tier='low'] .backdrop-blur-xl {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+html[data-taiton-tier='low'] .backdrop-blur-md {
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+html[data-taiton-tier='low'] .taiton-glass-label-light,
+html[data-taiton-tier='low'] .taiton-glass-label,
+html[data-taiton-tier='low'] .taiton-glass-label-dark {
+  -webkit-backdrop-filter: blur(6px) saturate(130%);
+  backdrop-filter: blur(6px) saturate(130%);
+}
+
+html[data-taiton-tier='low'] .taiton-glass-video-caption,
+html[data-taiton-tier='low'] [data-vscroll-slot] .backdrop-blur-md,
+html[data-taiton-tier='low'] .taiton-crystal-card .backdrop-blur-md,
+html[data-taiton-tier='low'] main .backdrop-blur-sm,
+html[data-taiton-tier='low'] .taiton-safe-footer-bar {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-taiton-tier='low'] .taiton-glass-video-caption {
+  background: #FFFFFF !important;
+}
+
+html[data-taiton-tier='low'] .taiton-safe-footer-bar {
+  background-color: #FFFFFF !important;
+}
+
+/* Fix 2 Part A: Pause decorative sticky header & infinite ambient animations during active Android scroll or view transitions */
+html.cap-android.taiton-scrolling .taiton-emblem-3d,
+html.cap-android.taiton-scrolling .taiton-emblem-sheen,
+html.cap-android.taiton-scrolling .taiton-journey-cta,
+html.cap-android.taiton-scrolling .taiton-journey-cta::after,
+html.cap-android.taiton-scrolling .taiton-journey-sheen,
+html.cap-android.taiton-scrolling .taiton-slider-chevrons > span,
+html.cap-android.taiton-scrolling [data-beam],
+html.cap-android.taiton-scrolling [data-beam]::before,
+html.cap-android.taiton-scrolling [data-beam]::after,
+html.cap-android.taiton-scrolling [data-beam] [data-beam-bloom],
+html.taiton-view-transitioning .taiton-emblem-3d,
+html.taiton-view-transitioning .taiton-emblem-sheen,
+html.taiton-view-transitioning .taiton-journey-cta,
+html.taiton-view-transitioning .taiton-journey-cta::after,
+html.taiton-view-transitioning .taiton-journey-sheen,
+html.taiton-view-transitioning [data-beam],
+html.taiton-view-transitioning [data-beam]::before,
+html.taiton-view-transitioning [data-beam]::after,
+html.taiton-view-transitioning [data-beam] [data-beam-bloom],
+html.cap-android.taiton-profile-settled .taiton-emblem-3d,
+html.cap-android.taiton-profile-settled .taiton-emblem-sheen,
+html.cap-android.taiton-profile-settled .taiton-journey-cta,
+html.cap-android.taiton-profile-settled .taiton-journey-cta::after,
+html.cap-android.taiton-profile-settled .taiton-journey-sheen,
+html.cap-android.taiton-profile-settled [data-beam],
+html.cap-android.taiton-profile-settled [data-beam]::before,
+html.cap-android.taiton-profile-settled [data-beam]::after,
+html.cap-android.taiton-profile-settled [data-beam] [data-beam-bloom] {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
+/* Phase 2C: Preserve Profile liquid-glass refraction while halving blur kernel cost on Android mid/high tiers */
+html.cap-android:not([data-taiton-tier='low']) .taiton-profile-glass-card {
+  -webkit-backdrop-filter: blur(5px) !important;
+  backdrop-filter: blur(5px) !important;
+}
+
+/* Skip nested scrolling card/form backdrop-filter Vulkan passes while finger-scrolling on Android */
+html.cap-android.taiton-scrolling main .backdrop-blur-md,
+html.cap-android.taiton-scrolling main .backdrop-blur-sm,
+html.cap-android.taiton-scrolling .taiton-glass-video-caption,
+html.cap-android.taiton-scrolling .taiton-safe-footer-bar {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.cap-android.taiton-scrolling .taiton-safe-footer-bar {
+  background-color: #FFFFFF !important;
+}
+
+/* Skip full-bleed 1-2px section blur passes on native Android */
+html.cap-android #category-video-gallery {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Android-only reduced Shop sticky header blur radius over Pure White */
+html.cap-android .taiton-shop-sticky-header {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+/* Skip nested backdrop-filter Vulkan readback pass during 340ms Home <-> Shop slide transition */
+html.taiton-view-transitioning .taiton-shop-sticky-header,
+html.taiton-view-transitioning .backdrop-blur-md,
+html.taiton-view-transitioning .backdrop-blur-xl {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.taiton-view-transitioning .taiton-shop-sticky-header {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Reference-accurate compositor scroll animations (`shop scrolling.mp4` & `video scrolling.mp4`) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes taiton-stack-card-scroll {
+    0% {
+      transform: translate3d(0, 24px, 0) scale(0.925);
+      opacity: 0.82;
+    }
+    32%,
+    68% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(0, -18px, 0) scale(0.935);
+      opacity: 0.84;
+    }
+  }
+
+  @keyframes taiton-horiz-center-focus {
+    0% {
+      transform: translate3d(10px, 5px, 0) scale(0.92);
+      opacity: 0.78;
+    }
+    14%,
+    76% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(-10px, 5px, 0) scale(0.92);
+      opacity: 0.78;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    html.cap-android [data-vscroll-card='true'] {
+      animation: taiton-stack-card-scroll linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+
+    html.cap-android [data-vscroll-card='true']:nth-child(even) {
+      animation-range: cover 3% cover 100%;
+    }
+  }
+
+  .taiton-horiz-center-row > .taiton-horiz-center-card {
+    contain: layout style;
+  }
+
+  .taiton-horiz-center-row.taiton-horiz-scrolling > .taiton-horiz-center-card {
+    will-change: transform, opacity;
+  }
+
+  @supports (animation-timeline: view(inline)) {
+    .taiton-horiz-center-row > .taiton-horiz-center-card {
+      animation: taiton-horiz-center-focus linear both;
+      animation-timeline: view(inline);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+
+  /* Isolated Phase 2 Prototype spatial curve (zero middle flat plateau) */
+  @keyframes vproto-spatial-deck {
+    0% {
+      transform: translate3d(0, 26px, 0) scale(0.90);
+      opacity: 0.80;
+    }
+    48%,
+    52% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(0, -22px, 0) scale(0.915);
+      opacity: 0.82;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .vscroll-proto-root .vproto-spatial-slot,
+    [data-vscroll-slot='true'] {
+      animation: vproto-spatial-deck linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+    .vscroll-proto-root .vproto-spatial-slot:nth-child(even),
+    [data-vscroll-slot='true']:nth-child(even) {
+      animation-range: cover 3% cover 100%;
+    }
+
+    /* Preserve exact 2px row gaps and header spacing on tight product grids & Bucket list */
+    .taiton-tight-grid [data-vscroll-slot='true'],
+    .taiton-bucket-list [data-vscroll-slot='true'] {
+      animation: none !important;
+      transform: none !important;
+      opacity: 1 !important;
+    }
+  }
+}
+
+/* ============================================================================
+   TAITON ANDROID COLD SPLASH-TO-HOME CINEMATIC REVEAL
+   GPU-composited only (transform + opacity) — removed immediately on completion
+   ============================================================================ */
+@keyframes taitonSplashShadowRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 10px, 0) scale(1);
+  }
+}
+
+@keyframes taitonSplashSheenSweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(160%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes taitonHomeHeroReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes taitonHomeCoverflowBloom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.taiton-cold-reveal [data-testid='home-header-bar'],
+.taiton-cold-reveal [data-testid='home-reveal-hero'],
+.taiton-cold-reveal [data-testid='home-reveal-coverflow-shell'],
+.taiton-cold-reveal [data-testid='home-reveal-coverflow-cards'],
+.taiton-cold-reveal-nav {
+  opacity: 0.002;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taiton-cold-reveal [data-testid='home-header-bar'],
+  .taiton-cold-reveal [data-testid='home-reveal-hero'],
+  .taiton-cold-reveal [data-testid='home-reveal-coverflow-shell'],
+  .taiton-cold-reveal [data-testid='home-reveal-coverflow-cards'],
+  .taiton-cold-reveal-nav {
+    opacity: 1 !important;
+  }
+}
+
+/* ============================================================================
+   SLIDE-TO-CONFIRM >> CHEVRONS & HOME JOURNEY CTA SUBTLE PULSE
+   ============================================================================ */
+@keyframes taitonSliderChevronFlow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+.taiton-slider-chevrons > span {
+  display: inline-block;
+  animation: taitonSliderChevronFlow 1.35s ease-in-out infinite;
+}
+
+.taiton-slider-chevrons > span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.taiton-slider-chevrons > span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+/* Compositor-only transform + opacity glow (eliminates per-frame box-shadow rasterization) */
+@keyframes taitonJourneyPulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, 0, 0) scale(1.022);
+  }
+}
+
+@keyframes taitonJourneyGlow {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes taitonJourneySheen {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.78;
+  }
+  55% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0.78;
+  }
+  65%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.taiton-journey-cta {
+  box-shadow: 0 2px 10px rgba(0, 102, 204, 0.18);
+  animation: taitonJourneyPulse 3.2s ease-in-out infinite;
+}
+
+.taiton-journey-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 8px rgba(0, 113, 227, 0.16);
+  animation: taitonJourneyGlow 3.2s ease-in-out infinite;
+}
+
+.taiton-journey-sheen {
+  animation: taitonJourneySheen 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taiton-slider-chevrons > span,
+  .taiton-journey-cta,
+  .taiton-journey-cta::after,
+  .taiton-journey-sheen {
+    animation: none !important;
+  }
+  .taiton-journey-sheen,
+  .taiton-journey-cta::after {
+    opacity: 0 !important;
+  }
+}
+
+/* Skip offscreen layout & paint work for tall catalog feeds without changing rendered pixels */
+.taiton-video-shelf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 222px;
+}
+
+[data-testid='shop-discovery-screen'] article.taiton-crystal-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 258px;
+}
+
+/* ============================================================================
+   TAITON CINEMATIC DOUBLE GLASS-DOOR SHOP TRANSITION (1300ms exact GPU timeline)
+   Phase 1 (0-150ms):   dark overlay fade-in over Home
+   Phase 2 (150-400ms): closed black-aluminium & dark-navy double doors
+   Phase 3 (400-1050ms): left/right door panels slide apart revealing preloaded Shop
+   Phase 4 (1050-1300ms): outer perimeter fades cleanly away
+   ============================================================================ */
+@keyframes taitonDoorShellIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes taitonDoorShellOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes taitonDoorVeilOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes taitonDoorSlideLeft {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-105%, 0, 0);
+  }
+}
+
+@keyframes taitonDoorSlideRight {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(105%, 0, 0);
+  }
+}
+
+@keyframes taitonDoorGlassSheen {
+  0% {
+    opacity: 0;
+    transform: translate3d(-35%, 0, 0);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(45%, 0, 0);
+  }
+}
+
+.taiton-door-shell-in {
+  animation: taitonDoorShellIn 150ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+  will-change: opacity;
+}
+
+.taiton-door-shell-out {
+  animation: taitonDoorShellOut 250ms ease-out 1050ms both;
+  will-change: opacity;
+}
+
+.taiton-door-veil-out {
+  animation: taitonDoorVeilOut 380ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
+  will-change: opacity;
+}
+
+.taiton-door-seam-out {
+  animation: taitonDoorVeilOut 110ms ease-out 400ms both;
+  will-change: opacity;
+}
+
+.taiton-door-panel-left {
+  animation: taitonDoorSlideLeft 650ms cubic-bezier(0.45, 0.05, 0.2, 1) 400ms both;
+  will-change: transform;
+}
+
+.taiton-door-panel-right {
+  animation: taitonDoorSlideRight 650ms cubic-bezier(0.45, 0.05, 0.2, 1) 400ms both;
+  will-change: transform;
+}
+
+.taiton-door-sheen {
+  animation: taitonDoorGlassSheen 520ms ease-out 160ms both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taiton-door-shell-in {
+    animation: taitonDoorShellIn 80ms ease-out 0ms both;
+  }
+  .taiton-door-shell-out {
+    animation: taitonDoorShellOut 120ms ease-out 120ms both;
+  }
+  .taiton-door-veil-out,
+  .taiton-door-panel-left,
+  .taiton-door-panel-right,
+  .taiton-door-sheen,
+  .taiton-card-reveal-once,
+  .taiton-ambient-drift {
+    animation: none !important;
+  }
+}
+
+@keyframes taitonCardReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.taiton-card-reveal-once {
+  animation: taitonCardReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) var(--taiton-reveal-delay, 0ms) both;
+}
+
+@keyframes taitonAmbientDrift {
+  0%,
+  100% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.8%, 1.5%, 0) scale(1.06);
+  }
+}
+
+.taiton-ambient-drift {
+  animation: taitonAmbientDrift 16s ease-in-out infinite;
+}
+
+
+
+
+
+
+

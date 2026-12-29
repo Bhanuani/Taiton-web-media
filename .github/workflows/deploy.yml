@@ -3,6 +3,9 @@ name: Deploy TAITON to GitHub Pages
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'mobile/**'
+      - 'backups/**'
   workflow_dispatch:
 
 permissions:

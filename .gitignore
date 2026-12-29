@@ -9,9 +9,17 @@ dist
 
 # Android / Capacitor build intermediates & signing credentials
 android/.gradle/
+android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+*.apk
+*.aab
 *.jks
 *.keystore
 keystore.properties

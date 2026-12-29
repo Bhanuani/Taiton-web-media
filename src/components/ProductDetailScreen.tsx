@@ -62,6 +62,12 @@ import {
   setActiveGestureAxis,
 } from '../utils/smoothScrollMotion';
 import { shareProductOrCopyLink, useShareFeedback } from '../utils/shareProductLink';
+import {
+  getCataloguePricingEntry,
+  resolveCataloguePriceDisplay,
+} from '../data/productPricingCatalogue';
+import { getCatalogueProductSummary } from '../data/productCatalogueSummaries';
+import { recordRecentlyViewedProduct } from '../data/recentlyViewedStore';
 
 export interface OriginRectSnapshot {
   left: number;
@@ -562,6 +568,13 @@ export function ProductDetailScreen({
   const [selectedFinishId, setSelectedFinishId] = useState<string>(
     () => finishes[0]?.id ?? '',
   );
+  const pricingEntry = useMemo(
+    () => getCataloguePricingEntry(product.productCode || product.title),
+    [product.productCode, product.title],
+  );
+  const [selectedVariant, setSelectedVariant] = useState<string>(
+    () => pricingEntry?.variants[0] ?? '',
+  );
   const [slideIndex, setSlideIndex] = useState(0);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [truckPreviewOpen, setTruckPreviewOpen] = useState(false);
@@ -591,9 +604,11 @@ export function ProductDetailScreen({
 
   useEffect(() => {
     setSelectedFinishId(finishes[0]?.id ?? '');
+    setSelectedVariant(pricingEntry?.variants[0] ?? '');
     setSlideIndex(0);
     setQuoteModalOpen(false);
-  }, [product.id, finishes]);
+    recordRecentlyViewedProduct(product.id);
+  }, [product.id, finishes, pricingEntry]);
 
   useEffect(() => {
     if (isAndroid || !truckPreviewOpen) return;
@@ -633,6 +648,19 @@ export function ProductDetailScreen({
   const currentGallerySrc = gallerySlides[safeSlideIndex] ?? activeFinishHeroImage;
   const displayCode = product.productCode || product.title;
   const productImageFallback = product.mediaUrl || product.thumbnail;
+  const catalogueSummary = useMemo(
+    () => getCatalogueProductSummary(displayCode),
+    [displayCode],
+  );
+  const priceDisplay = useMemo(
+    () =>
+      resolveCataloguePriceDisplay(
+        pricingEntry,
+        selectedVariant || pricingEntry?.variants[0] || null,
+        activeFinish?.code ?? null,
+      ),
+    [pricingEntry, selectedVariant, activeFinish?.code],
+  );
 
   const activeFinishFilter = useMemo(() => {
     if (!activeFinish) return undefined;
@@ -1035,28 +1063,6 @@ export function ProductDetailScreen({
               </motion.div>
             </AnimatePresence>
 
-            {activeFinish && (
-              <div
-                aria-live="polite"
-                className="pointer-events-none absolute bottom-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#071D49]/85 px-2.5 py-1 text-[10px] font-medium text-[#FFFFFF] shadow backdrop-blur-md"
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{
-                    backgroundColor:
-                      activeFinish.code === 'ANO-MB'
-                        ? '#2A2726'
-                        : activeFinish.code === 'PVD-BB'
-                          ? '#D8963C'
-                          : activeFinish.code === 'PVD-BZ'
-                            ? '#A85C32'
-                            : '#B8C0CA',
-                  }}
-                />
-                <span>{activeFinish.name}</span>
-              </div>
-            )}
-
             {!isAndroid && gallerySlides.length > 1 && (
               <>
                 <button
@@ -1197,14 +1203,24 @@ export function ProductDetailScreen({
             </div>
           )}
 
-          {product.description && (
+          {(catalogueSummary || product.description) && (
             <p className="mt-3 text-[13.5px] leading-relaxed text-[#476277]">
-              {product.description}
+              {catalogueSummary || product.description}
             </p>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-sans text-[17px] font-medium text-[#14367D]">
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span
+              data-testid="detail-hero-price"
+              className={`font-sans leading-none tracking-tight ${
+                priceDisplay.matched
+                  ? 'text-[24px] font-bold text-[#172B3A] sm:text-[26px]'
+                  : 'text-[16px] font-semibold text-[#476277]'
+              }`}
+            >
+              {priceDisplay.label}
+            </span>
+            <span className="font-sans text-[13px] font-medium text-[#14367D]">
               {availabilityText}
             </span>
             {product.subtitle && (
@@ -1213,6 +1229,31 @@ export function ProductDetailScreen({
               </span>
             )}
           </div>
+
+          {pricingEntry && pricingEntry.variants.length > 1 && (
+            <div
+              data-testid="detail-variant-selector"
+              className="mt-3 flex flex-wrap items-center gap-1.5"
+            >
+              {pricingEntry.variants.map((variant) => {
+                const isVariantSelected = variant === selectedVariant;
+                return (
+                  <button
+                    key={variant}
+                    type="button"
+                    onClick={() => setSelectedVariant(variant)}
+                    className={`rounded-full border px-3 py-1 font-mono text-[10.5px] font-semibold transition-all active:scale-95 ${
+                      isVariantSelected
+                        ? 'border-[#14367D] bg-[#14367D] text-[#FFFFFF]'
+                        : 'border-[#D5E8F5] bg-[#FFFFFF]/85 text-[#172B3A] hover:border-[#87CEEB]'
+                    }`}
+                  >
+                    {variant}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
         </VerticalScrollCard>
 

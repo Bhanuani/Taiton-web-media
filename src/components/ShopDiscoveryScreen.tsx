@@ -42,6 +42,10 @@ import {
   shareProductOrCopyLink,
   useShareFeedback,
 } from '../utils/shareProductLink';
+import {
+  recordRecentlyViewedProduct,
+  useRecentlyViewedProductIds,
+} from '../data/recentlyViewedStore';
 import { VerticalScrollCard } from './VerticalScrollCard';
 import {
   type OriginCardRect,
@@ -528,6 +532,16 @@ export function ShopDiscoveryScreen({
   }, [activeCategories]);
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const recentlyViewedIds = useRecentlyViewedProductIds();
+  const recentlyViewedProducts = useMemo(() => {
+    const items: ProductRecord[] = [];
+    for (const id of recentlyViewedIds) {
+      const match = productById.get(id);
+      if (match) items.push(match);
+      if (items.length >= 10) break;
+    }
+    return items;
+  }, [recentlyViewedIds, productById]);
 
   const toggleFavorite = useCallback((productId: string, event?: React.MouseEvent) => {
     if (event) {
@@ -607,6 +621,9 @@ export function ShopDiscoveryScreen({
       }
 
       const targetProduct = productById.get(productId);
+      if (targetProduct) {
+        recordRecentlyViewedProduct(targetProduct.id);
+      }
       preloadProductTransitionTarget(targetProduct);
       const isMobileOrAndroid =
         isNativeAndroid() || (typeof window !== 'undefined' && window.innerWidth < 768);
@@ -1429,6 +1446,67 @@ export function ShopDiscoveryScreen({
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* ====================================================================
+          RECENTLY VIEWED (Up to 10 unique products)
+         ==================================================================== */}
+      {!favoritesOnly && !searchQuery.trim() && !quickFilterCategoryId && recentlyViewedProducts.length > 0 && (
+        <section aria-label="Recently Viewed Products" className="mb-7">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-display text-lg font-medium tracking-tight text-[#172B3A]">
+              Recently Viewed
+            </h2>
+            <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#14367D]">
+              {recentlyViewedProducts.length} / 10
+            </span>
+          </div>
+
+          <HorizontalMomentumRow className="scrollbar-hide [&::-webkit-scrollbar]:hidden [scrollbar-width:none] flex items-stretch gap-3 overflow-x-auto pb-2">
+            {recentlyViewedProducts.map((recent) => {
+              const recentImg = imageStorageAdapter.resolveImageUrl(
+                recent.thumbnail || recent.mediaUrl,
+                SAFE_FALLBACK_PLACEHOLDER,
+              );
+              const recentCode = recent.productCode || recent.title;
+              return (
+                <button
+                  key={`recent-${recent.id}`}
+                  type="button"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    handleOpenProduct(recent.id, {
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height,
+                    });
+                  }}
+                  className="taiton-crystal-card group flex w-[132px] shrink-0 flex-col overflow-hidden !rounded-2xl p-2 text-left transition-transform duration-200 hover:border-[#87CEEB] active:scale-[0.97]"
+                >
+                  <div className="aspect-square w-full overflow-hidden rounded-xl bg-[#FFFFFF]">
+                    <img
+                      src={recentImg}
+                      alt={recentCode}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== SAFE_FALLBACK_PLACEHOLDER) {
+                          e.currentTarget.src = SAFE_FALLBACK_PLACEHOLDER;
+                        }
+                      }}
+                      className="h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <span className="mt-2 line-clamp-1 font-sans text-[11.5px] font-semibold text-[#172B3A]">
+                    {recentCode}
+                  </span>
+                </button>
+              );
+            })}
+          </HorizontalMomentumRow>
         </section>
       )}
 
