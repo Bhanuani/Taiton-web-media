@@ -26,7 +26,7 @@ Install the following tools before building:
 ## 2. Node.js Version Requirement
 
 - Verified with **Node.js `v26.14.0`** and **npm `11.21.3`**.
-- Compatible with **Node.js `20.19+` or `22+` LTS** (required by Vite 6 and Capacitor 9 CLI).
+- **Node.js `24+` LTS** is required by Capacitor 9 CLI (`npx cap sync android`).
 - Check installed versions in PowerShell:
 
 ```powershell
