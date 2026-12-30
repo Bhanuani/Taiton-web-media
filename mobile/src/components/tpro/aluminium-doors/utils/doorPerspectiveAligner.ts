@@ -27,6 +27,7 @@ export interface TProDoorAlignment {
   autoConfidence: number;
   detectionNote: string;
   confirmed: boolean;
+  needsUserCorrection?: boolean;
 }
 
 function clamp(val: number, min: number, max: number): number {
@@ -195,8 +196,56 @@ export function createDefaultAlignment(
 }
 
 /**
- * Performs browser-side Sobel edge scanning inside the marked doorway margins
- * to detect jamb/header/floor perspective lines & refine 4 doorway corners.
+ * Weighted least-squares line fitter for nearly-vertical x = m*y + b or nearly-horizontal y = m*x + b.
+ */
+function fitLinearEdge(
+  samples: Array<{ t: number; v: number; weight: number }>,
+  fallbackValue: number,
+  maxSlopeAbs = 0.24
+): { slope: number; intercept: number } {
+  let wSum = 0;
+  let tMean = 0;
+  let vMean = 0;
+  for (const s of samples) {
+    wSum += s.weight;
+    tMean += s.t * s.weight;
+    vMean += s.v * s.weight;
+  }
+  if (wSum <= 1e-6 || samples.length < 2) {
+    return { slope: 0, intercept: fallbackValue };
+  }
+  tMean /= wSum;
+  vMean /= wSum;
+
+  let cov = 0;
+  let varT = 0;
+  for (const s of samples) {
+    const dt = s.t - tMean;
+    cov += s.weight * dt * (s.v - vMean);
+    varT += s.weight * dt * dt;
+  }
+  const slope = varT > 1e-6 ? clamp(cov / varT, -maxSlopeAbs, maxSlopeAbs) : 0;
+  const intercept = vMean - slope * tMean;
+  return { slope, intercept };
+}
+
+function intersectVerticalAndHorizontalLines(
+  vert: { slope: number; intercept: number }, // x = vert.slope * y + vert.intercept
+  horiz: { slope: number; intercept: number }, // y = horiz.slope * x + horiz.intercept
+  fallback: TProPoint
+): TProPoint {
+  const denom = 1 - vert.slope * horiz.slope;
+  if (Math.abs(denom) < 0.05) return fallback;
+  const x = (vert.slope * horiz.intercept + vert.intercept) / denom;
+  const y = horiz.slope * x + horiz.intercept;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return fallback;
+  return { x: clampUnit(x), y: clampUnit(y) };
+}
+
+/**
+ * Performs browser-side directional Sobel line fitting across 4 opening margins
+ * to detect jamb/header/floor perspective lines, correct rough user strokes,
+ * and intersect 4 doorway corners (TL, TR, BR, BL) calibrated to wall perspective.
  */
 export async function estimateAutoDoorAlignment(
   imageAsset: TProRoomImageAsset,
@@ -205,7 +254,7 @@ export async function estimateAutoDoorAlignment(
 ): Promise<TProDoorAlignment> {
   const baseAlignment = createDefaultAlignment(selectionRegion);
 
-  // If the user explicitly tapped 4+ Polygon points or manually adjusted corners/edges, preserve their perspective quad
+  // Preserve exact corners if the user drew an explicit 4-pt polygon or dragged corner handles manually
   const isExplicitPolygon =
     (selectionRegion.mode === 'polygon' || Boolean(selectionRegion.manuallyAdjusted)) &&
     selectionRegion.polygon.length >= 4;
@@ -218,7 +267,7 @@ export async function estimateAutoDoorAlignment(
       el.src = imageAsset.dataUrl;
     });
 
-    const maxSide = 360;
+    const maxSide = 420;
     const scale = Math.min(1, maxSide / Math.max(1, img.naturalWidth || imageAsset.width));
     const w = Math.max(48, Math.round((img.naturalWidth || imageAsset.width) * scale));
     const h = Math.max(48, Math.round((img.naturalHeight || imageAsset.height) * scale));
@@ -266,129 +315,210 @@ export async function estimateAutoDoorAlignment(
     };
 
     const b = selectionRegion.bounds;
-    const searchPadX = Math.max(0.025, Math.min(0.06, b.width * 0.14));
-    const searchPadY = Math.max(0.02, Math.min(0.05, b.height * 0.08));
+    const searchPadX = Math.max(0.03, Math.min(0.08, b.width * 0.16));
+    const searchPadY = Math.max(0.025, Math.min(0.06, b.height * 0.1));
 
-    const findBestX = (targetNormX: number, yStartNorm: number, yEndNorm: number) => {
-      const xMin = Math.max(2, Math.floor((targetNormX - searchPadX) * w));
-      const xMax = Math.min(w - 3, Math.ceil((targetNormX + searchPadX) * w));
-      const yMin = Math.max(2, Math.floor(yStartNorm * h));
-      const yMax = Math.min(h - 3, Math.ceil(yEndNorm * h));
-      let bestX = Math.round(targetNormX * w);
-      let bestScore = -1;
-      let totalSample = 0;
+    const scanVerticalEdge = (
+      xTopNorm: number,
+      xBotNorm: number,
+      yStartNorm: number,
+      yEndNorm: number,
+      padOverrideX?: number
+    ) => {
+      const stripCount = 7;
+      const ySpan = Math.max(0.08, yEndNorm - yStartNorm);
+      const samples: Array<{ t: number; v: number; weight: number }> = [];
+      let confSum = 0;
+      const activePadX = padOverrideX ?? searchPadX;
 
-      for (let x = xMin; x <= xMax; x += 1) {
-        let colSum = 0;
-        for (let y = yMin; y <= yMax; y += 2) {
-          colSum += gxAt(x, y);
+      for (let sIdx = 0; sIdx < stripCount; sIdx += 1) {
+        const y0 = yStartNorm + (ySpan * sIdx) / stripCount;
+        const y1 = yStartNorm + (ySpan * (sIdx + 1)) / stripCount;
+        const yMid = (y0 + y1) / 2;
+        const frac = (yMid - yStartNorm) / ySpan;
+        const targetNormX = xTopNorm + (xBotNorm - xTopNorm) * frac;
+
+        const xMin = Math.max(2, Math.floor((targetNormX - activePadX) * w));
+        const xMax = Math.min(w - 3, Math.ceil((targetNormX + activePadX) * w));
+        const yMin = Math.max(2, Math.floor(y0 * h));
+        const yMax = Math.min(h - 3, Math.ceil(y1 * h));
+
+        let bestX = Math.round(targetNormX * w);
+        let bestScore = -1;
+        let totalScore = 0;
+
+        for (let x = xMin; x <= xMax; x += 1) {
+          let colSum = 0;
+          for (let y = yMin; y <= yMax; y += 2) colSum += gxAt(x, y);
+          const distPen = Math.abs(x - targetNormX * w) / Math.max(4, (xMax - xMin) / 2);
+          const weighted = colSum * (1 - distPen * 0.16);
+          totalScore += colSum;
+          if (weighted > bestScore) {
+            bestScore = weighted;
+            bestX = x;
+          }
         }
-        // Gentle proximity prior so distant room edges don't pull jamb away
-        const distPenalty = Math.abs(x - targetNormX * w) / Math.max(4, (xMax - xMin) / 2);
-        const weighted = colSum * (1 - distPenalty * 0.18);
-        totalSample += colSum;
-        if (weighted > bestScore) {
-          bestScore = weighted;
-          bestX = x;
+        const avg = totalScore / Math.max(1, xMax - xMin + 1);
+        const stripConf = clamp((bestScore / Math.max(1, avg) - 1) * 0.52, 0, 1);
+        confSum += stripConf;
+        if (stripConf > 0.12) {
+          samples.push({ t: yMid, v: bestX / w, weight: 0.25 + stripConf });
         }
       }
-      const avgScore = totalSample / Math.max(1, xMax - xMin + 1);
-      const confidence = clamp((bestScore / Math.max(1, avgScore) - 1) * 0.55, 0, 1);
-      return { normX: clampUnit(bestX / w), confidence };
+
+      const avgX = (xTopNorm + xBotNorm) / 2;
+      const line = fitLinearEdge(samples, avgX, 0.2);
+      return { line, confidence: confSum / stripCount, hitCount: samples.length };
     };
 
-    const findBestY = (targetNormY: number, xStartNorm: number, xEndNorm: number) => {
-      const yMin = Math.max(2, Math.floor((targetNormY - searchPadY) * h));
-      const yMax = Math.min(h - 3, Math.ceil((targetNormY + searchPadY) * h));
-      const xMin = Math.max(2, Math.floor(xStartNorm * w));
-      const xMax = Math.min(w - 3, Math.ceil(xEndNorm * w));
-      let bestY = Math.round(targetNormY * h);
-      let bestScore = -1;
-      let totalSample = 0;
+    const scanHorizontalEdge = (
+      yLeftNorm: number,
+      yRightNorm: number,
+      xStartNorm: number,
+      xEndNorm: number,
+      padOverrideY?: number
+    ) => {
+      const stripCount = 7;
+      const xSpan = Math.max(0.08, xEndNorm - xStartNorm);
+      const samples: Array<{ t: number; v: number; weight: number }> = [];
+      let confSum = 0;
+      const activePadY = padOverrideY ?? searchPadY;
 
-      for (let y = yMin; y <= yMax; y += 1) {
-        let rowSum = 0;
-        for (let x = xMin; x <= xMax; x += 2) {
-          rowSum += gyAt(x, y);
+      for (let sIdx = 0; sIdx < stripCount; sIdx += 1) {
+        const x0 = xStartNorm + (xSpan * sIdx) / stripCount;
+        const x1 = xStartNorm + (xSpan * (sIdx + 1)) / stripCount;
+        const xMid = (x0 + x1) / 2;
+        const frac = (xMid - xStartNorm) / xSpan;
+        const targetNormY = yLeftNorm + (yRightNorm - yLeftNorm) * frac;
+
+        const yMin = Math.max(2, Math.floor((targetNormY - activePadY) * h));
+        const yMax = Math.min(h - 3, Math.ceil((targetNormY + activePadY) * h));
+        const xMin = Math.max(2, Math.floor(x0 * w));
+        const xMax = Math.min(w - 3, Math.ceil(x1 * w));
+
+        let bestY = Math.round(targetNormY * h);
+        let bestScore = -1;
+        let totalScore = 0;
+
+        for (let y = yMin; y <= yMax; y += 1) {
+          let rowSum = 0;
+          for (let x = xMin; x <= xMax; x += 2) rowSum += gyAt(x, y);
+          const distPen = Math.abs(y - targetNormY * h) / Math.max(4, (yMax - yMin) / 2);
+          const weighted = rowSum * (1 - distPen * 0.16);
+          totalScore += rowSum;
+          if (weighted > bestScore) {
+            bestScore = weighted;
+            bestY = y;
+          }
         }
-        const distPenalty = Math.abs(y - targetNormY * h) / Math.max(4, (yMax - yMin) / 2);
-        const weighted = rowSum * (1 - distPenalty * 0.18);
-        totalSample += rowSum;
-        if (weighted > bestScore) {
-          bestScore = weighted;
-          bestY = y;
+        const avg = totalScore / Math.max(1, yMax - yMin + 1);
+        const stripConf = clamp((bestScore / Math.max(1, avg) - 1) * 0.52, 0, 1);
+        confSum += stripConf;
+        if (stripConf > 0.12) {
+          samples.push({ t: xMid, v: bestY / h, weight: 0.25 + stripConf });
         }
       }
-      const avgScore = totalSample / Math.max(1, yMax - yMin + 1);
-      const confidence = clamp((bestScore / Math.max(1, avgScore) - 1) * 0.55, 0, 1);
-      return { normY: clampUnit(bestY / h), confidence };
+
+      const avgY = (yLeftNorm + yRightNorm) / 2;
+      const line = fitLinearEdge(samples, avgY, 0.2);
+      return { line, confidence: confSum / stripCount, hitCount: samples.length };
     };
 
     if (isExplicitPolygon) {
       return {
         ...baseAlignment,
         detectionNote:
-          'Aligned to your Polygon corners. Tap Adjust Corners anytime to fine-tune any handle.',
+          'Aligned cleanly to your adjusted corners. Drag 4-corner handles anytime to fine-tune wall perspective.',
+        needsUserCorrection: false,
       };
     }
 
+    // Seed scan from Gemini Helium openingGeometry if high-confidence & overlaps user stroke, otherwise user rough quad
+    const gemCorners = roomAnalysis?.openingGeometry?.corners;
+    const gemConf = roomAnalysis?.openingGeometry?.detectionConfidence ?? 0;
     const q = baseAlignment.corners;
-    const topBandEnd = b.y + b.height * 0.42;
-    const botBandStart = b.y + b.height * 0.58;
-    const leftBandEnd = b.x + b.width * 0.45;
-    const rightBandStart = b.x + b.width * 0.55;
+    let gemIoU = 0;
+    if (gemCorners) {
+      const gx1 = Math.min(gemCorners.tl.x, gemCorners.bl.x);
+      const gy1 = Math.min(gemCorners.tl.y, gemCorners.tr.y);
+      const gx2 = Math.max(gemCorners.tr.x, gemCorners.br.x);
+      const gy2 = Math.max(gemCorners.bl.y, gemCorners.br.y);
+      const ux1 = b.x;
+      const uy1 = b.y;
+      const ux2 = b.x + b.width;
+      const uy2 = b.y + b.height;
+      const interW = Math.max(0, Math.min(gx2, ux2) - Math.max(gx1, ux1));
+      const interH = Math.max(0, Math.min(gy2, uy2) - Math.max(gy1, uy1));
+      const interArea = interW * interH;
+      const unionArea = Math.max(1e-5, (gx2 - gx1) * (gy2 - gy1) + b.width * b.height - interArea);
+      gemIoU = interArea / unionArea;
+    }
 
-    const tlX = findBestX(q.tl.x, b.y + 0.03, topBandEnd);
-    const blX = findBestX(q.bl.x, botBandStart, b.y + b.height - 0.03);
-    const trX = findBestX(q.tr.x, b.y + 0.03, topBandEnd);
-    const brX = findBestX(q.br.x, botBandStart, b.y + b.height - 0.03);
-
-    const tlY = findBestY(q.tl.y, b.x + 0.03, leftBandEnd);
-    const trY = findBestY(q.tr.y, rightBandStart, b.x + b.width - 0.03);
-    const blY = findBestY(q.bl.y, b.x + 0.03, leftBandEnd);
-    const brY = findBestY(q.br.y, rightBandStart, b.x + b.width - 0.03);
-
-    const avgConf =
-      (tlX.confidence +
-        blX.confidence +
-        trX.confidence +
-        brX.confidence +
-        tlY.confidence +
-        trY.confidence +
-        blY.confidence +
-        brY.confidence) /
-      8;
-
-    const refinedCorners: TProDoorCornerQuad =
-      avgConf >= 0.28
+    const useStrongGeminiSeed = Boolean(gemCorners && gemConf >= 0.78 && gemIoU >= 0.45);
+    const wGem = useStrongGeminiSeed ? 0.74 : gemCorners && gemConf >= 0.72 && gemIoU >= 0.3 ? 0.42 : 0;
+    const wUser = 1 - wGem;
+    const seed =
+      gemCorners && wGem > 0
         ? {
-            tl: { x: tlX.normX, y: tlY.normY },
-            tr: { x: trX.normX, y: trY.normY },
-            br: { x: brX.normX, y: brY.normY },
-            bl: { x: blX.normX, y: blY.normY },
+            tl: { x: q.tl.x * wUser + gemCorners.tl.x * wGem, y: q.tl.y * wUser + gemCorners.tl.y * wGem },
+            tr: { x: q.tr.x * wUser + gemCorners.tr.x * wGem, y: q.tr.y * wUser + gemCorners.tr.y * wGem },
+            br: { x: q.br.x * wUser + gemCorners.br.x * wGem, y: q.br.y * wUser + gemCorners.br.y * wGem },
+            bl: { x: q.bl.x * wUser + gemCorners.bl.x * wGem, y: q.bl.y * wUser + gemCorners.bl.y * wGem },
           }
         : q;
+
+    const effPadX = useStrongGeminiSeed
+      ? Math.max(0.018, Math.min(0.036, b.width * 0.08))
+      : searchPadX;
+    const effPadY = useStrongGeminiSeed
+      ? Math.max(0.016, Math.min(0.032, b.height * 0.055))
+      : searchPadY;
+
+    const leftFit = scanVerticalEdge(seed.tl.x, seed.bl.x, Math.min(seed.tl.y, seed.tr.y) + 0.04, Math.max(seed.bl.y, seed.br.y) - 0.04, effPadX);
+    const rightFit = scanVerticalEdge(seed.tr.x, seed.br.x, Math.min(seed.tl.y, seed.tr.y) + 0.04, Math.max(seed.bl.y, seed.br.y) - 0.04, effPadX);
+    const topFit = scanHorizontalEdge(seed.tl.y, seed.tr.y, Math.min(seed.tl.x, seed.bl.x) + 0.04, Math.max(seed.tr.x, seed.br.x) - 0.04, effPadY);
+    const botFit = scanHorizontalEdge(seed.bl.y, seed.br.y, Math.min(seed.tl.x, seed.bl.x) + 0.04, Math.max(seed.tr.x, seed.br.x) - 0.04, effPadY);
+
+    const avgConf = (leftFit.confidence + rightFit.confidence + topFit.confidence + botFit.confidence) / 4;
+
+    let refinedCorners: TProDoorCornerQuad = seed;
+    if (avgConf >= 0.22 && leftFit.hitCount >= 3 && rightFit.hitCount >= 3 && topFit.hitCount >= 3 && botFit.hitCount >= 3) {
+      const candidateTL = intersectVerticalAndHorizontalLines(leftFit.line, topFit.line, seed.tl);
+      const candidateTR = intersectVerticalAndHorizontalLines(rightFit.line, topFit.line, seed.tr);
+      const candidateBR = intersectVerticalAndHorizontalLines(rightFit.line, botFit.line, seed.br);
+      const candidateBL = intersectVerticalAndHorizontalLines(leftFit.line, botFit.line, seed.bl);
+      const candW = Math.min(candidateTR.x - candidateTL.x, candidateBR.x - candidateBL.x);
+      const candH = Math.min(candidateBL.y - candidateTL.y, candidateBR.y - candidateTR.y);
+      if (candW >= b.width * 0.65 && candH >= b.height * 0.65) {
+        refinedCorners = {
+          tl: candidateTL,
+          tr: candidateTR,
+          br: candidateBR,
+          bl: candidateBL,
+        };
+      }
+    }
 
     const metrics = computeQuadMetrics(refinedCorners);
     let yawDeg = metrics.perspectiveYawDeg;
     let tiltDeg = metrics.perspectiveTiltDeg;
 
-    // Incorporate Gemini room perspective analysis softly only if CV edge confidence is modest
-    if (avgConf < 0.42 && roomAnalysis?.perspectiveAndAngle) {
+    if (avgConf < 0.38 && roomAnalysis?.perspectiveAndAngle) {
       const gemYaw = clamp(roomAnalysis.perspectiveAndAngle.horizontalTiltDeg || 0, -20, 20);
       const gemTilt = clamp(roomAnalysis.perspectiveAndAngle.verticalTiltDeg || 0, -14, 14);
       if (Math.abs(yawDeg) < 1.5 && Math.abs(gemYaw) > 0.5) {
-        yawDeg = Number((gemYaw * 0.75).toFixed(1));
+        yawDeg = Number((gemYaw * 0.78).toFixed(1));
       }
       if (Math.abs(tiltDeg) < 1.5 && Math.abs(gemTilt) > 0.5) {
-        tiltDeg = Number((gemTilt * 0.75).toFixed(1));
+        tiltDeg = Number((gemTilt * 0.78).toFixed(1));
       }
     }
 
+    const needsUserCorrection = avgConf < 0.22 && gemConf < 0.45;
     const note =
-      avgConf >= 0.42
-        ? `Auto-detected opening frame & perspective (${yawDeg}° yaw, ${metrics.rotateDeg}° roll). Drag 4 corners or nudge controls below to refine.`
-        : 'Wall contrast around opening is subtle — initial alignment applied. Use 4-corner handles or nudge sliders if needed.';
+      !needsUserCorrection
+        ? `Fitted architectural jamb, lintel & threshold lines (${yawDeg}° yaw, ${metrics.rotateDeg}° slope). Tap Align Corners anytime to fine-tune.`
+        : 'Wall edge contrast around the opening is faint — initial alignment applied. Use Align Corners to refine if needed.';
 
     return {
       corners: refinedCorners,
@@ -399,9 +529,10 @@ export async function estimateAutoDoorAlignment(
       perspectiveYawDeg: yawDeg,
       perspectiveTiltDeg: tiltDeg,
       rotateDeg: metrics.rotateDeg,
-      autoConfidence: Number(clamp(avgConf, 0, 1).toFixed(2)),
+      autoConfidence: Number(clamp(Math.max(avgConf, gemConf * 0.8), 0, 1).toFixed(2)),
       detectionNote: note,
       confirmed: false,
+      needsUserCorrection,
     };
   } catch {
     return baseAlignment;

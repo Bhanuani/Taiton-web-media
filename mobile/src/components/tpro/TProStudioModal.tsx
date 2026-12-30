@@ -76,8 +76,7 @@ interface TProStudioModalProps {
 type StudioBottomTab = 'customize' | 'analysis' | 'chat';
 
 const GEMINI_MODELS: readonly { id: TProGeminiModel; label: string }[] = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+  { id: 'gemini-helium', label: 'Gemini Helium (Room Intelligence)' },
 ];
 
 function deriveLightingTone(
@@ -251,10 +250,20 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       directionConfirmedByUser: false,
     },
   });
+  const [telescopicViewMode, setTelescopicViewMode] = useState<'room' | '360'>('room');
+  const [telescopicPresetSignal, setTelescopicPresetSignal] = useState<{
+    yawDeg: number;
+    pitchDeg: number;
+    zoom: number;
+    seq: number;
+  } | null>(null);
   const [telescopicTelemetry, setTelescopicTelemetry] = useState({
     openPercent: 0,
     roomYawDeg: 0,
     roomZoom: 1,
+    productYawDeg: 0,
+    productPitchDeg: 0,
+    productZoom: 1,
   });
 
   // Settings & Chat
@@ -423,6 +432,8 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       setPlacementError(null);
       setLeftOpen(false);
       setRightOpen(false);
+      setTelescopicViewMode('room');
+      setTelescopicPresetSignal(null);
       setStep('category-select');
     },
     [cancelPendingRequest]
@@ -737,7 +748,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         ? 'Placing TAVIC Telescopic Sliding System'
         : 'Step 6 · Reconstructing 3D Aluminium Door'
       : selectedCategory === 'telescopic-sliding'
-      ? `TAVIC ${telescopicState.configId} · Drag sliding panel to slide`
+      ? telescopicViewMode === '360'
+        ? `TAVIC ${telescopicState.configId} · 360° Product View · Drag to spin`
+        : `TAVIC ${telescopicState.configId} · Drag sliding panel to slide`
       : 'Step 6 · Rotate door 360° · Tap door to open';
 
   const supportedDirectionsText = TRILLIONS_PROFILE_SERIES.filter(
@@ -1106,11 +1119,16 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 telescopicState={telescopicState}
                 lightingTone={deriveLightingTone(roomAnalysis)}
                 orbitResetSignal={orbitResetSignal}
+                viewMode={telescopicViewMode}
+                orbitPreset={telescopicPresetSignal}
                 onStateReport={(rep) =>
                   setTelescopicTelemetry({
                     openPercent: rep.openPercent,
                     roomYawDeg: rep.roomYawDeg,
                     roomZoom: rep.roomZoom,
+                    productYawDeg: rep.productYawDeg ?? 0,
+                    productPitchDeg: rep.productPitchDeg ?? 0,
+                    productZoom: rep.productZoom ?? 1,
                   })
                 }
               />
@@ -1194,12 +1212,33 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 state={telescopicState}
                 openPercent={telescopicTelemetry.openPercent}
                 roomYawDeg={telescopicTelemetry.roomYawDeg}
+                viewMode={telescopicViewMode}
+                productYawDeg={telescopicTelemetry.productYawDeg}
+                productZoom={telescopicTelemetry.productZoom}
                 alignment={doorAlignment}
                 isEditingCorners={isEditingCorners}
                 onChangeState={setTelescopicState}
+                onChangeViewMode={(mode) => {
+                  if (mode === '360') setIsEditingCorners(false);
+                  setTelescopicViewMode(mode);
+                }}
+                onApply360Preset={(yawDeg, pitchDeg, zoom) =>
+                  setTelescopicPresetSignal((prev) => ({
+                    yawDeg,
+                    pitchDeg,
+                    zoom,
+                    seq: (prev?.seq ?? 0) + 1,
+                  }))
+                }
                 onResetRoomOrbit={() => setOrbitResetSignal((n) => n + 1)}
-                onRedrawArea={() => setStep('pen-select')}
-                onToggleEditCorners={() => setIsEditingCorners((v) => !v)}
+                onRedrawArea={() => {
+                  setTelescopicViewMode('room');
+                  setStep('pen-select');
+                }}
+                onToggleEditCorners={() => {
+                  setTelescopicViewMode('room');
+                  setIsEditingCorners((v) => !v);
+                }}
                 onChangeAlignment={setDoorAlignment}
                 onResetAlignment={() => {
                   if (autoAlignmentBaseline) {

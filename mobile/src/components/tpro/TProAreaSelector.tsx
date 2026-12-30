@@ -126,9 +126,37 @@ function deriveEditablePolygonFromStrokes(strokes: TProSelectionStroke[]): TProP
   const boundsArea = bounds.width * bounds.height;
   const hullArea = computePolygonArea(hull);
 
-  // If user drew a balanced freehand loop (> 65% of bbox & reasonably clean vertices), offer cornered quad for clean architectural perspective; else bbox quad
-  if (hull.length === 4 && hullArea >= boundsArea * 0.65) {
-    return hull.map((p) => ({ x: clampUnit(p.x), y: clampUnit(p.y) }));
+  // Extract perspective extreme quad corners from hull when user traces angled jambs/lintel/threshold
+  if (hull.length >= 4 && hullArea >= boundsArea * 0.56) {
+    let tl = hull[0];
+    let tr = hull[0];
+    let br = hull[0];
+    let bl = hull[0];
+    let minSum = Infinity;
+    let maxSum = -Infinity;
+    let maxDiff = -Infinity;
+    let minDiff = Infinity;
+    for (const p of hull) {
+      const sum = p.x + p.y;
+      const diff = p.x - p.y;
+      if (sum < minSum) { minSum = sum; tl = p; }
+      if (sum > maxSum) { maxSum = sum; br = p; }
+      if (diff > maxDiff) { maxDiff = diff; tr = p; }
+      if (diff < minDiff) { minDiff = diff; bl = p; }
+    }
+    const validQuad =
+      tr.x - tl.x > bounds.width * 0.45 &&
+      br.x - bl.x > bounds.width * 0.45 &&
+      bl.y - tl.y > bounds.height * 0.45 &&
+      br.y - tr.y > bounds.height * 0.45;
+    if (validQuad) {
+      return [
+        { x: clampUnit(tl.x), y: clampUnit(tl.y) },
+        { x: clampUnit(tr.x), y: clampUnit(tr.y) },
+        { x: clampUnit(br.x), y: clampUnit(br.y) },
+        { x: clampUnit(bl.x), y: clampUnit(bl.y) },
+      ];
+    }
   }
 
   return [
@@ -832,7 +860,7 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
       strokes: snapshot.strokes,
       polygon: derivedSelection.polygon,
       bounds: derivedSelection.bounds,
-      manuallyAdjusted: snapshot.manuallyAdjusted || snapshot.phase === 'adjust',
+      manuallyAdjusted: snapshot.manuallyAdjusted,
       confirmedAt: Date.now(),
     });
   }, [

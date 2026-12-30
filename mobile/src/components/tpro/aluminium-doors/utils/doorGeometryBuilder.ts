@@ -168,19 +168,61 @@ export function buildSurfaceCanvasTexture(swatch: TrillionsFinishSwatch): THREE.
 /**
  * Generates vertical fluted/reeded glass CanvasTexture matching Single Door-4 (p.15 #4).
  */
+/**
+ * Generates an optical cylindrical-rib normal map for architectural fluted glass
+ * so flutes catch authentic specular reflections without blocking room pixels.
+ */
+export function buildFlutedGlassNormalMap(ribs = 18): THREE.CanvasTexture {
+  const width = 256;
+  const height = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const imgData = ctx.createImageData(width, height);
+    const data = imgData.data;
+    for (let x = 0; x < width; x++) {
+      const phase = ((x / width) * ribs) % 1;
+      const nx = Math.cos(phase * Math.PI) * 0.88;
+      const nz = Math.sqrt(Math.max(0.04, 1 - nx * nx));
+      const rByte = Math.round((nx * 0.5 + 0.5) * 255);
+      const gByte = 128;
+      const bByte = Math.round((nz * 0.5 + 0.5) * 255);
+      for (let y = 0; y < height; y++) {
+        const idx = (y * width + x) * 4;
+        data[idx] = rByte;
+        data[idx + 1] = gByte;
+        data[idx + 2] = bByte;
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function buildFlutedGlassTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const ribs = 22;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const ribs = 18;
     const ribW = canvas.width / ribs;
     for (let i = 0; i < ribs; i++) {
       const grad = ctx.createLinearGradient(i * ribW, 0, (i + 1) * ribW, 0);
-      grad.addColorStop(0, 'rgba(205, 222, 232, 0.78)');
-      grad.addColorStop(0.5, 'rgba(246, 250, 253, 0.42)');
-      grad.addColorStop(1, 'rgba(182, 200, 214, 0.78)');
+      grad.addColorStop(0.0, 'rgba(65, 88, 108, 0.44)');
+      grad.addColorStop(0.18, 'rgba(205, 228, 244, 0.14)');
+      grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.64)');
+      grad.addColorStop(0.65, 'rgba(218, 236, 248, 0.10)');
+      grad.addColorStop(0.92, 'rgba(92, 118, 142, 0.36)');
+      grad.addColorStop(1.0, 'rgba(55, 76, 96, 0.46)');
       ctx.fillStyle = grad;
       ctx.fillRect(i * ribW, 0, ribW + 0.5, canvas.height);
     }

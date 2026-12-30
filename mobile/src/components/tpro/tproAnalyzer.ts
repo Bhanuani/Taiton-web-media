@@ -1,20 +1,24 @@
-import type {
-  TProAluminiumDoorProductSpec,
-  TProChatMessage,
-  TProDetailedRoomAnalysis,
-  TProDoorPlacementResult,
-  TProGeminiModel,
-  TProLightingAnalysis,
-  TProNormalizedBox,
-  TProRoomImageAsset,
-  TProRoomMetrics,
-  TProSelectedDoorOptions,
-  TProSelectionRegion,
+import {
+  TPRO_GEMINI_MODEL_ID,
+  type TProAluminiumDoorProductSpec,
+  type TProChatMessage,
+  type TProDetectedOpeningGeometry,
+  type TProDetailedRoomAnalysis,
+  type TProDoorPlacementResult,
+  type TProGeminiModel,
+  type TProLightingAnalysis,
+  type TProNormalizedBox,
+  type TProPoint,
+  type TProRoomImageAsset,
+  type TProRoomMetrics,
+  type TProSelectedDoorOptions,
+  type TProSelectionRegion,
 } from './tproTypes';
 
 const GEMINI_KEY_STORAGE = 'taiton_tpro_gemini_api_key';
 const GEMINI_MODEL_STORAGE = 'taiton_tpro_gemini_model';
 const GEMINI_TIMEOUT_MS = 25000;
+const ROOM_ANALYSIS_SESSION_CACHE = new Map<string, TProDetailedRoomAnalysis>();
 
 export function getSavedGeminiApiKey(): string {
   try {
@@ -51,11 +55,11 @@ export function clearGeminiApiKey(): void {
 export function getSavedGeminiModel(): TProGeminiModel {
   try {
     const val = window.localStorage.getItem(GEMINI_MODEL_STORAGE);
-    if (val === 'gemini-2.5-pro' || val === 'gemini-2.5-flash') return val;
+    if (val === TPRO_GEMINI_MODEL_ID) return val;
   } catch {
     // ignore
   }
-  return 'gemini-2.5-flash';
+  return TPRO_GEMINI_MODEL_ID;
 }
 
 export function saveGeminiModel(model: TProGeminiModel): void {
@@ -256,7 +260,7 @@ function formatGeminiErrorMessage(status: number | undefined, rawDetail: string)
     return 'Gemini API authentication failed (401/403). Verify API key permissions in Google AI Studio.';
   }
   if (status === 404) {
-    return 'Selected Gemini model endpoint was not found (404). Try switching between Gemini 2.5 Flash and Pro.';
+    return `Gemini model "${TPRO_GEMINI_MODEL_ID}" was not found or is unavailable on this API account (HTTP 404). Verify Gemini Helium access in Google AI Studio.`;
   }
   if (status === 429) {
     return 'Gemini rate limit or quota exceeded (429). Wait a moment and retry.';
@@ -441,21 +445,125 @@ function buildFallbackRoomAnalysis(params: {
   };
 }
 
+function parseNormalizedPoint(raw: unknown): TProPoint | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const x = Number(obj.x);
+  const y = Number(obj.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return {
+    x: Math.max(0.01, Math.min(0.99, x)),
+    y: Math.max(0.01, Math.min(0.99, y)),
+  };
+}
+
+function parseOpeningGeometry(raw: unknown): TProDetectedOpeningGeometry | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const rawCorners = (obj.corners as Record<string, unknown> | undefined) ?? undefined;
+  const tl = rawCorners ? parseNormalizedPoint(rawCorners.tl) : null;
+  const tr = rawCorners ? parseNormalizedPoint(rawCorners.tr) : null;
+  const br = rawCorners ? parseNormalizedPoint(rawCorners.br) : null;
+  const bl = rawCorners ? parseNormalizedPoint(rawCorners.bl) : null;
+  const hasQuad =
+    tl !== null &&
+    tr !== null &&
+    br !== null &&
+    bl !== null &&
+    tr.x - tl.x > 0.04 &&
+    br.x - bl.x > 0.04 &&
+    bl.y - tl.y > 0.05 &&
+    br.y - tr.y > 0.05;
+
+  const rawBounds = (obj.boundaries as Record<string, unknown> | undefined) ?? undefined;
+  const leftX = rawBounds ? Number(rawBounds.leftX) : NaN;
+  const rightX = rawBounds ? Number(rawBounds.rightX) : NaN;
+  const topY = rawBounds ? Number(rawBounds.topY) : NaN;
+  const bottomY = rawBounds ? Number(rawBounds.bottomY) : NaN;
+  const hasBounds =
+    Number.isFinite(leftX) &&
+    Number.isFinite(rightX) &&
+    Number.isFinite(topY) &&
+    Number.isFinite(bottomY) &&
+    rightX > leftX + 0.04 &&
+    bottomY > topY + 0.05;
+
+  const perspDirRaw = String(obj.perspectiveDirection || '').toLowerCase();
+  const perspectiveDirection: TProDetectedOpeningGeometry['perspectiveDirection'] =
+    perspDirRaw === 'angled-left' ||
+    perspDirRaw === 'angled-right' ||
+    perspDirRaw === 'low-angle' ||
+    perspDirRaw === 'high-angle' ||
+    perspDirRaw === 'straight-on'
+      ? perspDirRaw
+      : undefined;
+
+  const facingRaw = String(obj.cameraFacingSide || '').toLowerCase();
+  const cameraFacingSide: TProDetectedOpeningGeometry['cameraFacingSide'] =
+    facingRaw === 'angled-front' ? 'angled-front' : 'front-face';
+
+  const confNum = Number(obj.detectionConfidence);
+
+  return {
+    corners: hasQuad && tl && tr && br && bl ? { tl, tr, br, bl } : undefined,
+    boundaries: hasBounds
+      ? {
+          leftX: Math.max(0.01, Math.min(0.95, leftX)),
+          rightX: Math.max(0.05, Math.min(0.99, rightX)),
+          topY: Math.max(0.01, Math.min(0.95, topY)),
+          bottomY: Math.max(0.05, Math.min(0.99, bottomY)),
+        }
+      : undefined,
+    wallPlane: typeof obj.wallPlane === 'string' ? obj.wallPlane.trim() : undefined,
+    floorIntersection:
+      typeof obj.floorIntersection === 'string' ? obj.floorIntersection.trim() : undefined,
+    cameraViewpoint:
+      typeof obj.cameraViewpoint === 'string' ? obj.cameraViewpoint.trim() : undefined,
+    perspectiveDirection,
+    verticalAlignmentNote:
+      typeof obj.verticalAlignmentNote === 'string'
+        ? obj.verticalAlignmentNote.trim()
+        : undefined,
+    installationDepthEstimate:
+      typeof obj.installationDepthEstimate === 'string'
+        ? obj.installationDepthEstimate.trim()
+        : undefined,
+    cameraFacingSide,
+    detectionConfidence: Number.isFinite(confNum)
+      ? Math.max(0, Math.min(1, confNum))
+      : undefined,
+    uncertainGeometry: Array.isArray(obj.uncertainGeometry)
+      ? obj.uncertainGeometry.map((s) => String(s).trim()).filter(Boolean).slice(0, 5)
+      : undefined,
+  };
+}
+
 export async function analyzeRoomImageForDoor(params: {
   imageAsset: TProRoomImageAsset;
   signal?: AbortSignal;
 }): Promise<TProDetailedRoomAnalysis> {
   const { imageAsset, signal } = params;
-  const metrics = await extractImageMetrics(imageAsset.dataUrl);
   const apiKey = getSavedGeminiApiKey();
   const model = getSavedGeminiModel();
+  const b64 = imageAsset.dataUrl || '';
+  const b64Head = b64.slice(0, 64);
+  const b64Mid = b64.slice(Math.floor(b64.length * 0.5), Math.floor(b64.length * 0.5) + 64);
+  const b64Tail = b64.slice(Math.max(0, b64.length - 64));
+  const contentFingerprint = `${imageAsset.width}x${imageAsset.height}:${b64.length}:${b64Head}:${b64Mid}:${b64Tail}`;
+  const cacheKey = `${contentFingerprint}:${model}:${apiKey ? 'auth' : 'nokey'}`;
+  const cached = ROOM_ANALYSIS_SESSION_CACHE.get(cacheKey);
+  if (cached && cached.apiStatus === 'success') {
+    return cached;
+  }
+
+  const metrics = await extractImageMetrics(imageAsset.dataUrl);
 
   if (!apiKey) {
     return buildFallbackRoomAnalysis({
       metrics,
       apiStatus: 'fallback-no-key',
       apiErrorMessage:
-        'No Gemini API key configured. Offline metrics active — add a Gemini API key in Settings for live AI vision analysis.',
+        'No Gemini API key configured. Offline preservation mode active — add a Google AI Studio key in Settings to run Gemini Helium room intelligence.',
     });
   }
 
@@ -473,13 +581,13 @@ export async function analyzeRoomImageForDoor(params: {
     });
   }
 
-  const prompt = `You are TAITON T-Pro's architectural room analyst for Aluminium Door installation planning.
-Analyze ONLY what is genuinely visible in the uploaded photograph.
+  const prompt = `You are TAITON T-Pro's architectural Room Intelligence Engine.
+Analyze ONLY what is genuinely visible in this uploaded room photograph for doorway product installation.
 
 STRICT RULES:
-1. The uploaded room photograph is the fixed reference. Do NOT propose redesigning walls, flooring, ceiling, lighting, or existing objects.
-2. Do NOT claim exact measurements from a single photo. Clearly qualify any spatial size as approximate and request site verification.
-3. Focus on identifying boundaries, openings, perspective, lighting, shadows, and usable area for an Aluminium Door.
+1. The original uploaded photograph is IMMUTABLE. Never propose regenerating, blurring, repainting, or modifying surrounding walls, floors, ceilings, shelves, wiring, or objects.
+2. Do NOT fabricate exact physical measurements in mm or feet from a single 2D photo.
+3. Return normalized [0..1] top-left image coordinates for the primary architectural doorway/installation opening corners and boundaries.
 
 Return STRICT valid JSON matching this schema:
 {
@@ -488,8 +596,26 @@ Return STRICT valid JSON matching this schema:
   "floorBoundary": "Visible floor plane description and threshold line notes",
   "ceilingBoundary": "Visible ceiling/lintel boundary notes",
   "existingDoorsAndWindows": ["Existing visible doors, windows, or empty openings"],
-  "availableInstallArea": "Description of the suitable Aluminium Door opening span",
+  "availableInstallArea": "Description of the suitable installation opening span",
   "suggestedInstallBox": { "x": 0.25, "y": 0.2, "width": 0.35, "height": 0.6 },
+  "openingGeometry": {
+    "corners": {
+      "tl": { "x": 0.25, "y": 0.2 },
+      "tr": { "x": 0.60, "y": 0.2 },
+      "br": { "x": 0.60, "y": 0.8 },
+      "bl": { "x": 0.25, "y": 0.8 }
+    },
+    "boundaries": { "leftX": 0.25, "rightX": 0.60, "topY": 0.2, "bottomY": 0.8 },
+    "wallPlane": "Description of wall plane orientation relative to camera",
+    "floorIntersection": "Where wall opening threshold meets floor tiles/skirting",
+    "cameraViewpoint": "Camera height and lateral offset relative to opening",
+    "perspectiveDirection": "straight-on" | "angled-left" | "angled-right" | "low-angle" | "high-angle",
+    "verticalAlignmentNote": "Vertical plumb vs lens tilt observation",
+    "installationDepthEstimate": "Approximate jamb/lintel reveal depth cue (qualitative, never exact mm)",
+    "cameraFacingSide": "front-face" | "angled-front",
+    "detectionConfidence": number (0.0 to 1.0),
+    "uncertainGeometry": ["Any occluded/ambiguous boundary notes if applicable"]
+  },
   "perspectiveAndAngle": {
     "summary": "Brief description of camera angle and wall perspective",
     "cameraElevation": "eye-level | slightly low | slightly high",
@@ -508,7 +634,7 @@ Return STRICT valid JSON matching this schema:
   "estimatedDimensions": "Approximate visual proportion estimate only (never exact)",
   "measurementDisclaimer": "Explicit warning that physical site measurements are required before ordering.",
   "warnings": ["Installation or swing/clearance cautions visible in the space"],
-  "recommendations": ["Practical Aluminium Door placement suggestions preserving the room"]
+  "recommendations": ["Practical placement suggestions preserving the room"]
 }`;
 
   const response = await callGeminiGenerateContent({
@@ -557,7 +683,19 @@ Return STRICT valid JSON matching this schema:
       ? lightDirRaw
       : 'top';
 
-  return {
+  const parsedOpeningGeometry = parseOpeningGeometry(parsed.openingGeometry);
+  const derivedBoxFromQuad = parsedOpeningGeometry?.corners
+    ? (() => {
+        const c = parsedOpeningGeometry.corners;
+        const minX = Math.min(c.tl.x, c.bl.x);
+        const maxX = Math.max(c.tr.x, c.br.x);
+        const minY = Math.min(c.tl.y, c.tr.y);
+        const maxY = Math.max(c.bl.y, c.br.y);
+        return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+      })()
+    : undefined;
+
+  const analysisResult: TProDetailedRoomAnalysis = {
     id: `room-gemini-${Date.now()}`,
     source: 'gemini-vision',
     apiStatus: 'success',
@@ -568,9 +706,11 @@ Return STRICT valid JSON matching this schema:
     ceilingBoundary: String(parsed.ceilingBoundary || 'Ceiling/upper boundary detected.').trim(),
     existingDoorsAndWindows: toStringArray(parsed.existingDoorsAndWindows, ['None specifically noted.']),
     availableInstallArea: String(
-      parsed.availableInstallArea || 'Usable opening zone detected for Aluminium Door placement.',
+      parsed.availableInstallArea || 'Usable opening zone detected for product placement.',
     ).trim(),
-    suggestedInstallBox: clampNormalizedBox(parsed.suggestedInstallBox),
+    suggestedInstallBox:
+      clampNormalizedBox(parsed.suggestedInstallBox) ?? clampNormalizedBox(derivedBoxFromQuad),
+    openingGeometry: parsedOpeningGeometry,
     perspectiveAndAngle: {
       summary: String(rawPersp.summary || 'Neutral architectural perspective.').trim(),
       cameraElevation: String(rawPersp.cameraElevation || 'eye-level').trim(),
@@ -606,6 +746,13 @@ Return STRICT valid JSON matching this schema:
     metrics,
     analyzedAt: Date.now(),
   };
+
+  if (ROOM_ANALYSIS_SESSION_CACHE.size >= 8) {
+    const firstKey = ROOM_ANALYSIS_SESSION_CACHE.keys().next().value;
+    if (firstKey) ROOM_ANALYSIS_SESSION_CACHE.delete(firstKey);
+  }
+  ROOM_ANALYSIS_SESSION_CACHE.set(cacheKey, analysisResult);
+  return analysisResult;
 }
 
 export async function generateDoorPlacementPlan(params: {

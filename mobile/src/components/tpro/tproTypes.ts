@@ -26,7 +26,8 @@ export interface TProProductCategoryOption {
   description: string;
 }
 
-export type TProGeminiModel = 'gemini-2.5-flash' | 'gemini-2.5-pro';
+export const TPRO_GEMINI_MODEL_ID = 'gemini-helium' as const;
+export type TProGeminiModel = typeof TPRO_GEMINI_MODEL_ID;
 
 export interface TProRoomImageAsset {
   id: string;
@@ -97,6 +98,30 @@ export interface TProLightingAnalysis {
 
 export type TProApiStatus = 'success' | 'fallback-no-key' | 'api-error';
 
+export interface TProDetectedOpeningGeometry {
+  corners?: {
+    tl: TProPoint;
+    tr: TProPoint;
+    br: TProPoint;
+    bl: TProPoint;
+  };
+  boundaries?: {
+    leftX: number;
+    rightX: number;
+    topY: number;
+    bottomY: number;
+  };
+  wallPlane?: string;
+  floorIntersection?: string;
+  cameraViewpoint?: string;
+  perspectiveDirection?: 'straight-on' | 'angled-left' | 'angled-right' | 'low-angle' | 'high-angle';
+  verticalAlignmentNote?: string;
+  installationDepthEstimate?: string;
+  cameraFacingSide?: 'front-face' | 'angled-front';
+  detectionConfidence?: number;
+  uncertainGeometry?: string[];
+}
+
 export interface TProDetailedRoomAnalysis {
   id: string;
   source: 'gemini-vision' | 'local-fallback';
@@ -111,6 +136,7 @@ export interface TProDetailedRoomAnalysis {
   existingDoorsAndWindows: string[];
   availableInstallArea: string;
   suggestedInstallBox?: TProNormalizedBox;
+  openingGeometry?: TProDetectedOpeningGeometry;
   perspectiveAndAngle: TProPerspectiveAnalysis;
   lightingAndShadows: TProLightingAnalysis;
   existingObjects: string[];
