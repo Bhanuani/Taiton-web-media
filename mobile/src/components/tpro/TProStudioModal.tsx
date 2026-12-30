@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Camera,
   CheckCircle2,
   DoorOpen,
   KeyRound,
   MessageSquare,
-  PenTool,
-  RotateCcw,
   Scan,
   Send,
   SlidersHorizontal,
@@ -25,15 +22,40 @@ import {
   saveGeminiApiKey,
   saveGeminiModel,
 } from './tproAnalyzer';
-import {
-  buildInitialDoorOptions,
-  getAvailableAluminiumDoorProducts,
-  resolveDoorVisualConfig,
-} from './tproDoorCatalog';
-import type { TProDoorGeometrySpec } from './tproDoorGeometry';
 import { TProAreaSelector } from './TProAreaSelector';
 import { TProRoomScene3D } from './TProRoomScene3D';
 import { TProUploadCategoryStep } from './TProUploadCategoryStep';
+import { TelescopicConfigurationPanel } from './telescopic-sliding/components/TelescopicConfigurationPanel';
+import { TelescopicSetupStep } from './telescopic-sliding/components/TelescopicSetupStep';
+import {
+  getTelescopicConfigSpec,
+  getTelescopicSupportedFinishes,
+} from './telescopic-sliding/data/tavicTelescopicCatalog';
+import type { TelescopicSystemState } from './telescopic-sliding/data/tavicTelescopicTypes';
+import { recommendTelescopicDirection } from './telescopic-sliding/engine/telescopicKinematics';
+import { TProTelescopicScene3D } from './telescopic-sliding/scene/TProTelescopicScene3D';
+import { DoorCatalogueGrid } from './aluminium-doors/components/DoorCatalogueGrid';
+import { DoorConfigurationPanel } from './aluminium-doors/components/DoorConfigurationPanel';
+import { DoorTypeAndSizeStep } from './aluminium-doors/components/DoorTypeAndSizeStep';
+import { getDesignsForCategoryMode } from './aluminium-doors/data/aluminiumDoorCatalog';
+import { getProfileSpec, TRILLIONS_PROFILE_SERIES } from './aluminium-doors/data/aluminiumDoorDimensions';
+import { getFinishSwatch } from './aluminium-doors/data/aluminiumDoorFinishes';
+import {
+  getHardwareFinishHex,
+  resolveHandleVariant,
+  resolveHingeCompatibleOptions,
+} from './aluminium-doors/data/aluminiumDoorHardware';
+import type {
+  OpeningDimensionInput,
+  TrillionsDoorDesignRecord,
+  TrillionsProfileCode,
+} from './aluminium-doors/data/aluminiumDoorTypes';
+import { validateDoorSelection } from './aluminium-doors/data/aluminiumDoorValidation';
+import type { StudioInteractionMode } from './aluminium-doors/scene/DoorInteractionController';
+import {
+  estimateAutoDoorAlignment,
+  type TProDoorAlignment,
+} from './aluminium-doors/utils/doorPerspectiveAligner';
 import type {
   TProAluminiumDoorProductSpec,
   TProChatMessage,
@@ -42,9 +64,7 @@ import type {
   TProFlowStep,
   TProGeminiModel,
   TProProductCategoryId,
-  TProResolvedDoorVisuals,
   TProRoomImageAsset,
-  TProSelectedDoorOptions,
   TProSelectionRegion,
 } from './tproTypes';
 
@@ -59,36 +79,6 @@ const GEMINI_MODELS: readonly { id: TProGeminiModel; label: string }[] = [
   { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
   { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
 ];
-
-function mapVisualsToGeometrySpec(
-  visuals: TProResolvedDoorVisuals
-): Omit<TProDoorGeometrySpec, 'width' | 'height' | 'depth'> {
-  const profileStyle: TProDoorGeometrySpec['profileStyle'] =
-    visuals.profileStyle === 'framed' ? 'mid-rail' : visuals.profileStyle;
-
-  const handleStyle: TProDoorGeometrySpec['handleStyle'] =
-    visuals.handleStyle === 'bar'
-      ? 'pull-bar'
-      : visuals.handleStyle === 'flush'
-      ? 'recessed'
-      : 'lever';
-
-  return {
-    mechanism: visuals.mechanism,
-    leafCount: visuals.panelCount,
-    profileStyle,
-    profileColorHex: visuals.frameColorHex,
-    profileMetalness: visuals.metalness,
-    profileRoughness: visuals.roughness,
-    glassColorHex: visuals.glassTintHex,
-    glassOpacity: visuals.glassOpacity,
-    glassRoughness: visuals.frosted ? 0.44 : 0.08,
-    handleColorHex:
-      visuals.frameColorHex.toLowerCase() === '#25282e' ? '#1B1D22' : '#D0D6DE',
-    handleStyle,
-    hingeSide: visuals.hingeSide,
-  };
-}
 
 function deriveLightingTone(
   analysis: TProDetailedRoomAnalysis | null
@@ -110,50 +100,90 @@ function createOfflineAnalysisStub(asset: TProRoomImageAsset): TProDetailedRoomA
     id: `room-offline-${Date.now()}`,
     source: 'local-fallback',
     apiStatus: 'fallback-no-key',
-    roomSummary: 'Manual offline mode active. Original uploaded room photograph preserved outside marked door zone.',
-    wallBoundaries: ['Wall plane preserved outside selected doorway boundaries.'],
-    floorBoundary: 'Align door bottom threshold cleanly along marked opening bottom line.',
-    ceilingBoundary: 'Original ceiling preserved untouched.',
-    existingDoorsAndWindows: ['Existing structure outside marked area remains unaltered.'],
-    availableInstallArea: 'User-confirmed Pen/Polygon opening region.',
+    roomSummary:
+      'Local preservation mode active. Original uploaded photograph remains unaltered outside the marked opening.',
+    wallBoundaries: ['Existing surrounding wall surfaces preserved.'],
+    floorBoundary: 'Door threshold aligns along the bottom line of the user selection.',
+    ceilingBoundary: 'Original ceiling and upper architectural trim remain untouched.',
+    existingDoorsAndWindows: ['Unmarked openings remain unchanged.'],
+    availableInstallArea: 'User-entered site dimensions & Pen/Polygon opening region.',
     perspectiveAndAngle: {
-      summary: 'Preserved original photograph camera perspective.',
+      summary: 'Preserved original room photograph perspective.',
       cameraElevation: 'eye-level',
       horizontalTiltDeg: 0,
       verticalTiltDeg: 0,
     },
     lightingAndShadows: {
-      summary: 'Neutral studio fill matched to original photograph.',
-      ambientBrightness: 0.72,
+      summary: 'Neutral indoor directional fill preserving room lighting.',
+      ambientBrightness: 0.75,
       lightDirection: 'top',
-      shadowDirection: 'Soft downward threshold floor shadow.',
+      shadowDirection: 'Soft downward threshold contact shadow.',
       colorTemperatureHex: '#FFFFFF',
     },
-    existingObjects: ['All room furniture and objects preserved untouched.'],
-    architecturalElements: ['Existing framing kept intact outside doorway selection.'],
-    estimatedDimensions: `Source resolution ${asset.width}x${asset.height}px — visual placement scale only.`,
+    existingObjects: ['Furniture and surrounding fixtures preserved untouched.'],
+    architecturalElements: ['Walls, flooring, and trim retained unaltered.'],
+    estimatedDimensions: `Source image ${asset.width}x${asset.height}px — visual proportion reference only (actual site dimensions entered manually).`,
     measurementDisclaimer:
-      'Dimensions cannot be measured reliably from a single 2D photo. Verify exact site opening measurements before ordering.',
-    warnings: ['Confirm plumb wall jambs and level finished floor on site before fabrication.'],
-    recommendations: ['Drag the door 360° or tap it to inspect hinge/sliding clearance.'],
+      'Dimensions estimated visually from a single photo cannot replace site measurement. Confirm plumb wall jambs and finished opening tolerances on site.',
+    warnings: ['Verify plumb jambs, floor level, and opening direction clearance on site.'],
+    recommendations: ['Switch between Room Mode and 360° Inspect below the viewport.'],
     metrics: {
-      brightness: 0.72,
+      brightness: 0.75,
       warmth: 0,
       coolToneRatio: 0.5,
       edgeDensity: 0.3,
       dominantHex: '#E5E7EB',
       wallHex: '#F3F4F6',
       floorHex: '#D1D5DB',
-      accentHex: '#AEB6C0',
+      accentHex: '#1C1E22',
       aspectRatio: asset.width / Math.max(1, asset.height),
     },
     analyzedAt: Date.now(),
   };
 }
 
-export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose }) => {
-  const availableDoors = useMemo(() => getAvailableAluminiumDoorProducts(), []);
+function buildAnalyzerDoorAdapter(
+  design: TrillionsDoorDesignRecord,
+  profileCode: TrillionsProfileCode,
+  finishCode: string,
+  dims: OpeningDimensionInput
+): TProAluminiumDoorProductSpec {
+  const profile = getProfileSpec(profileCode);
+  return {
+    id: design.productId,
+    isDevelopmentPlaceholder: false,
+    productCode: `${design.productCode} / Series ${profile.profileCode}`,
+    name: `${design.productName} (Series ${profile.profileCode}, ${profile.doorLeafThicknessMm}mm leaf / ${profile.frameSizeMm}mm frame)`,
+    subtitle: `${design.collectionName} · Finish ${finishCode} · ${dims.widthMm}x${dims.heightMm}mm · Opening: ${dims.openingDirection}`,
+    defaultMechanism: 'hinged',
+    defaultHingeSide: dims.hingeSide,
+    defaultOptions: {
+      profileFinish: finishCode,
+    },
+    customizationGroups: [],
+  };
+}
 
+function buildAnalyzerTelescopicAdapter(
+  state: TelescopicSystemState
+): TProAluminiumDoorProductSpec {
+  const cfg = getTelescopicConfigSpec(state.configId);
+  return {
+    id: `tavic-telescopic-${state.configId}`,
+    isDevelopmentPlaceholder: false,
+    productCode: cfg.catalogueCode,
+    name: `${cfg.catalogueCode} — ${cfg.label}`,
+    subtitle: `${cfg.trackCount} Tracks · ${state.finishCode} · Handle ${state.handleSku} (${state.opening.handleSide}) · ${state.opening.widthMm}x${state.opening.heightMm}mm`,
+    defaultMechanism: 'sliding',
+    defaultHingeSide: state.opening.handleSide,
+    defaultOptions: {
+      profileFinish: state.finishCode,
+    },
+    customizationGroups: [],
+  };
+}
+
+export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose }) => {
   const [step, setStep] = useState<TProFlowStep>('upload');
   const [imageAsset, setImageAsset] = useState<TProRoomImageAsset | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<TProProductCategoryId | null>(null);
@@ -163,18 +193,71 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   const [placementResult, setPlacementResult] = useState<TProDoorPlacementResult | null>(null);
   const [placementError, setPlacementError] = useState<string | null>(null);
 
-  const [activeDoorProduct, setActiveDoorProduct] = useState<TProAluminiumDoorProductSpec>(
-    () => availableDoors[0]
-  );
-  const [selectedOptions, setSelectedOptions] = useState<TProSelectedDoorOptions>(() =>
-    buildInitialDoorOptions(availableDoors[0])
-  );
+  // Step 3 & 4 Catalogue-Driven Configuration State
+  const [isDoubleDoor, setIsDoubleDoor] = useState(false);
+  const [dimensions, setDimensions] = useState<OpeningDimensionInput>({
+    unit: 'mm',
+    widthMm: 915,
+    heightMm: 2134,
+    wallDepthMm: null,
+    openingDirection: 'inside',
+    hingeSide: 'left',
+  });
 
-  const [isDoorOpen, setIsDoorOpen] = useState(false);
+  const [selectedDesign, setSelectedDesign] = useState<TrillionsDoorDesignRecord>(
+    () => getDesignsForCategoryMode(false)[0]
+  );
+  const [selectedProfileCode, setSelectedProfileCode] = useState<TrillionsProfileCode>('50-38');
+  const [selectedFinishCode, setSelectedFinishCode] = useState<string>(
+    () => getDesignsForCategoryMode(false)[0].defaultFinishCode
+  );
+  const [handleSku, setHandleSku] = useState<string>('TR-L5-76');
+  const [handleFinishCode, setHandleFinishCode] = useState<string>('Black');
+  const [hingeSku, setHingeSku] = useState<string>('TA-3DCH');
+  const [hingeFinishCode, setHingeFinishCode] = useState<string>('BLACK');
+
+  // 3D Viewport Interaction & Alignment State
+  const [doorAlignment, setDoorAlignment] = useState<TProDoorAlignment | null>(null);
+  const [autoAlignmentBaseline, setAutoAlignmentBaseline] =
+    useState<TProDoorAlignment | null>(null);
+  const [isEditingCorners, setIsEditingCorners] = useState(false);
+  const [interactionMode, setInteractionMode] = useState<StudioInteractionMode>('room-placement');
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
   const [orbitResetSignal, setOrbitResetSignal] = useState(0);
-  const [orbitState, setOrbitState] = useState({ yawDeg: 0, zoom: 1 });
+  const [orbitState, setOrbitState] = useState({
+    yawDeg: 0,
+    zoom: 1,
+    roomYawDeg: 0,
+    roomPitchDeg: 0,
+    roomZoom: 1,
+  });
   const [bottomTab, setBottomTab] = useState<StudioBottomTab>('customize');
 
+  // Telescopic Sliding System Configuration State (separate from Aluminium Door)
+  const [telescopicState, setTelescopicState] = useState<TelescopicSystemState>({
+    configId: '2+1',
+    duty: 'normal-60kg',
+    finishCode: 'BM',
+    handleSku: 'TAV-HL-35',
+    handleFinishCode: 'BM',
+    glassTypeId: 'aqua-tint',
+    includeLock: false,
+    opening: {
+      unit: 'mm',
+      widthMm: 2400,
+      heightMm: 2400,
+      handleSide: 'right',
+      directionConfirmedByUser: false,
+    },
+  });
+  const [telescopicTelemetry, setTelescopicTelemetry] = useState({
+    openPercent: 0,
+    roomYawDeg: 0,
+    roomZoom: 1,
+  });
+
+  // Settings & Chat
   const [showKeySettings, setShowKeySettings] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [hasSavedKey, setHasSavedKey] = useState(() => Boolean(getSavedGeminiApiKey()));
@@ -195,13 +278,72 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
     return () => cancelPendingRequest();
   }, [cancelPendingRequest]);
 
-  const handleSelectDoorProduct = useCallback((product: TProAluminiumDoorProductSpec) => {
-    setActiveDoorProduct(product);
-    setSelectedOptions(buildInitialDoorOptions(product));
-    setIsDoorOpen(false);
+  // Keep active profile & hinge synchronized whenever design/dimensions change
+  const activeProfile = useMemo(() => {
+    const val = validateDoorSelection(dimensions, selectedDesign.isDoubleDoor, selectedDesign);
+    const curValid = val.compatibleProfiles.find(
+      (c) => c.compatible && c.profile.profileCode === selectedProfileCode
+    );
+    if (curValid) return curValid.profile;
+    const firstValid = val.compatibleProfiles.find((c) => c.compatible);
+    return firstValid ? firstValid.profile : getProfileSpec(selectedDesign.defaultProfileCode);
+  }, [dimensions, selectedDesign, selectedProfileCode]);
+
+  const syncHardwareForProfile = useCallback(
+    (profCode: TrillionsProfileCode) => {
+      const prof = getProfileSpec(profCode);
+      const hinges = resolveHingeCompatibleOptions(prof.hingeCodes);
+      if (hinges.length > 0 && !hinges.some((h) => h.sku === hingeSku)) {
+        setHingeSku(hinges[0].sku);
+        setHingeFinishCode(hinges[0].finishCodes[0] ?? 'BM');
+      }
+    },
+    [hingeSku]
+  );
+
+  const handleChangeDoorType = useCallback((doubleMode: boolean) => {
+    setIsDoubleDoor(doubleMode);
+    setDimensions((prev) => ({
+      ...prev,
+      widthMm: doubleMode
+        ? prev.widthMm <= 1220
+          ? 1800
+          : prev.widthMm
+        : prev.widthMm > 1220
+        ? 915
+        : prev.widthMm,
+    }));
+    const firstMatching = getDesignsForCategoryMode(doubleMode)[0];
+    if (firstMatching) {
+      setSelectedDesign(firstMatching);
+      setSelectedFinishCode(firstMatching.defaultFinishCode);
+      setSelectedProfileCode(firstMatching.defaultProfileCode);
+      setHandleSku(firstMatching.defaultHandleSku);
+    }
+    setLeftOpen(false);
+    setRightOpen(false);
   }, []);
 
-  // Capture-phase Android hardware back button handling
+  const handleSelectDesign = useCallback(
+    (design: TrillionsDoorDesignRecord) => {
+      setSelectedDesign(design);
+      setSelectedFinishCode(design.defaultFinishCode);
+      const val = validateDoorSelection(dimensions, design.isDoubleDoor, design);
+      const nextProf =
+        val.compatibleProfiles.find(
+          (c) => c.compatible && c.profile.profileCode === design.defaultProfileCode
+        )?.profile.profileCode ??
+        val.compatibleProfiles.find((c) => c.compatible)?.profile.profileCode ??
+        design.defaultProfileCode;
+      setSelectedProfileCode(nextProf);
+      syncHardwareForProfile(nextProf);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [dimensions, syncHardwareForProfile]
+  );
+
+  // Android Hardware Back & Escape Navigation across all 6 workflow steps
   useEffect(() => {
     if (!open) return;
 
@@ -221,6 +363,18 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         return;
       }
       if (step === 'pen-select') {
+        setStep(selectedCategory === 'telescopic-sliding' ? 'telescopic-setup' : 'design-select');
+        return;
+      }
+      if (step === 'telescopic-setup') {
+        setStep('category-select');
+        return;
+      }
+      if (step === 'design-select') {
+        setStep('door-type-size');
+        return;
+      }
+      if (step === 'door-type-size') {
         setStep('category-select');
         return;
       }
@@ -252,7 +406,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       window.removeEventListener('taiton:android-back', handleAndroidBack, { capture: true });
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [cancelPendingRequest, onClose, open, showKeySettings, step]);
+  }, [cancelPendingRequest, onClose, open, selectedCategory, showKeySettings, step]);
 
   const handleImageReady = useCallback(
     (asset: TProRoomImageAsset) => {
@@ -262,9 +416,13 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       setRoomAnalysis(null);
       setAnalysisError(null);
       setSelectionRegion(null);
+      setDoorAlignment(null);
+      setAutoAlignmentBaseline(null);
+      setIsEditingCorners(false);
       setPlacementResult(null);
       setPlacementError(null);
-      setIsDoorOpen(false);
+      setLeftOpen(false);
+      setRightOpen(false);
       setStep('category-select');
     },
     [cancelPendingRequest]
@@ -282,7 +440,8 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   }, [cancelPendingRequest]);
 
   const runRoomAnalysis = useCallback(
-    async (asset: TProRoomImageAsset) => {
+    async (asset: TProRoomImageAsset, categoryOverride?: TProProductCategoryId) => {
+      const targetCategory = categoryOverride ?? selectedCategory ?? 'aluminium-door';
       cancelPendingRequest();
       const ctrl = new AbortController();
       abortControllerRef.current = ctrl;
@@ -298,7 +457,6 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         if (ctrl.signal.aborted) return;
         setRoomAnalysis(result);
 
-        // Honest error handling: never silently report success if Gemini API failed
         if (result.apiStatus === 'api-error') {
           setAnalysisError(
             result.apiErrorMessage ||
@@ -307,24 +465,48 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           return;
         }
 
-        setStep('pen-select');
+        if (targetCategory === 'telescopic-sliding') {
+          setTelescopicState((prev) => {
+            if (prev.opening.directionConfirmedByUser) return prev;
+            const rec = recommendTelescopicDirection(
+              prev.configId,
+              result.suggestedInstallBox,
+              result
+            );
+            return {
+              ...prev,
+              opening: {
+                ...prev.opening,
+                handleSide: rec.recommendedHandleSide,
+              },
+            };
+          });
+          setStep('telescopic-setup');
+        } else {
+          setStep('door-type-size');
+        }
       } catch (err) {
         if (ctrl.signal.aborted) return;
-        const msg =
+        setAnalysisError(
           err instanceof Error
             ? err.message
-            : 'Room analysis failed. Please check your Gemini API configuration.';
-        setAnalysisError(msg);
+            : 'Room analysis failed. Verify Gemini settings or continue with site measurements.'
+        );
       }
     },
-    [cancelPendingRequest]
+    [cancelPendingRequest, selectedCategory]
   );
 
   const handleSelectCategory = useCallback(
     (categoryId: TProProductCategoryId) => {
-      if (categoryId !== 'aluminium-door' || !imageAsset) return;
+      if (
+        (categoryId !== 'aluminium-door' && categoryId !== 'telescopic-sliding') ||
+        !imageAsset
+      ) {
+        return;
+      }
       setSelectedCategory(categoryId);
-      void runRoomAnalysis(imageAsset);
+      void runRoomAnalysis(imageAsset, categoryId);
     },
     [imageAsset, runRoomAnalysis]
   );
@@ -345,47 +527,91 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         setRoomAnalysis(analysisForPlacement);
       }
 
+      const isTelescopic = selectedCategory === 'telescopic-sliding';
+      const adapterSpec = isTelescopic
+        ? buildAnalyzerTelescopicAdapter(telescopicState)
+        : buildAnalyzerDoorAdapter(
+            selectedDesign,
+            activeProfile.profileCode,
+            selectedFinishCode,
+            dimensions
+          );
+      const optionFinish = isTelescopic ? telescopicState.finishCode : selectedFinishCode;
+
       try {
-        const placed = await generateDoorPlacementPlan({
-          imageAsset,
-          roomAnalysis: analysisForPlacement,
-          selectionRegion: region,
-          doorProduct: activeDoorProduct,
-          selectedOptions,
-          signal: ctrl.signal,
-        });
+        const [placed, autoAlign] = await Promise.all([
+          generateDoorPlacementPlan({
+            imageAsset,
+            roomAnalysis: analysisForPlacement,
+            selectionRegion: region,
+            doorProduct: adapterSpec,
+            selectedOptions: { profileFinish: optionFinish },
+            signal: ctrl.signal,
+          }),
+          estimateAutoDoorAlignment(imageAsset, region, analysisForPlacement),
+        ]);
         if (ctrl.signal.aborted) return;
         setPlacementResult(placed);
+        setDoorAlignment(autoAlign);
+        setAutoAlignmentBaseline(autoAlign);
+        setIsEditingCorners(false);
         if (placed.apiStatus === 'api-error') {
           setPlacementError(
-            placed.apiErrorMessage || 'Gemini placement advisory check encountered an error.'
+            placed.apiErrorMessage || 'Gemini placement verification returned an error.'
           );
         }
-        setIsDoorOpen(false);
+        setInteractionMode('room-placement');
+        setLeftOpen(false);
+        setRightOpen(false);
         setOrbitResetSignal((n) => n + 1);
         setBottomTab('customize');
         setStep('studio');
       } catch (err) {
         if (ctrl.signal.aborted) return;
-        setPlacementError(
-          err instanceof Error ? err.message : 'Unable to finalize AI placement notes.'
+        const fallbackAlign = await estimateAutoDoorAlignment(
+          imageAsset,
+          region,
+          analysisForPlacement
         );
-        setIsDoorOpen(false);
+        setDoorAlignment(fallbackAlign);
+        setAutoAlignmentBaseline(fallbackAlign);
+        setIsEditingCorners(false);
+        setPlacementError(
+          err instanceof Error ? err.message : 'Unable to fetch Gemini placement guidance.'
+        );
+        setInteractionMode('room-placement');
+        setLeftOpen(false);
+        setRightOpen(false);
         setOrbitResetSignal((n) => n + 1);
         setStep('studio');
       }
     },
-    [activeDoorProduct, cancelPendingRequest, imageAsset, roomAnalysis, selectedOptions]
+    [
+      activeProfile.profileCode,
+      cancelPendingRequest,
+      dimensions,
+      imageAsset,
+      roomAnalysis,
+      selectedCategory,
+      selectedDesign,
+      selectedFinishCode,
+      telescopicState,
+    ]
   );
 
-  const doorVisuals = useMemo(
-    () => resolveDoorVisualConfig(activeDoorProduct, selectedOptions),
-    [activeDoorProduct, selectedOptions]
+  const activeSwatch = useMemo(
+    () => getFinishSwatch(selectedFinishCode),
+    [selectedFinishCode]
   );
 
-  const doorGeometrySpec = useMemo(
-    () => mapVisualsToGeometrySpec(doorVisuals),
-    [doorVisuals]
+  const resolvedHandleHex = useMemo(
+    () => resolveHandleVariant(handleSku, handleFinishCode).hex,
+    [handleFinishCode, handleSku]
+  );
+
+  const resolvedHingeHex = useMemo(
+    () => getHardwareFinishHex(hingeFinishCode),
+    [hingeFinishCode]
   );
 
   const handleSaveApiSettings = useCallback(() => {
@@ -412,6 +638,15 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       if (!trimmed || chatLoading || !imageAsset) return;
 
       const analysisForChat = roomAnalysis ?? createOfflineAnalysisStub(imageAsset);
+      const isTelescopic = selectedCategory === 'telescopic-sliding';
+      const adapterSpec = isTelescopic
+        ? buildAnalyzerTelescopicAdapter(telescopicState)
+        : buildAnalyzerDoorAdapter(
+            selectedDesign,
+            activeProfile.profileCode,
+            selectedFinishCode,
+            dimensions
+          );
 
       const userMsg: TProChatMessage = {
         id: `msg-${Date.now()}`,
@@ -429,8 +664,8 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           question: trimmed,
           roomAnalysis: analysisForChat,
           placementResult,
-          doorProduct: activeDoorProduct,
-          selectedOptions,
+          doorProduct: adapterSpec,
+          selectedOptions: { profileFinish: selectedFinishCode },
           history: nextHistory,
         });
 
@@ -465,14 +700,18 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       }
     },
     [
-      activeDoorProduct,
+      activeProfile.profileCode,
       chatInput,
       chatLoading,
       chatMessages,
+      dimensions,
       imageAsset,
       placementResult,
       roomAnalysis,
-      selectedOptions,
+      selectedCategory,
+      selectedDesign,
+      selectedFinishCode,
+      telescopicState,
     ]
   );
 
@@ -480,16 +719,30 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
   const headerSubtitle =
     step === 'upload'
-      ? 'Upload your room → Select opening'
+      ? 'Step 1 · Upload your room photo'
       : step === 'category-select'
-      ? 'Select product to install'
+      ? 'Step 2 · Choose product category'
       : step === 'analyzing'
-      ? 'Analyzing room geometry & light'
+      ? 'Reading room lighting & perspective'
+      : step === 'telescopic-setup'
+      ? 'Step 3 · TAVIC Configuration & Opening Size'
+      : step === 'door-type-size'
+      ? 'Step 3 · Single/Double & Opening Size'
+      : step === 'design-select'
+      ? 'Step 4 · Select Catalogue Design'
       : step === 'pen-select'
-      ? 'Draw area around door opening'
+      ? 'Draw & adjust wall opening before confirming'
       : step === 'placing'
-      ? 'Aligning Aluminium Door in 3D'
-      : 'Rotate door 360° · Tap door to open';
+      ? selectedCategory === 'telescopic-sliding'
+        ? 'Placing TAVIC Telescopic Sliding System'
+        : 'Step 6 · Reconstructing 3D Aluminium Door'
+      : selectedCategory === 'telescopic-sliding'
+      ? `TAVIC ${telescopicState.configId} · Drag sliding panel to slide`
+      : 'Step 6 · Rotate door 360° · Tap door to open';
+
+  const supportedDirectionsText = TRILLIONS_PROFILE_SERIES.filter(
+    (p) => p.profileCode === activeProfile.profileCode
+  )[0]?.supportedOpeningDirections.join(' / ');
 
   return (
     <div
@@ -499,7 +752,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       aria-label="T-Pro AI Room Studio"
       data-testid="tpro-studio-modal"
     >
-      {/* COMPACT REFERENCE TOP HEADER */}
+      {/* COMPACT REFERENCE HEADER */}
       <header className="taiton-safe-header shrink-0 px-3.5 pb-2.5 bg-white border-b border-[#E5E5EA] flex items-center justify-between gap-2 relative z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#0A84FF] to-[#0066CC] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -524,7 +777,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           <button
             type="button"
             onClick={() => setStep('upload')}
-            aria-label="Upload or change room photo"
+            aria-label="Upload or replace room photo"
             title="Upload room image"
             data-testid="tpro-header-upload-btn"
             className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[#0071E3] flex items-center justify-center transition-colors"
@@ -536,7 +789,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
             type="button"
             onClick={() => setShowKeySettings((prev) => !prev)}
             aria-label="Gemini API settings"
-            title="Gemini API key and model settings"
+            title="Gemini API settings"
             data-testid="tpro-header-key-btn"
             className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
               hasSavedKey
@@ -559,7 +812,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           </button>
         </div>
 
-        {/* GEMINI SETTINGS POPOVER */}
+        {/* GEMINI API KEY POPOVER */}
         {showKeySettings && (
           <div
             className="absolute right-3 top-full mt-1.5 w-72 rounded-2xl border border-[#D6D6D6] bg-white p-3.5 shadow-xl z-40 space-y-3"
@@ -580,7 +833,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
             <div className="space-y-1">
               <label className="block text-[11px] font-medium text-[#707070]">
-                Gemini API Key (stored locally only)
+                Gemini API Key (device local storage)
               </label>
               <input
                 type="password"
@@ -643,7 +896,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         )}
       </header>
 
-      {/* BODY CONTENT BY STEP */}
+      {/* STEP 1 & 2: UPLOAD + CATEGORY SELECTION */}
       {(step === 'upload' || step === 'category-select') && (
         <TProUploadCategoryStep
           step={step}
@@ -658,6 +911,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         />
       )}
 
+      {/* AI ANALYSIS GATE */}
       {step === 'analyzing' && (
         <div
           className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFC]"
@@ -691,12 +945,12 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                   type="button"
                   onClick={() => {
                     setAnalysisError(null);
-                    setStep('pen-select');
+                    setStep(selectedCategory === 'telescopic-sliding' ? 'telescopic-setup' : 'door-type-size');
                   }}
                   data-testid="tpro-offline-continue-pen-btn"
                   className="w-full py-2.5 px-3 rounded-xl border border-[#D6D6D6] bg-[#F5F5F7] text-[#1D1D1F] text-xs font-semibold"
                 >
-                  Continue to Pen Selection Without AI Notes
+                  Continue with Site Dimensions
                 </button>
               </div>
             </div>
@@ -705,9 +959,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
               <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0071E3] flex items-center justify-center mx-auto animate-pulse">
                 <Scan className="w-6 h-6" />
               </div>
-              <h2 className="text-sm font-bold text-[#1D1D1F]">Analyzing Uploaded Room</h2>
+              <h2 className="text-sm font-bold text-[#1D1D1F]">Analyzing Room Opening</h2>
               <p className="text-xs text-[#707070] leading-relaxed">
-                Reading walls, floor line, lighting direction, and perspective while preserving your original photo.
+                Checking lighting direction, wall perspective, and approximate opening proportions while preserving your photo.
               </p>
               <button
                 type="button"
@@ -716,17 +970,85 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                   if (imageAsset && !roomAnalysis) {
                     setRoomAnalysis(createOfflineAnalysisStub(imageAsset));
                   }
-                  setStep('pen-select');
+                  setStep(selectedCategory === 'telescopic-sliding' ? 'telescopic-setup' : 'door-type-size');
                 }}
                 className="text-xs font-semibold text-[#0071E3] hover:underline pt-1"
               >
-                Skip to Manual Pen Tool
+                Skip to Configuration & Size
               </button>
             </div>
           )}
         </div>
       )}
 
+      {/* STEP 3A: TELESCOPIC SLIDING SYSTEM SETUP */}
+      {step === 'telescopic-setup' && (
+        <TelescopicSetupStep
+          configId={telescopicState.configId}
+          onChangeConfig={(id) => {
+            const nextCfg = getTelescopicConfigSpec(id);
+            setTelescopicState((prev) => {
+              const nextDuty = nextCfg.supportedDuties.includes(prev.duty)
+                ? prev.duty
+                : nextCfg.defaultDuty;
+              const okFinishes = getTelescopicSupportedFinishes(id, nextDuty);
+              const nextFin = okFinishes.some((f) => f.code === prev.finishCode)
+                ? prev.finishCode
+                : okFinishes[0]?.code ?? 'BM';
+              return {
+                ...prev,
+                configId: id,
+                duty: nextDuty,
+                finishCode: nextFin,
+              };
+            });
+          }}
+          duty={telescopicState.duty}
+          onChangeDuty={(duty) =>
+            setTelescopicState((prev) => {
+              const okFinishes = getTelescopicSupportedFinishes(prev.configId, duty);
+              const nextFin = okFinishes.some((f) => f.code === prev.finishCode)
+                ? prev.finishCode
+                : okFinishes[0]?.code ?? 'BM';
+              return { ...prev, duty, finishCode: nextFin };
+            })
+          }
+          opening={telescopicState.opening}
+          onChangeOpening={(opening) =>
+            setTelescopicState((prev) => ({ ...prev, opening }))
+          }
+          roomAnalysis={roomAnalysis}
+          suggestedBox={roomAnalysis?.suggestedInstallBox ?? null}
+          onContinueToMarkArea={() => setStep('pen-select')}
+          onBack={() => setStep('category-select')}
+        />
+      )}
+
+      {/* STEP 3B: ALUMINIUM DOOR SINGLE / DOUBLE + ACTUAL DIMENSIONS */}
+      {step === 'door-type-size' && (
+        <DoorTypeAndSizeStep
+          isDoubleDoor={isDoubleDoor}
+          onChangeDoorType={handleChangeDoorType}
+          dimensions={dimensions}
+          onChangeDimensions={setDimensions}
+          roomAnalysis={roomAnalysis}
+          onContinue={() => setStep('design-select')}
+          onBack={() => setStep('category-select')}
+        />
+      )}
+
+      {/* STEP 4: ORIGINAL CATALOGUE DESIGN PICKER */}
+      {step === 'design-select' && (
+        <DoorCatalogueGrid
+          isDoubleDoor={isDoubleDoor}
+          selectedDesignId={selectedDesign.productId}
+          onSelectDesign={handleSelectDesign}
+          onContinueToMarkArea={() => setStep('pen-select')}
+          onBack={() => setStep('door-type-size')}
+        />
+      )}
+
+      {/* STEP 5: CONTROLLED DRAW + EDIT HANDLES + PERSP + CONFIRM */}
       {step === 'pen-select' && imageAsset && (
         <TProAreaSelector
           imageAsset={imageAsset}
@@ -735,10 +1057,15 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           onConfirmSelection={(region) => {
             void runDoorPlacement(region);
           }}
-          onBackToCategory={() => setStep('category-select')}
+          onBackStep={() =>
+            setStep(
+              selectedCategory === 'telescopic-sliding' ? 'telescopic-setup' : 'design-select'
+            )
+          }
         />
       )}
 
+      {/* PLACING INDICATOR */}
       {step === 'placing' && (
         <div
           className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFC]"
@@ -747,36 +1074,88 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0071E3] flex items-center justify-center mx-auto animate-pulse mb-3">
             <DoorOpen className="w-6 h-6" />
           </div>
-          <h2 className="text-sm font-bold text-[#1D1D1F]">Placing Aluminium Door in Selected Area</h2>
+          <h2 className="text-sm font-bold text-[#1D1D1F]">
+            Placing{' '}
+            {selectedCategory === 'telescopic-sliding'
+              ? getTelescopicConfigSpec(telescopicState.configId).catalogueCode
+              : selectedDesign.productName}
+          </h2>
           <p className="text-xs text-[#707070] mt-1 max-w-xs">
-            Preparing 360-degree interactive door model inside your fixed room perspective…
+            {selectedCategory === 'telescopic-sliding'
+              ? `${getTelescopicConfigSpec(telescopicState.configId).trackCount} parallel track lanes · Aligned to adjusted wall opening…`
+              : `Series ${activeProfile.profileCode} (${activeProfile.doorLeafThicknessMm}mm leaf / ${activeProfile.frameSizeMm}mm frame) in marked doorway…`}
           </p>
         </div>
       )}
 
+      {/* STEP 6: STUDIO ~65% ZERO-TEXT 3D VIEWPORT + LOWER CUSTOMIZATION PANEL */}
       {step === 'studio' && imageAsset && selectionRegion && (
         <div className="flex-1 min-h-0 flex flex-col" data-testid="tpro-studio-workspace">
-          {/* MAIN 3D VIEWPORT (~61% OF SCREEN HEIGHT, ZERO TEXT INSIDE) */}
+          {/* UPPER 3D VIEWPORT (~66% OF AVAILABLE SCREEN HEIGHT, STRICTLY ZERO TEXT INSIDE) */}
           <div
             className="w-full shrink-0 relative"
-            style={{ height: '61dvh', minHeight: '280px' }}
+            style={{ height: '66dvh', minHeight: '300px' }}
           >
-            <TProRoomScene3D
-              imageAsset={imageAsset}
-              selectionRegion={selectionRegion}
-              doorSpec={doorGeometrySpec}
-              isDoorOpen={isDoorOpen}
-              onToggleDoor={() => setIsDoorOpen((prev) => !prev)}
-              lightingTone={deriveLightingTone(roomAnalysis)}
-              orbitResetSignal={orbitResetSignal}
-              onOrbitStateChange={setOrbitState}
-            />
+            {selectedCategory === 'telescopic-sliding' ? (
+              <TProTelescopicScene3D
+                imageAsset={imageAsset}
+                selectionRegion={selectionRegion}
+                alignment={doorAlignment}
+                isEditingCorners={isEditingCorners}
+                onChangeAlignment={setDoorAlignment}
+                telescopicState={telescopicState}
+                lightingTone={deriveLightingTone(roomAnalysis)}
+                orbitResetSignal={orbitResetSignal}
+                onStateReport={(rep) =>
+                  setTelescopicTelemetry({
+                    openPercent: rep.openPercent,
+                    roomYawDeg: rep.roomYawDeg,
+                    roomZoom: rep.roomZoom,
+                  })
+                }
+              />
+            ) : (
+              <TProRoomScene3D
+                imageAsset={imageAsset}
+                selectionRegion={selectionRegion}
+                alignment={doorAlignment}
+                isEditingCorners={isEditingCorners}
+                onChangeAlignment={setDoorAlignment}
+                design={selectedDesign}
+                profile={activeProfile}
+                finish={activeSwatch}
+                handleSku={handleSku}
+                handleFinishHex={resolvedHandleHex}
+                hingeSku={hingeSku}
+                hingeFinishHex={resolvedHingeHex}
+                hingeSide={dimensions.hingeSide}
+                openingDirection={dimensions.openingDirection}
+                openingWidthMm={dimensions.widthMm}
+                openingHeightMm={dimensions.heightMm}
+                interactionMode={interactionMode}
+                leftOpen={leftOpen}
+                rightOpen={rightOpen}
+                onToggleLeft={() => setLeftOpen((prev) => !prev)}
+                onToggleRight={() => setRightOpen((prev) => !prev)}
+                lightingTone={deriveLightingTone(roomAnalysis)}
+                orbitResetSignal={orbitResetSignal}
+                onOrbitStateChange={(next) =>
+                  setOrbitState({
+                    yawDeg: next.yawDeg,
+                    zoom: next.zoom,
+                    roomYawDeg: next.roomYawDeg,
+                    roomPitchDeg: next.roomPitchDeg,
+                    roomZoom: next.roomZoom,
+                  })
+                }
+              />
+            )}
           </div>
 
-          {/* BOTTOM TAB BAR (MATCHES REFERENCE SCREENSHOT) */}
+          {/* BOTTOM TABS */}
           <nav
             className="shrink-0 grid grid-cols-3 border-t border-b border-[#E5E5EA] bg-white"
-            aria-label="Studio details and customization"
+            aria-label="Catalogue details and customization"
           >
             {(
               [
@@ -805,151 +1184,103 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
             })}
           </nav>
 
-          {/* SCROLLABLE BOTTOM PANEL */}
+          {/* INDEPENDENTLY SCROLLABLE LOWER CUSTOMIZATION PANEL */}
           <div
             className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 bg-[#FAFAFC]"
             style={{ paddingBottom: 'max(0.85rem, var(--cap-safe-bottom, 0px))' }}
           >
-            {bottomTab === 'customize' && (
-              <div className="space-y-3" data-testid="tpro-panel-customize">
-                {/* Interactive Controls Bar (kept outside the 3D viewport) */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsDoorOpen((prev) => !prev)}
-                    data-testid="tpro-toggle-door-btn"
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                      isDoorOpen
-                        ? 'bg-[#1D1D1F] text-white'
-                        : 'bg-[#0071E3] text-white hover:bg-[#0066CC]'
-                    }`}
-                  >
-                    <DoorOpen className="w-3.5 h-3.5" />
-                    {isDoorOpen ? 'Close Door' : 'Open Door'}
-                  </button>
+            {bottomTab === 'customize' && selectedCategory === 'telescopic-sliding' && (
+              <TelescopicConfigurationPanel
+                state={telescopicState}
+                openPercent={telescopicTelemetry.openPercent}
+                roomYawDeg={telescopicTelemetry.roomYawDeg}
+                alignment={doorAlignment}
+                isEditingCorners={isEditingCorners}
+                onChangeState={setTelescopicState}
+                onResetRoomOrbit={() => setOrbitResetSignal((n) => n + 1)}
+                onRedrawArea={() => setStep('pen-select')}
+                onToggleEditCorners={() => setIsEditingCorners((v) => !v)}
+                onChangeAlignment={setDoorAlignment}
+                onResetAlignment={() => {
+                  if (autoAlignmentBaseline) {
+                    setDoorAlignment({ ...autoAlignmentBaseline, confirmed: false });
+                  }
+                  setIsEditingCorners(false);
+                }}
+                onConfirmAlignment={() => {
+                  setIsEditingCorners(false);
+                  setDoorAlignment((prev) => (prev ? { ...prev, confirmed: true } : prev));
+                }}
+              />
+            )}
 
-                  <button
-                    type="button"
-                    onClick={() => setOrbitResetSignal((n) => n + 1)}
-                    data-testid="tpro-reset-orbit-btn"
-                    className="px-2.5 py-1.5 rounded-xl border border-[#D6D6D6] bg-white text-xs font-medium text-[#1D1D1F] flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Reset ({orbitState.yawDeg}°)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setStep('pen-select')}
-                    data-testid="tpro-redraw-area-btn"
-                    className="px-2.5 py-1.5 rounded-xl border border-[#D6D6D6] bg-white text-xs font-medium text-[#1D1D1F] flex items-center gap-1"
-                  >
-                    <PenTool className="w-3.5 h-3.5" />
-                    Redraw Area
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setStep('upload')}
-                    className="px-2.5 py-1.5 rounded-xl border border-[#D6D6D6] bg-white text-xs font-medium text-[#707070] flex items-center gap-1"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    New Photo
-                  </button>
-                </div>
-
-                {/* Product Summary & Placeholder Notice */}
-                <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-[#1D1D1F]">
-                        {activeDoorProduct.name}
-                      </p>
-                      <p className="text-[11px] text-[#707070] mt-0.5">
-                        {activeDoorProduct.subtitle}
-                      </p>
-                    </div>
-                    {activeDoorProduct.isDevelopmentPlaceholder && (
-                      <span
-                        className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"
-                        data-testid="tpro-dev-placeholder-badge"
-                      >
-                        Dev Placeholder
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Product Selector (when supplied entries exist) */}
-                {availableDoors.length > 1 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {availableDoors.map((prod) => (
-                      <button
-                        key={prod.id}
-                        type="button"
-                        onClick={() => handleSelectDoorProduct(prod)}
-                        className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${
-                          prod.id === activeDoorProduct.id
-                            ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
-                            : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
-                        }`}
-                      >
-                        {prod.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Strictly Data-Driven Customization Groups */}
-                {activeDoorProduct.customizationGroups.map((group) => (
-                  <div
-                    key={group.key}
-                    className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2"
-                    data-testid={`tpro-field-${group.key}`}
-                  >
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
-                      {group.label}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {group.options.map((opt) => {
-                        const selected = selectedOptions[group.key] === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedOptions((prev) => ({
-                                ...prev,
-                                [group.key]: opt.id,
-                              }))
-                            }
-                            data-testid={`tpro-option-${group.key}-${opt.id}`}
-                            className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                              selected
-                                ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
-                                : 'border-[#D6D6D6] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]'
-                            }`}
-                          >
-                            {opt.frameColorHex && (
-                              <span
-                                className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                                style={{ backgroundColor: opt.frameColorHex }}
-                              />
-                            )}
-                            {opt.glassTintHex && !opt.frameColorHex && (
-                              <span
-                                className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                                style={{ backgroundColor: opt.glassTintHex }}
-                              />
-                            )}
-                            <span>{opt.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {bottomTab === 'customize' && selectedCategory !== 'telescopic-sliding' && (
+              <DoorConfigurationPanel
+                design={selectedDesign}
+                profile={activeProfile}
+                finishCode={selectedFinishCode}
+                handleSku={handleSku}
+                handleFinishCode={handleFinishCode}
+                hingeSku={hingeSku}
+                hingeFinishCode={hingeFinishCode}
+                dimensions={dimensions}
+                interactionMode={interactionMode}
+                leftOpen={leftOpen}
+                rightOpen={rightOpen}
+                orbitYawDeg={orbitState.yawDeg}
+                roomYawDeg={orbitState.roomYawDeg}
+                alignment={doorAlignment}
+                isEditingCorners={isEditingCorners}
+                onChangeAlignment={setDoorAlignment}
+                onResetAlignment={() => {
+                  if (autoAlignmentBaseline) {
+                    setDoorAlignment({ ...autoAlignmentBaseline, confirmed: false });
+                  }
+                  setIsEditingCorners(false);
+                }}
+                onConfirmAlignment={() => {
+                  setIsEditingCorners(false);
+                  setDoorAlignment((prev) => (prev ? { ...prev, confirmed: true } : prev));
+                }}
+                onToggleEditCorners={() => setIsEditingCorners((v) => !v)}
+                onChangeDoorType={handleChangeDoorType}
+                onChangeDesign={handleSelectDesign}
+                onChangeProfile={(code) => {
+                  setSelectedProfileCode(code);
+                  syncHardwareForProfile(code);
+                }}
+                onChangeFinishCode={setSelectedFinishCode}
+                onChangeHandle={(sku, fin) => {
+                  setHandleSku(sku);
+                  setHandleFinishCode(fin);
+                }}
+                onChangeHinge={(sku, fin) => {
+                  setHingeSku(sku);
+                  setHingeFinishCode(fin);
+                }}
+                onChangeDirection={(dir) =>
+                  setDimensions((prev) => ({ ...prev, openingDirection: dir }))
+                }
+                onChangeHingeSide={(side) =>
+                  setDimensions((prev) => ({ ...prev, hingeSide: side }))
+                }
+                onChangeInteractionMode={(mode) => {
+                  if (mode === 'inspection') {
+                    setIsEditingCorners(false);
+                  }
+                  setInteractionMode(mode);
+                }}
+                onToggleLeft={() => setLeftOpen((prev) => !prev)}
+                onToggleRight={() => setRightOpen((prev) => !prev)}
+                onToggleBoth={() => {
+                  const target = !(leftOpen && rightOpen);
+                  setLeftOpen(target);
+                  setRightOpen(target);
+                }}
+                onResetOrbit={() => setOrbitResetSignal((n) => n + 1)}
+                onRedrawArea={() => setStep('pen-select')}
+                onChangeDimensionsStep={() => setStep('door-type-size')}
+              />
             )}
 
             {bottomTab === 'analysis' && (
@@ -963,7 +1294,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                       {analysisError ||
                         placementError ||
                         roomAnalysis?.apiErrorMessage ||
-                        'Running in local offline room-preservation mode (no Gemini key active).'}
+                        'Running in local preservation mode (no active Gemini key).'}
                     </p>
                     {imageAsset && (
                       <button
@@ -979,55 +1310,46 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
                 {placementResult && (
                   <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-1">
-                    <p className="text-xs font-bold text-[#1D1D1F]">AI Door Alignment Guidance</p>
+                    <p className="text-xs font-bold text-[#1D1D1F]">Placement Alignment Notes</p>
                     <p className="text-xs text-[#424245] leading-relaxed">
                       {placementResult.placementGuidance}
                     </p>
-                    {placementResult.fitWarnings.length > 0 && (
-                      <ul className="pt-1 list-disc list-inside text-[11px] text-[#707070] space-y-0.5">
-                        {placementResult.fitWarnings.map((w, idx) => (
-                          <li key={idx}>{w}</li>
-                        ))}
-                      </ul>
-                    )}
+                    <p className="text-[11px] text-[#707070]">
+                      {selectedCategory === 'telescopic-sliding'
+                        ? `Active System: ${getTelescopicConfigSpec(telescopicState.configId).catalogueCode} (${getTelescopicConfigSpec(telescopicState.configId).trackCount} tracks · Panel 600–950mm W × max 3000mm H · Handle ${telescopicState.opening.handleSide}).`
+                        : `Active Profile: ${activeProfile.profileCode} (${supportedDirectionsText} opening · Max single ${activeProfile.singleSizeLimits.map((l) => `${l.maxHeightMm}x${l.maxWidthMm} mm`).join(' / ')}).`}
+                    </p>
                   </div>
                 )}
 
-                {roomAnalysis ? (
+                {roomAnalysis && (
                   <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2 text-xs">
                     <div>
-                      <span className="font-semibold text-[#707070]">Estimated Dimensions: </span>
-                      <span className="text-[#1D1D1F]">{roomAnalysis.estimatedDimensions}</span>
+                      <span className="font-semibold text-[#707070]">Confirmed Opening Size: </span>
+                      <span className="text-[#1D1D1F]">
+                        {selectedCategory === 'telescopic-sliding'
+                          ? `${telescopicState.opening.widthMm} × ${telescopicState.opening.heightMm} mm (${telescopicState.configId} Telescopic Sliding)`
+                          : `${dimensions.widthMm} × ${dimensions.heightMm} mm (${selectedDesign.isDoubleDoor ? 'Double Door' : 'Single Door'})`}
+                      </span>
                     </div>
                     <p className="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
                       {roomAnalysis.measurementDisclaimer}
                     </p>
                     <div>
-                      <span className="font-semibold text-[#707070]">Wall / Floor / Ceiling: </span>
+                      <span className="font-semibold text-[#707070]">Walls / Floor / Ceiling: </span>
                       <span>
                         {roomAnalysis.wallBoundaries.join(', ')}; {roomAnalysis.floorBoundary};{' '}
                         {roomAnalysis.ceilingBoundary}
                       </span>
                     </div>
                     <div>
-                      <span className="font-semibold text-[#707070]">Perspective & Lighting: </span>
+                      <span className="font-semibold text-[#707070]">Perspective & Light: </span>
                       <span>
                         {roomAnalysis.perspectiveAndAngle.summary} ·{' '}
                         {roomAnalysis.lightingAndShadows.summary}
                       </span>
                     </div>
-                    <div>
-                      <span className="font-semibold text-[#707070]">Existing Room Elements: </span>
-                      <span>
-                        {roomAnalysis.existingDoorsAndWindows.join(', ')} ·{' '}
-                        {roomAnalysis.existingObjects.join(', ')}
-                      </span>
-                    </div>
                   </div>
-                ) : (
-                  <p className="text-xs text-[#707070]">
-                    No Gemini room analysis loaded yet. Original room pixels remain completely preserved outside your marked installation box.
-                  </p>
                 )}
               </div>
             )}
@@ -1037,7 +1359,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 <div className="space-y-2">
                   {chatMessages.length === 0 ? (
                     <p className="text-xs text-[#707070] bg-white border border-[#E2E2E7] rounded-2xl p-3">
-                      Ask about doorway clearance, hinged vs sliding opening fit, aluminium profile finish, or site measurement requirements.
+                      {selectedCategory === 'telescopic-sliding'
+                        ? `Ask about ${getTelescopicConfigSpec(telescopicState.configId).catalogueCode} tracks, ${telescopicState.finishCode} finish, ${telescopicState.handleSku} handle, or stacking clearance.`
+                        : `Ask about Series ${activeProfile.profileCode} limits, ${selectedFinishCode} finish, ${handleSku}/${hingeSku} compatibility, or installation clearance.`}
                     </p>
                   ) : (
                     chatMessages.map((msg) => (
@@ -1062,7 +1386,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="Ask T-Pro about this Aluminium Door…"
+                    placeholder="Ask about Series specs or site fit…"
                     disabled={chatLoading}
                     data-testid="tpro-chat-input"
                     className="flex-1 px-3 py-2 rounded-xl border border-[#D6D6D6] bg-white text-xs focus:outline-none focus:border-[#0071E3]"

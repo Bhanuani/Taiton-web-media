@@ -2,6 +2,9 @@ export type TProFlowStep =
   | 'upload'
   | 'category-select'
   | 'analyzing'
+  | 'door-type-size'
+  | 'design-select'
+  | 'telescopic-setup'
   | 'pen-select'
   | 'placing'
   | 'studio';
@@ -12,6 +15,7 @@ export type TProProductCategoryId =
   | 'automatic-door'
   | 'patch-fittings'
   | 'aluminium-door'
+  | 'telescopic-sliding'
   | 'aluminium-window';
 
 export interface TProProductCategoryOption {
@@ -47,7 +51,7 @@ export interface TProNormalizedBox {
   height: number;
 }
 
-export type TProPenMode = 'pen' | 'freehand' | 'polygon';
+export type TProPenMode = 'pen' | 'freehand' | 'polygon' | 'eraser';
 
 export interface TProSelectionStroke {
   id: string;
@@ -60,6 +64,7 @@ export interface TProSelectionRegion {
   strokes: TProSelectionStroke[];
   polygon: TProPoint[];
   bounds: TProNormalizedBox;
+  manuallyAdjusted?: boolean;
   confirmedAt: number;
 }
 

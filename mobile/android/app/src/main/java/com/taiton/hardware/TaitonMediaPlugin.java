@@ -13,6 +13,11 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -25,6 +30,7 @@ import android.provider.MediaStore;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
 import androidx.core.app.ActivityCompat;
@@ -39,10 +45,13 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -1543,6 +1552,138 @@ public class TaitonMediaPlugin extends Plugin {
                 return;
             }
             call.resolve(metrics.toJSObject());
+        });
+    }
+
+    @PluginMethod
+    public void decodeRoomImage(PluginCall call) {
+        String rawBase64 = call.getString("base64Data");
+        if (rawBase64 == null || rawBase64.isEmpty()) {
+            call.reject("Missing image payload.");
+            return;
+        }
+        final int maxDim = Math.max(320, Math.min(2400, call.getInt("maxDimension", 1800)));
+
+        downloadExecutor.execute(() -> {
+            try {
+                String cleanB64 = rawBase64;
+                int commaIdx = cleanB64.indexOf(',');
+                if (cleanB64.startsWith("data:") && commaIdx >= 0) {
+                    cleanB64 = cleanB64.substring(commaIdx + 1);
+                }
+                byte[] bytes = Base64.decode(cleanB64, Base64.DEFAULT);
+                if (bytes == null || bytes.length == 0) {
+                    call.reject("Selected image file was empty.");
+                    return;
+                }
+
+                Bitmap bitmap = null;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    ImageDecoder.Source source = ImageDecoder.createSource(ByteBuffer.wrap(bytes));
+                    bitmap = ImageDecoder.decodeBitmap(source, (decoder, info, src) -> {
+                        int w = info.getSize().getWidth();
+                        int h = info.getSize().getHeight();
+                        int longest = Math.max(w, h);
+                        if (longest > maxDim && longest > 0) {
+                            float ratio = (float) maxDim / (float) longest;
+                            decoder.setTargetSize(
+                                Math.max(1, Math.round(w * ratio)),
+                                Math.max(1, Math.round(h * ratio))
+                            );
+                        }
+                        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+                } else {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                    int sampleSize = 1;
+                    int longest = Math.max(bounds.outWidth, bounds.outHeight);
+                    while (longest / sampleSize > maxDim * 2) {
+                        sampleSize *= 2;
+                    }
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inSampleSize = sampleSize;
+                    Bitmap rawBmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                    if (rawBmp != null) {
+                        int orientation = ExifInterface.ORIENTATION_NORMAL;
+                        try (ByteArrayInputStream exifStream = new ByteArrayInputStream(bytes)) {
+                            ExifInterface exif = new ExifInterface(exifStream);
+                            orientation = exif.getAttributeInt(
+                                ExifInterface.TAG_ORIENTATION,
+                                ExifInterface.ORIENTATION_NORMAL
+                            );
+                        } catch (Exception ignored) {
+                            // Keep normal orientation if EXIF header absent
+                        }
+                        Matrix matrix = new Matrix();
+                        switch (orientation) {
+                            case ExifInterface.ORIENTATION_ROTATE_90:
+                                matrix.postRotate(90f);
+                                break;
+                            case ExifInterface.ORIENTATION_ROTATE_180:
+                                matrix.postRotate(180f);
+                                break;
+                            case ExifInterface.ORIENTATION_ROTATE_270:
+                                matrix.postRotate(270f);
+                                break;
+                            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                                matrix.preScale(-1f, 1f);
+                                break;
+                            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                                matrix.preScale(1f, -1f);
+                                break;
+                            default:
+                                break;
+                        }
+                        Bitmap oriented = matrix.isIdentity()
+                            ? rawBmp
+                            : Bitmap.createBitmap(rawBmp, 0, 0, rawBmp.getWidth(), rawBmp.getHeight(), matrix, true);
+                        if (oriented != rawBmp) {
+                            rawBmp.recycle();
+                        }
+                        int curMax = Math.max(oriented.getWidth(), oriented.getHeight());
+                        if (curMax > maxDim) {
+                            float scale = (float) maxDim / (float) curMax;
+                            bitmap = Bitmap.createScaledBitmap(
+                                oriented,
+                                Math.max(1, Math.round(oriented.getWidth() * scale)),
+                                Math.max(1, Math.round(oriented.getHeight() * scale)),
+                                true
+                            );
+                            if (bitmap != oriented) {
+                                oriented.recycle();
+                            }
+                        } else {
+                            bitmap = oriented;
+                        }
+                    }
+                }
+
+                if (bitmap == null) {
+                    call.reject("Unable to decode image on device.");
+                    return;
+                }
+
+                ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outStream);
+                int outWidth = bitmap.getWidth();
+                int outHeight = bitmap.getHeight();
+                bitmap.recycle();
+
+                byte[] jpegBytes = outStream.toByteArray();
+                String encoded = Base64.encodeToString(jpegBytes, Base64.NO_WRAP);
+                JSObject result = new JSObject();
+                result.put("dataUrl", "data:image/jpeg;base64," + encoded);
+                result.put("width", outWidth);
+                result.put("height", outHeight);
+                result.put("bytes", jpegBytes.length);
+                result.put("mimeType", "image/jpeg");
+                call.resolve(result);
+            } catch (Exception ex) {
+                Log.w("TaitonMedia", "decodeRoomImage failed", ex);
+                call.reject("Unable to decode selected image file: " + ex.getMessage());
+            }
         });
     }
 
