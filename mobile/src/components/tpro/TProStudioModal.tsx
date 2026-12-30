@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -31,6 +31,10 @@ import {
 } from './tproAnalyzer';
 import { TPRO_ROOM_PRESETS } from './tproRoomPresets';
 import { TProRoomScene3D } from './TProRoomScene3D';
+
+const LazyTelescopicDoorStudio = lazy(() =>
+  import('./TelescopicDoorStudio').then((m) => ({ default: m.TelescopicDoorStudio })),
+);
 import {
   TPRO_FINISH_OPTIONS,
   TPRO_ROOM_TYPE_LABELS,
@@ -173,6 +177,7 @@ function BeforeAfterCompare({
 }
 
 export function TProStudioModal({ open, onClose }: TProStudioModalProps) {
+  const [studioMode, setStudioMode] = useState<'general' | 'telescopic'>('general');
   const [stage, setStage] = useState<StudioStage>('upload');
   const [imageUrl, setImageUrl] = useState<string>('');
   const [roomTypeOverride, setRoomTypeOverride] = useState<TProRoomType | 'auto'>('auto');
@@ -215,8 +220,17 @@ export function TProStudioModal({ open, onClose }: TProStudioModalProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const onAndroidBack = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onClose();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('taiton:android-back', onAndroidBack, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('taiton:android-back', onAndroidBack, { capture: true });
+    };
   }, [open, onClose]);
 
   useEffect(() => {
@@ -514,10 +528,47 @@ export function TProStudioModal({ open, onClose }: TProStudioModalProps) {
 
             {/* BODY */}
             <div className="relative flex-1 overflow-hidden">
+              {studioMode === 'telescopic' ? (
+                <Suspense
+                  fallback={
+                    <div className="flex h-full items-center justify-center bg-[#F5F5F7] text-xs font-semibold text-[#707070]">
+                      Loading Telescopic Door Studio…
+                    </div>
+                  }
+                >
+                  <LazyTelescopicDoorStudio
+                    onExitToGeneralStudio={() => setStudioMode('general')}
+                  />
+                </Suspense>
+              ) : (
+              <>
               {/* STAGE 1: UPLOAD & DEMO PRESETS */}
               {stage === 'upload' && (
                 <div className="h-full overflow-y-auto bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFF] to-[#F5F5F7] px-4 py-6 sm:px-8 sm:py-8">
                   <div className="mx-auto max-w-4xl space-y-6">
+                    {/* New Phase 1 Entry: Aluminium Telescopic Sliding Door Studio */}
+                    <button
+                      type="button"
+                      data-testid="open-telescopic-studio-btn"
+                      onClick={() => setStudioMode('telescopic')}
+                      className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-[#0066CC]/35 bg-gradient-to-r from-[#F0F7FF] via-white to-[#F0F7FF] p-4 text-left shadow-sm transition hover:border-[#0066CC] active:scale-[0.99]"
+                    >
+                      <div className="min-w-0">
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#0066CC] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-white">
+                          <Sparkles className="h-2.5 w-2.5" />
+                          New · TAVIC Catalogue
+                        </div>
+                        <div className="mt-1.5 text-sm font-bold text-[#1D1D1F] sm:text-base">
+                          Aluminium Telescopic Sliding Door Studio
+                        </div>
+                        <p className="mt-0.5 text-[11.5px] text-[#707070]">
+                          8 verified configs (1+0 to 4+1 HD) · Editable opening selector · Product-only 360° preview
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#0066CC] px-3.5 py-1.5 text-xs font-semibold text-white">
+                        Launch
+                      </span>
+                    </button>
                     {/* Hero Upload Dropzone */}
                     <motion.div
                       initial={{ opacity: 0, y: 12 }}
@@ -1238,6 +1289,8 @@ export function TProStudioModal({ open, onClose }: TProStudioModalProps) {
                     )}
                   </aside>
                 </div>
+              )}
+              </>
               )}
             </div>
           </motion.div>
