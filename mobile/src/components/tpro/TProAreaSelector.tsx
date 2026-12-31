@@ -272,6 +272,9 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
       initialWallPlacement ??
       DEFAULT_WALL_INSTALLATION_CONFIG
   );
+  const [wallThicknessDraft, setWallThicknessDraft] = useState<string>(
+    wallPlacement.wallThicknessMm !== null ? String(wallPlacement.wallThicknessMm) : ''
+  );
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
@@ -1356,18 +1359,45 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
                 id="tpro-wall-thickness-input"
                 data-testid="tpro-wall-thickness-input"
                 type="number"
+                inputMode="numeric"
                 min={60}
                 max={600}
                 placeholder="Est. (~150)"
-                value={wallPlacement.wallThicknessMm ?? ''}
+                value={wallThicknessDraft}
                 onChange={(e) => {
-                  const val = e.target.value.trim();
-                  const num = val ? Math.max(60, Math.min(600, Number(val) || 150)) : null;
-                  setWallPlacement((prev) => ({
-                    ...prev,
-                    wallThicknessMm: num,
-                    wallThicknessIsAssumed: num === null,
-                  }));
+                  const val = e.target.value;
+                  setWallThicknessDraft(val);
+                  const trimmed = val.trim();
+                  if (!trimmed) {
+                    setWallPlacement((prev) => ({
+                      ...prev,
+                      wallThicknessMm: null,
+                      wallThicknessIsAssumed: true,
+                    }));
+                    return;
+                  }
+                  const parsed = Number(trimmed);
+                  if (Number.isFinite(parsed) && parsed > 0) {
+                    setWallPlacement((prev) => ({
+                      ...prev,
+                      wallThicknessMm: Math.round(Math.max(40, Math.min(800, parsed))),
+                      wallThicknessIsAssumed: false,
+                    }));
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = wallThicknessDraft.trim();
+                  if (!trimmed) return;
+                  const parsed = Number(trimmed);
+                  if (Number.isFinite(parsed) && parsed > 0) {
+                    const clamped = Math.round(Math.max(60, Math.min(600, parsed)));
+                    setWallThicknessDraft(String(clamped));
+                    setWallPlacement((prev) => ({
+                      ...prev,
+                      wallThicknessMm: clamped,
+                      wallThicknessIsAssumed: false,
+                    }));
+                  }
                 }}
                 className="w-24 px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[11px] font-semibold text-right"
               />

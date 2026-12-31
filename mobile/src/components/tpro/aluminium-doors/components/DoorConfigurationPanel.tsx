@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, DoorOpen, Eye, Move, PenTool, RotateCcw, Sliders } from 'lucide-react';
+import { TProProductAdjustmentControls } from '../../components/TProProductAdjustmentControls';
 import { getDesignsForCategoryMode } from '../data/aluminiumDoorCatalog';
 import { mmToFeetInchesText } from '../data/aluminiumDoorDimensions';
 import { getFinishSwatch, TRILLIONS_FINISH_SWATCHES } from '../data/aluminiumDoorFinishes';
@@ -19,11 +20,8 @@ import type {
 } from '../data/aluminiumDoorTypes';
 import type { StudioInteractionMode } from '../scene/DoorInteractionController';
 import type { TProDoorAlignment } from '../utils/doorPerspectiveAligner';
-import type { TProWallInstallationConfig, TProWallPlacementMode } from '../../tproTypes';
-import {
-  DEFAULT_WALL_INSTALLATION_CONFIG,
-  getWallPlacementModeLabel,
-} from '../../utils/wallPlacementMath';
+import type { TProWallInstallationConfig } from '../../tproTypes';
+import { DEFAULT_WALL_INSTALLATION_CONFIG } from '../../utils/wallPlacementMath';
 
 interface DoorConfigurationPanelProps {
   design: TrillionsDoorDesignRecord;
@@ -62,6 +60,8 @@ interface DoorConfigurationPanelProps {
   onResetOrbit: () => void;
   onRedrawArea: () => void;
   onChangeDimensionsStep: () => void;
+  activeLogoFeature?: string;
+  logoActionSeq?: number;
 }
 
 export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
@@ -101,9 +101,26 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
   onResetOrbit,
   onRedrawArea,
   onChangeDimensionsStep,
+  activeLogoFeature,
+  logoActionSeq = 0,
 }) => {
   const [showMissingSpecs, setShowMissingSpecs] = useState(false);
-  const [showAlignDrawer, setShowAlignDrawer] = useState(false);
+  const [showAlignDrawer, setShowAlignDrawer] = useState(true);
+  const alignSectionRef = useRef<HTMLDivElement | null>(null);
+  const designsSectionRef = useRef<HTMLDivElement | null>(null);
+  const hardwareSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!logoActionSeq || !activeLogoFeature) return;
+    if (activeLogoFeature === 'adjustment') {
+      setShowAlignDrawer(true);
+      alignSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (activeLogoFeature === 'configuration') {
+      designsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (activeLogoFeature === 'handles') {
+      hardwareSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [activeLogoFeature, logoActionSeq]);
 
   const compatibleDesigns = useMemo(
     () => getDesignsForCategoryMode(design.isDoubleDoor),
@@ -349,7 +366,10 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
       </div>
 
       {/* DESIGN SWITCHER STRIP + SINGLE/DOUBLE DOOR SWITCH */}
-      <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2">
+      <div
+        ref={designsSectionRef}
+        className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2"
+      >
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
             Catalogue Designs ({design.isDoubleDoor ? 'Double Door' : 'Single Door'})
@@ -495,6 +515,7 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
       {/* PERSPECTIVE & MANUAL ALIGNMENT BAR (Room Mode only) */}
       {interactionMode === 'room-placement' && alignment && onChangeAlignment && (
         <div
+          ref={alignSectionRef}
           className="rounded-2xl border border-[#E2E2E7] bg-white p-2.5 space-y-2"
           data-testid="tpro-alignment-panel"
         >
@@ -507,7 +528,11 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
             >
               <Sliders className="w-3.5 h-3.5 text-[#0071E3]" />
               <span>
-                Alignment ({alignment.confirmed ? 'Confirmed' : 'Auto'}) · {alignment.perspectiveYawDeg}°
+                Adjustment & Wall ({alignment.confirmed ? 'Confirmed' : 'Auto'}) ·{' '}
+                {Number(
+                  ((alignment.perspectiveYawDeg || 0) + (alignment.userYawOffsetDeg ?? 0)).toFixed(1)
+                )}
+                °
               </span>
             </button>
 
@@ -543,184 +568,33 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
           </div>
 
           {(showAlignDrawer || !alignment.confirmed || isEditingCorners) && (
-            <div className="space-y-2 pt-1 border-t border-[#F0F0F5]">
+            <div className="space-y-2 pt-1.5 border-t border-[#F0F0F5]">
               <p className="text-[10px] text-[#707070] leading-snug">
                 {alignment.detectionNote}
               </p>
 
-              <div className="grid grid-cols-2 gap-1.5">
-                {/* Move Position */}
-                <div className="space-y-1">
-                  <span className="text-[10px] font-semibold text-[#707070]">Move</span>
-                  <div className="grid grid-cols-4 gap-1">
-                    {(
-                      [
-                        { id: 'left', label: 'L', dx: -0.01, dy: 0 },
-                        { id: 'right', label: 'R', dx: 0.01, dy: 0 },
-                        { id: 'up', label: 'U', dx: 0, dy: -0.01 },
-                        { id: 'down', label: 'D', dx: 0, dy: 0.01 },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        data-testid={`tpro-align-move-${m.id}`}
-                        onClick={() =>
-                          onChangeAlignment({
-                            ...alignment,
-                            offsetX: Number((alignment.offsetX + m.dx).toFixed(3)),
-                            offsetY: Number((alignment.offsetY + m.dy).toFixed(3)),
-                            confirmed: false,
-                          })
-                        }
-                        className="py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-bold text-[#1D1D1F]"
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Scale Width / Height */}
-                <div className="space-y-1">
-                  <span className="text-[10px] font-semibold text-[#707070]">Scale W / H</span>
-                  <div className="grid grid-cols-4 gap-1">
-                    <button
-                      type="button"
-                      data-testid="tpro-align-scale-w-dec"
-                      onClick={() =>
-                        onChangeAlignment({
-                          ...alignment,
-                          scaleW: Math.max(0.65, Number((alignment.scaleW - 0.03).toFixed(2))),
-                          confirmed: false,
-                        })
-                      }
-                      className="py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-bold text-[#1D1D1F]"
-                    >
-                      W-
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="tpro-align-scale-w-inc"
-                      onClick={() =>
-                        onChangeAlignment({
-                          ...alignment,
-                          scaleW: Math.min(1.4, Number((alignment.scaleW + 0.03).toFixed(2))),
-                          confirmed: false,
-                        })
-                      }
-                      className="py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-bold text-[#1D1D1F]"
-                    >
-                      W+
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="tpro-align-scale-h-dec"
-                      onClick={() =>
-                        onChangeAlignment({
-                          ...alignment,
-                          scaleH: Math.max(0.65, Number((alignment.scaleH - 0.03).toFixed(2))),
-                          confirmed: false,
-                        })
-                      }
-                      className="py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-bold text-[#1D1D1F]"
-                    >
-                      H-
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="tpro-align-scale-h-inc"
-                      onClick={() =>
-                        onChangeAlignment({
-                          ...alignment,
-                          scaleH: Math.min(1.4, Number((alignment.scaleH + 0.03).toFixed(2))),
-                          confirmed: false,
-                        })
-                      }
-                      className="py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-bold text-[#1D1D1F]"
-                    >
-                      H+
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Perspective Yaw / Rotate & Reset */}
-              <div className="flex flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  data-testid="tpro-align-yaw-dec"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      perspectiveYawDeg: Math.max(-28, Number((alignment.perspectiveYawDeg - 2).toFixed(1))),
-                      confirmed: false,
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-semibold text-[#1D1D1F]"
-                >
-                  Angle -
-                </button>
-                <button
-                  type="button"
-                  data-testid="tpro-align-yaw-inc"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      perspectiveYawDeg: Math.min(28, Number((alignment.perspectiveYawDeg + 2).toFixed(1))),
-                      confirmed: false,
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-semibold text-[#1D1D1F]"
-                >
-                  Angle +
-                </button>
-                <button
-                  type="button"
-                  data-testid="tpro-align-rotate-dec"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      rotateDeg: Math.max(-15, Number((alignment.rotateDeg - 1).toFixed(1))),
-                      confirmed: false,
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-semibold text-[#1D1D1F]"
-                >
-                  Tilt -
-                </button>
-                <button
-                  type="button"
-                  data-testid="tpro-align-rotate-inc"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      rotateDeg: Math.min(15, Number((alignment.rotateDeg + 1).toFixed(1))),
-                      confirmed: false,
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-[#FAFAFC] text-[10px] font-semibold text-[#1D1D1F]"
-                >
-                  Tilt +
-                </button>
-                {onResetAlignment && (
-                  <button
-                    type="button"
-                    data-testid="tpro-align-reset-btn"
-                    onClick={onResetAlignment}
-                    className="ml-auto px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[10px] font-semibold text-[#707070]"
-                  >
-                    Reset Align
-                  </button>
-                )}
-              </div>
+              <TProProductAdjustmentControls
+                alignment={alignment}
+                wallPlacement={wallPlacement}
+                openingHeightMm={dimensions.heightMm}
+                productDepthMm={profile.frameSizeMm}
+                onChangeAlignment={onChangeAlignment}
+                onChangeWallPlacement={(nextCfg) => onChangeWallPlacement?.(nextCfg)}
+                onResetAlignment={() => onResetAlignment?.()}
+                onConfirmPlacement={() => onConfirmAlignment?.()}
+                showWallPositionControls={Boolean(onChangeWallPlacement)}
+                confirmTestId="tpro-align-confirm-btn"
+              />
             </div>
           )}
         </div>
       )}
 
       {/* OPENING HAND / DIRECTION & HARDWARE COMPATIBILITY (p. 19 + pp. 8–12) */}
-      <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-3">
+      <div
+        ref={hardwareSectionRef}
+        className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-3"
+      >
         <p className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
           Hardware & Opening Configuration (p. 19)
         </p>
@@ -753,43 +627,6 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
                 </p>
               )}
           </div>
-
-          {onChangeWallPlacement && (
-            <div className="space-y-1.5 pt-1 border-t border-[#F0F0F4]">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="font-semibold text-[#707070]">Wall Position</span>
-                <span className="font-semibold text-[#0071E3]">
-                  {getWallPlacementModeLabel(wallPlacement.mode)}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {(
-                  [
-                    { id: 'inside-wall' as TProWallPlacementMode, label: 'Inside Wall' },
-                    { id: 'middle-wall' as TProWallPlacementMode, label: 'Middle' },
-                    { id: 'outside-wall' as TProWallPlacementMode, label: 'Outside Wall' },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    data-testid={`tpro-door-wall-pos-${opt.id}`}
-                    data-selected={wallPlacement.mode === opt.id ? 'true' : 'false'}
-                    onClick={() =>
-                      onChangeWallPlacement({ ...wallPlacement, mode: opt.id })
-                    }
-                    className={`py-1 px-1 rounded-lg border text-[10px] font-semibold ${
-                      wallPlacement.mode === opt.id
-                        ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
-                        : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {!design.isDoubleDoor && (
             <div className="space-y-1">

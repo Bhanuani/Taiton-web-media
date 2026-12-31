@@ -5,7 +5,9 @@ import type {
   TProWallInstallationConfig,
   TProWallPlacementMode,
 } from '../../tproTypes';
-import type { TProDoorAlignment } from '../../aluminium-doors/utils/doorPerspectiveAligner';
+import type {
+  TProDoorAlignment,
+} from '../../aluminium-doors/utils/doorPerspectiveAligner';
 import { solveWallPlacementDepth } from '../../utils/wallPlacementMath';
 
 export interface TelescopicOpeningGeometry {
@@ -16,7 +18,7 @@ export interface TelescopicOpeningGeometry {
 
 export const TELESCOPIC_CAMERA_Z = 5.2;
 export const TELESCOPIC_CAMERA_FOV_DEG = 46;
-export const TELESCOPIC_DOOR_BASE_Z = 0.045;
+export const TELESCOPIC_DOOR_BASE_Z = 0.032;
 
 export interface ContainedImageRect {
   /** Left offset in CSS pixels within viewport container */
@@ -49,11 +51,22 @@ export interface WallPlanePlacement {
     br: { x: number; y: number };
     bl: { x: number; y: number };
   };
+  /** Adjusted normalized corners & bounds for clean Z=0 reveal cutout without white jambs */
+  alignedCorners: {
+    tl: { x: number; y: number };
+    tr: { x: number; y: number };
+    br: { x: number; y: number };
+    bl: { x: number; y: number };
+  };
+  alignedBounds: { x: number; y: number; width: number; height: number };
   /** Pixel height disparity left vs right jamb (> 0 means left jamb closer / taller) */
   foreshorteningRatio: number;
   wallPlacementMode: TProWallPlacementMode;
+  needsOpeningCutout: boolean;
+  wallThicknessWorld: number;
   wallRevealDepthWorld: number;
   wallThicknessIsAssumed: boolean;
+  wallValidationWarning: string | null;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -136,17 +149,11 @@ function refinePinholePoseToQuad(
   const vec = new THREE.Vector3();
 
   const minSafeBaseZ = (
-    pW: number,
-    pH: number,
-    pyaw: number,
-    ppitch: number
-  ): number =>
-    Math.max(
-      baseZ,
-      0.5 * pW * Math.abs(Math.sin(pyaw)) +
-        0.5 * pH * Math.abs(Math.sin(ppitch)) +
-        0.075
-    );
+    _pW: number,
+    _pH: number,
+    _pyaw: number,
+    _ppitch: number
+  ): number => baseZ;
 
   const evalError = (
     pcx: number,
@@ -223,13 +230,7 @@ function refinePinholePoseToQuad(
     }
   }
 
-  const solvedZ = Math.max(
-    baseZ,
-    0.5 * W * Math.abs(Math.sin(yaw)) +
-      0.5 * H * Math.abs(Math.sin(pitch)) +
-      0.075
-  );
-  return { cx, cy, cz: solvedZ, W, H, yaw, pitch, roll };
+  return { cx, cy, cz: baseZ, W, H, yaw, pitch, roll };
 }
 
 /**
@@ -282,6 +283,16 @@ export function solveWallPlanePlacement(
     tr: adjustPt(rawCorners.tr),
     br: adjustPt(rawCorners.br),
     bl: adjustPt(rawCorners.bl),
+  };
+  const minX = Math.max(0.01, Math.min(corners.tl.x, corners.bl.x));
+  const maxX = Math.min(0.99, Math.max(corners.tr.x, corners.br.x));
+  const minY = Math.max(0.01, Math.min(corners.tl.y, corners.tr.y));
+  const maxY = Math.min(0.99, Math.max(corners.bl.y, corners.br.y));
+  const alignedBounds = {
+    x: minX,
+    y: minY,
+    width: Math.max(0.05, maxX - minX),
+    height: Math.max(0.08, maxY - minY),
   };
 
   const toPx = (pt: { x: number; y: number }) => ({
@@ -339,10 +350,12 @@ export function solveWallPlanePlacement(
     TELESCOPIC_DOOR_BASE_Z
   );
 
-  // Apply explicit manual alignment tweaks if user adjusted sliders directly
-  const manualYaw = ((alignment?.perspectiveYawDeg ?? 0) * Math.PI) / 180;
-  const manualTilt = ((alignment?.perspectiveTiltDeg ?? 0) * Math.PI) / 180;
-  const manualRoll = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
+  // Apply explicit manual alignment tweaks & user rotation/tilt deltas reliably on top of solved pose
+  const baseYaw = alignment?.perspectiveYawDeg ?? 0;
+  const baseTilt = alignment?.perspectiveTiltDeg ?? 0;
+  const userYaw = ((alignment?.userYawOffsetDeg ?? 0) * Math.PI) / 180;
+  const userTilt = ((alignment?.userTiltOffsetDeg ?? 0) * Math.PI) / 180;
+  const userRoll = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
 
   let doorWidth = solved.W;
   let doorHeight = solved.H;
@@ -359,17 +372,41 @@ export function solveWallPlanePlacement(
     wallPlacement: openingGeometry?.wallPlacement ?? selectionRegion?.wallPlacement,
     openingHeightWorld: doorHeight,
     openingHeightMm: openingGeometry?.heightMm ?? 2400,
-    productDepthWorld: 0.08,
+    productDepthWorld: 0.068,
+    productDepthMm: 76,
   });
 
-  // Preserve projected screen footprint while physically positioning the 3D unit at the chosen wall plane
-  const effZ = solved.cz + wallDepth.productCenterZOffset;
+  const finalYawRad = clamp(
+    (Math.abs(solved.yaw) >= 0.008 ? solved.yaw : (baseYaw * Math.PI) / 180) + userYaw,
+    -0.78,
+    0.78
+  );
+  const finalPitchRad = clamp(
+    (Math.abs(solved.pitch) >= 0.008 ? solved.pitch : (baseTilt * Math.PI) / 180) + userTilt,
+    -0.45,
+    0.45
+  );
+  const finalRollRad = clamp(
+    Math.abs(solved.roll) >= 0.006 ? solved.roll : userRoll,
+    -0.32,
+    0.32
+  );
+
+  // Position directly at solved physical wall plane (no floating forward offset stacking)
+  const effZ = wallDepth.productCenterZOffset;
   const pinholeScaleComp =
     (TELESCOPIC_CAMERA_Z - effZ) / Math.max(0.8, TELESCOPIC_CAMERA_Z - solved.cz);
   doorWidth *= pinholeScaleComp * wallDepth.openingFitScale;
   doorHeight *= pinholeScaleComp * wallDepth.openingFitScale;
   const compX = solved.cx * pinholeScaleComp;
   const compY = solved.cy * pinholeScaleComp;
+
+  // Open photo cutout if recessed (middle/outside) or tilted rear edge extends behind Z=0
+  const maxRearReachFromYaw =
+    0.5 * doorWidth * Math.abs(Math.sin(finalYawRad)) +
+    0.5 * doorHeight * Math.abs(Math.sin(finalPitchRad));
+  const needsOpeningCutout =
+    wallDepth.needsOpeningCutout || effZ - 0.034 - maxRearReachFromYaw < -0.003;
 
   return {
     drawnRect,
@@ -380,18 +417,23 @@ export function solveWallPlanePlacement(
     worldZ: effZ,
     doorWidth,
     doorHeight,
-    yawRad: Math.abs(manualYaw) > 0.015 && Math.abs(solved.yaw) < 0.01 ? manualYaw : solved.yaw,
-    pitchRad: Math.abs(manualTilt) > 0.015 && Math.abs(solved.pitch) < 0.01 ? manualTilt : solved.pitch,
-    rollRad: Math.abs(manualRoll) > 0.01 && Math.abs(solved.roll) < 0.008 ? manualRoll : solved.roll,
+    yawRad: finalYawRad,
+    pitchRad: finalPitchRad,
+    rollRad: finalRollRad,
     pixelCorners: {
       tl: tlPx,
       tr: trPx,
       br: brPx,
       bl: blPx,
     },
+    alignedCorners: corners,
+    alignedBounds,
     foreshorteningRatio,
     wallPlacementMode: wallDepth.mode,
+    needsOpeningCutout,
+    wallThicknessWorld: wallDepth.wallThicknessWorld,
     wallRevealDepthWorld: wallDepth.interiorRevealDepthWorld,
     wallThicknessIsAssumed: wallDepth.wallThicknessIsAssumed,
+    wallValidationWarning: wallDepth.wallValidationWarning,
   };
 }

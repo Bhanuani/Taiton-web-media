@@ -24,6 +24,9 @@ export interface TProDoorAlignment {
   perspectiveYawDeg: number;
   perspectiveTiltDeg: number;
   rotateDeg: number;
+  /** Incremental manual yaw / tilt calibration offsets added by user adjustment buttons */
+  userYawOffsetDeg?: number;
+  userTiltOffsetDeg?: number;
   autoConfidence: number;
   detectionNote: string;
   confirmed: boolean;
@@ -185,6 +188,8 @@ export function createDefaultAlignment(
     perspectiveYawDeg: metrics.perspectiveYawDeg,
     perspectiveTiltDeg: metrics.perspectiveTiltDeg,
     rotateDeg: metrics.rotateDeg,
+    userYawOffsetDeg: 0,
+    userTiltOffsetDeg: 0,
     autoConfidence: selectionRegion.manuallyAdjusted ? 0.9 : 0.45,
     detectionNote: selectionRegion.manuallyAdjusted
       ? 'Aligned to your manually adjusted boundary corners.'
@@ -566,6 +571,8 @@ export async function estimateAutoDoorAlignment(
       perspectiveYawDeg: yawDeg,
       perspectiveTiltDeg: tiltDeg,
       rotateDeg: metrics.rotateDeg,
+      userYawOffsetDeg: 0,
+      userTiltOffsetDeg: 0,
       autoConfidence: Number(clamp(Math.max(avgConf, gemConf * 0.8), 0, 1).toFixed(2)),
       detectionNote: note,
       confirmed: false,
@@ -596,6 +603,8 @@ export function updateAlignmentCorner(
     perspectiveYawDeg: metrics.perspectiveYawDeg,
     perspectiveTiltDeg: metrics.perspectiveTiltDeg,
     rotateDeg: metrics.rotateDeg,
+    userYawOffsetDeg: current.userYawOffsetDeg ?? 0,
+    userTiltOffsetDeg: current.userTiltOffsetDeg ?? 0,
     confirmed: false,
   };
 }

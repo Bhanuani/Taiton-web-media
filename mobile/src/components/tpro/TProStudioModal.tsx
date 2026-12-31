@@ -24,7 +24,8 @@ import { TProAreaSelector } from './TProAreaSelector';
 import { TProRoomScene3D } from './TProRoomScene3D';
 import { TProUploadCategoryStep } from './TProUploadCategoryStep';
 import { TelescopicConfigurationPanel } from './telescopic-sliding/components/TelescopicConfigurationPanel';
-import { TProLogoFeatureMenu } from './telescopic-sliding/components/TProLogoFeatureMenu';
+import { TProGlobalLogoMenu } from './components/TProGlobalLogoMenu';
+import { TProFullScreenAnalysisLoader } from './components/TProFullScreenAnalysisLoader';
 import { TelescopicSetupStep } from './telescopic-sliding/components/TelescopicSetupStep';
 import {
   getTelescopicConfigSpec,
@@ -266,6 +267,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
     wallPlacement: DEFAULT_WALL_INSTALLATION_CONFIG,
   });
   const [telescopicFeature, setTelescopicFeature] = useState<TelescopicFeatureId>('configuration');
+  const [aluminiumLogoFeature, setAluminiumLogoFeature] = useState<string>('adjustment');
+  const [aluminiumLogoActionSeq, setAluminiumLogoActionSeq] = useState<number>(0);
+  const [analysisStage, setAnalysisStage] = useState<number>(1);
   const [logoMenuOpen, setLogoMenuOpen] = useState(false);
   const [telescopicViewMode, setTelescopicViewMode] = useState<'room' | '360'>('room');
   const [showOriginalReference, setShowOriginalReference] = useState(false);
@@ -514,12 +518,18 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       abortControllerRef.current = ctrl;
 
       setStep('analyzing');
+      setAnalysisStage(1);
       setAnalysisError(null);
 
       try {
         const result = await analyzeRoomImageForDoor({
           imageAsset: asset,
           signal: ctrl.signal,
+          onStageChange: (stage) => {
+            if (!ctrl.signal.aborted) {
+              setAnalysisStage(stage);
+            }
+          },
         });
         if (ctrl.signal.aborted) return;
         setRoomAnalysis(result);
@@ -1013,7 +1023,11 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       {/* AI ANALYSIS GATE */}
       {step === 'analyzing' && (
         <div
-          className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFC]"
+          className={`flex-1 flex flex-col ${
+            analysisError
+              ? 'items-center justify-center p-6 text-center bg-[#FAFAFC]'
+              : 'min-h-0 overflow-hidden bg-white'
+          }`}
           data-testid="tpro-analyzing-step"
         >
           {analysisError ? (
@@ -1054,26 +1068,17 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
               </div>
             </div>
           ) : (
-            <div className="max-w-xs space-y-3">
-              <TProOrbitalLoader
-                lifecycleState="ROOM_ANALYSIS"
-                label="Analyzing Room Opening"
-                sublabel="Detecting wall boundaries, doorway perspective, and lighting while keeping your photo intact."
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  cancelPendingRequest();
-                  if (imageAsset && !roomAnalysis) {
-                    setRoomAnalysis(createOfflineAnalysisStub(imageAsset));
-                  }
-                  setStep(selectedCategory === 'telescopic-sliding' ? 'telescopic-setup' : 'door-type-size');
-                }}
-                className="text-xs font-semibold text-[#0071E3] hover:underline pt-1"
-              >
-                Skip to Configuration & Size
-              </button>
-            </div>
+            <TProFullScreenAnalysisLoader
+              activeStage={analysisStage}
+              roomImageUrl={imageAsset?.dataUrl}
+              onSkip={() => {
+                cancelPendingRequest();
+                if (imageAsset && !roomAnalysis) {
+                  setRoomAnalysis(createOfflineAnalysisStub(imageAsset));
+                }
+                setStep(selectedCategory === 'telescopic-sliding' ? 'telescopic-setup' : 'door-type-size');
+              }}
+            />
           )}
         </div>
       )}
@@ -1202,26 +1207,43 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
             className="w-full shrink-0 relative"
             style={{ height: '66dvh', minHeight: '300px' }}
           >
-            {selectedCategory === 'telescopic-sliding' && (
-              <TProLogoFeatureMenu
-                activeFeature={telescopicFeature}
-                isOpen={logoMenuOpen}
-                onToggleOpen={() => setLogoMenuOpen((prev) => !prev)}
-                onClose={() => setLogoMenuOpen(false)}
-                onSelectFeature={(featureId) => {
-                  setTelescopicFeature(featureId);
-                  setLogoMenuOpen(false);
-                  setBottomTab('customize');
-                  if (featureId === 'view-360') {
+            <TProGlobalLogoMenu
+              categoryId={selectedCategory}
+              activeFeature={
+                selectedCategory === 'telescopic-sliding'
+                  ? telescopicFeature
+                  : interactionMode === 'inspection'
+                  ? 'view-360'
+                  : aluminiumLogoFeature
+              }
+              isOpen={logoMenuOpen}
+              onToggleOpen={() => setLogoMenuOpen((prev) => !prev)}
+              onClose={() => setLogoMenuOpen(false)}
+              onSelectFeature={(featureId) => {
+                setLogoMenuOpen(false);
+                setBottomTab('customize');
+                if (selectedCategory === 'telescopic-sliding') {
+                  const tavicId = featureId as TelescopicFeatureId;
+                  setTelescopicFeature(tavicId);
+                  if (tavicId === 'view-360') {
                     setIsEditingCorners(false);
                     setShowOriginalReference(false);
                     setTelescopicViewMode('360');
-                  } else if (featureId === 'adjustment' && telescopicViewMode === '360') {
+                  } else if (tavicId === 'adjustment' && telescopicViewMode === '360') {
                     setTelescopicViewMode('room');
                   }
-                }}
-              />
-            )}
+                } else {
+                  setAluminiumLogoFeature(featureId);
+                  if (featureId === 'view-360') {
+                    setIsEditingCorners(false);
+                    setInteractionMode('inspection');
+                  } else {
+                    setInteractionMode('room-placement');
+                    setAluminiumLogoActionSeq((n) => n + 1);
+                  }
+                }
+              }}
+            />
             {selectedCategory === 'telescopic-sliding' ? (
               <TProTelescopicScene3D
                 imageAsset={imageAsset}
@@ -1476,6 +1498,8 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 onResetOrbit={() => setOrbitResetSignal((n) => n + 1)}
                 onRedrawArea={() => setStep('pen-select')}
                 onChangeDimensionsStep={() => setStep('door-type-size')}
+                activeLogoFeature={aluminiumLogoFeature}
+                logoActionSeq={aluminiumLogoActionSeq}
               />
             )}
 

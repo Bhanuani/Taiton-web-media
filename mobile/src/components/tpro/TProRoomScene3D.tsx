@@ -398,8 +398,12 @@ function InteractiveProductRig({
       frameSizeMm: doorConfig.profile.frameSizeMm,
     });
 
-    const baseYawRad = ((alignment?.perspectiveYawDeg ?? 0) * Math.PI) / 180;
-    const baseTiltRad = ((alignment?.perspectiveTiltDeg ?? 0) * Math.PI) / 180;
+    const baseYawRad =
+      (((alignment?.perspectiveYawDeg ?? 0) + (alignment?.userYawOffsetDeg ?? 0)) * Math.PI) /
+      180;
+    const baseTiltRad =
+      (((alignment?.perspectiveTiltDeg ?? 0) + (alignment?.userTiltOffsetDeg ?? 0)) * Math.PI) /
+      180;
     const baseRollRad = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
 
     const appliedBaseYaw = THREE.MathUtils.lerp(baseYawRad, 0, inspectMix);
@@ -412,7 +416,8 @@ function InteractiveProductRig({
       doorHitGroupRef.current.rotation.x = appliedBaseTilt + cur.pitch;
       doorHitGroupRef.current.rotation.z = appliedBaseRoll;
       doorHitGroupRef.current.scale.setScalar(rig.finalScale);
-      doorHitGroupRef.current.position.set(rig.x, rig.y, rig.z);
+      // Anchor at Z = 0 within wall-position-anchor so wallSolve drives exact Z plane with zero double offset
+      doorHitGroupRef.current.position.set(rig.x, rig.y, interactionMode === 'inspection' ? 0 : rig.z - ROOM_PRODUCT_BASE_Z);
     }
   });
 
@@ -814,6 +819,47 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
     </div>
   );
 
+  const wallSolve = useMemo(
+    () =>
+      solveWallPlacementDepth({
+        wallPlacement: wallPlacement ?? selectionRegion.wallPlacement,
+        openingHeightWorld: projection.doorHeight,
+        openingHeightMm,
+        productDepthWorld: Math.max(
+          0.035,
+          (profile.frameSizeMm / 1000) * (projection.doorHeight / 2.13)
+        ),
+        productDepthMm: profile.frameSizeMm,
+      }),
+    [
+      openingHeightMm,
+      profile.frameSizeMm,
+      projection.doorHeight,
+      selectionRegion.wallPlacement,
+      wallPlacement,
+    ]
+  );
+
+  const depthOffset =
+    interactionMode === 'room-placement' ? wallSolve.productCenterZOffset : 0;
+
+  const adjustedCornersForCutout = useMemo(() => {
+    if (!alignment?.corners) return undefined;
+    const raw = alignment.corners;
+    const cxN = (raw.tl.x + raw.tr.x + raw.br.x + raw.bl.x) * 0.25;
+    const cyN = (raw.tl.y + raw.tr.y + raw.br.y + raw.bl.y) * 0.25;
+    const mapPt = (p: { x: number; y: number }) => ({
+      x: cxN + (p.x - cxN) * alignment.scaleW + alignment.offsetX,
+      y: cyN + (p.y - cyN) * alignment.scaleH + alignment.offsetY,
+    });
+    return {
+      tl: mapPt(raw.tl),
+      tr: mapPt(raw.tr),
+      br: mapPt(raw.br),
+      bl: mapPt(raw.bl),
+    };
+  }, [alignment]);
+
   return (
     <div
       ref={containerRef}
@@ -827,7 +873,17 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
       }}
       data-testid="tpro-3d-viewport"
       data-interaction-mode={interactionMode}
-      data-wall-position={wallPlacement?.mode ?? selectionRegion.wallPlacement?.mode ?? 'middle-wall'}
+      data-wall-position={wallSolve.mode}
+      data-placed-z={depthOffset.toFixed(4)}
+      data-wall-thickness-mm={
+        (wallPlacement ?? selectionRegion.wallPlacement)?.wallThicknessMm ?? ''
+      }
+      data-yaw-deg={Number(
+        ((alignment?.perspectiveYawDeg ?? 0) + (alignment?.userYawOffsetDeg ?? 0)).toFixed(1)
+      )}
+      data-pitch-deg={Number(
+        ((alignment?.perspectiveTiltDeg ?? 0) + (alignment?.userTiltOffsetDeg ?? 0)).toFixed(1)
+      )}
       data-gesture-target={gestureTargetAttr}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -872,62 +928,38 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
               visible={interactionMode === 'room-placement'}
               outsideSwingPassage={
                 interactionMode === 'room-placement' &&
-                openingDirection === 'outside' &&
-                (leftOpen || rightOpen)
+                (wallSolve.needsOpeningCutout ||
+                  (openingDirection === 'outside' && (leftOpen || rightOpen)))
                   ? {
                       bounds: projection.alignedBounds,
-                      depthBackZ: Math.max(0.45, projection.doorWidth + 0.14),
+                      corners: adjustedCornersForCutout,
+                      depthBackZ: Math.max(
+                        0.32,
+                        wallSolve.wallThicknessWorld +
+                          (openingDirection === 'outside' && (leftOpen || rightOpen)
+                            ? projection.doorWidth + 0.14
+                            : 0.18)
+                      ),
                       cameraZ: STUDIO_CAMERA_Z,
                     }
                   : null
               }
             />
-            {(() => {
-              const wallSolve = solveWallPlacementDepth({
-                wallPlacement: wallPlacement ?? selectionRegion.wallPlacement,
-                openingHeightWorld: projection.doorHeight,
-                openingHeightMm: openingHeightMm,
-                productDepthWorld: Math.max(0.035, (profile.frameSizeMm / 1000) * (projection.doorHeight / 2.13)),
-              });
-              const depthOffset =
-                interactionMode === 'room-placement'
-                  ? wallSolve.productCenterZOffset - ROOM_PRODUCT_BASE_Z
-                  : 0;
-              return (
-                <group position={[0, 0, depthOffset]} name="wall-position-anchor">
-                  {interactionMode === 'room-placement' &&
-                    wallSolve.interiorRevealDepthWorld > 0.008 && (
-                      <group position={[projection.worldX, projection.worldY, 0]} name="door-wall-reveal-jambs">
-                        <mesh position={[-(projection.doorWidth * 0.5 + 0.012), 0, wallSolve.interiorRevealDepthWorld * 0.5]}>
-                          <boxGeometry args={[0.024, projection.doorHeight + 0.02, wallSolve.interiorRevealDepthWorld]} />
-                          <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.04} side={THREE.DoubleSide} />
-                        </mesh>
-                        <mesh position={[projection.doorWidth * 0.5 + 0.012, 0, wallSolve.interiorRevealDepthWorld * 0.5]}>
-                          <boxGeometry args={[0.024, projection.doorHeight + 0.02, wallSolve.interiorRevealDepthWorld]} />
-                          <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.04} side={THREE.DoubleSide} />
-                        </mesh>
-                        <mesh position={[0, projection.doorHeight * 0.5 + 0.012, wallSolve.interiorRevealDepthWorld * 0.5]}>
-                          <boxGeometry args={[projection.doorWidth + 0.048, 0.024, wallSolve.interiorRevealDepthWorld]} />
-                          <meshStandardMaterial color="#E2DFD7" roughness={0.82} metalness={0.04} side={THREE.DoubleSide} />
-                        </mesh>
-                      </group>
-                    )}
-                  <InteractiveProductRig
-                    projection={projection}
-                    alignment={alignment}
-                    targetOrbitRef={targetOrbitRef}
-                    activeDoorOrbitRef={activeDoorOrbitRef}
-                    activeInspectMixRef={activeInspectMixRef}
-                    orbitResetSignal={orbitResetSignal}
-                    interactionMode={interactionMode}
-                    doorConfig={doorConfig}
-                    leftOpen={leftOpen}
-                    rightOpen={rightOpen}
-                    doorHitGroupRef={doorHitGroupRef}
-                  />
-                </group>
-              );
-            })()}
+            <group position={[0, 0, depthOffset]} name="wall-position-anchor">
+              <InteractiveProductRig
+                projection={projection}
+                alignment={alignment}
+                targetOrbitRef={targetOrbitRef}
+                activeDoorOrbitRef={activeDoorOrbitRef}
+                activeInspectMixRef={activeInspectMixRef}
+                orbitResetSignal={orbitResetSignal}
+                interactionMode={interactionMode}
+                doorConfig={doorConfig}
+                leftOpen={leftOpen}
+                rightOpen={rightOpen}
+                doorHitGroupRef={doorHitGroupRef}
+              />
+            </group>
             <SceneCameraAndRaycastBridge
               projection={projection}
               interactionMode={interactionMode}

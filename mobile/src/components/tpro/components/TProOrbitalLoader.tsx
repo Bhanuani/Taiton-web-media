@@ -9,6 +9,8 @@ interface TProOrbitalLoaderProps {
   size?: number;
   /** Compact inline presentation when decoding image on Upload card */
   compact?: boolean;
+  /** Unboxed full-screen canvas integration without white square card frame */
+  unboxed?: boolean;
   /** Lifecycle attribute tag for observability */
   lifecycleState?: 'ROOM_ANALYSIS' | 'RECONSTRUCTION';
 }
@@ -44,6 +46,7 @@ export const TProOrbitalLoader: React.FC<TProOrbitalLoaderProps> = ({
   sublabel,
   size = 104,
   compact = false,
+  unboxed = false,
   lifecycleState,
 }) => {
   const circleRefs = useRef<(SVGCircleElement | null)[]>([]);
@@ -137,10 +140,7 @@ export const TProOrbitalLoader: React.FC<TProOrbitalLoaderProps> = ({
       data-testid="tpro-orbital-loader"
       data-tpro-lifecycle-state={lifecycleState ?? 'ROOM_ANALYSIS'}
     >
-      <div
-        className="flex items-center justify-center rounded-3xl bg-white/95 border border-[#E5E8F0] shadow-[0_12px_36px_-12px_rgba(3,36,89,0.14)]"
-        style={{ width: Math.round(size * 1.18), height: Math.round(size * 1.18) }}
-      >
+      {unboxed ? (
         <svg
           width={size}
           height={size}
@@ -166,7 +166,38 @@ export const TProOrbitalLoader: React.FC<TProOrbitalLoaderProps> = ({
             })
           )}
         </svg>
-      </div>
+      ) : (
+        <div
+          className="flex items-center justify-center rounded-3xl bg-white/95 border border-[#E5E8F0] shadow-[0_12px_36px_-12px_rgba(3,36,89,0.14)]"
+          style={{ width: Math.round(size * 1.18), height: Math.round(size * 1.18) }}
+        >
+          <svg
+            width={size}
+            height={size}
+            viewBox="-100 -100 200 200"
+            aria-hidden="true"
+            className="overflow-visible"
+          >
+            {ARMS.flatMap((arm, aIdx) =>
+              DOT_PROFILE.map((_, dIdx) => {
+                const i = aIdx * 3 + dIdx;
+                return (
+                  <circle
+                    key={`${aIdx}-${dIdx}`}
+                    ref={(node) => {
+                      circleRefs.current[i] = node;
+                    }}
+                    cx="0"
+                    cy="0"
+                    r="3"
+                    fill={arm.color}
+                  />
+                );
+              })
+            )}
+          </svg>
+        </div>
+      )}
       {label && <h2 className="text-sm font-bold text-[#1D1D1F]">{label}</h2>}
       {sublabel && (
         <p className="text-xs text-[#707070] leading-relaxed max-w-xs">{sublabel}</p>

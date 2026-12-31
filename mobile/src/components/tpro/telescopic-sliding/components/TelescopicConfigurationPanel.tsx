@@ -18,7 +18,8 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { TProDoorAlignment } from '../../aluminium-doors/utils/doorPerspectiveAligner';
-import type { TProWallPlacementMode } from '../../tproTypes';
+import { TProProductAdjustmentControls } from '../../components/TProProductAdjustmentControls';
+import type { TProWallInstallationConfig } from '../../tproTypes';
 import {
   DEFAULT_WALL_INSTALLATION_CONFIG,
   getWallPlacementModeLabel,
@@ -187,13 +188,10 @@ export const TelescopicConfigurationPanel: React.FC<TelescopicConfigurationPanel
   const slideDirText = state.opening.handleSide === 'right' ? '← Slides Left' : 'Slides Right →';
   const activeWallCfg = state.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG;
 
-  const updateWallPlacementMode = (nextMode: TProWallPlacementMode) => {
+  const updateWallPlacement = (nextCfg: TProWallInstallationConfig) => {
     onChangeState((prev) => ({
       ...prev,
-      wallPlacement: {
-        ...(prev.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG),
-        mode: nextMode,
-      },
+      wallPlacement: nextCfg,
     }));
   };
 
@@ -525,151 +523,20 @@ export const TelescopicConfigurationPanel: React.FC<TelescopicConfigurationPanel
             )}
 
             {alignment && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F0F4]">
-                {!alignment.confirmed && (
-                  <button
-                    type="button"
-                    onClick={onConfirmAlignment}
-                    data-testid="tpro-confirm-alignment-btn"
-                    className="px-2.5 py-1 rounded-lg bg-[#30D158] text-white text-[10.5px] font-bold"
-                  >
-                    Confirm Placement
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      offsetX: Number((alignment.offsetX - 0.015).toFixed(3)),
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[10px] font-semibold"
-                >
-                  ← Move
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      offsetX: Number((alignment.offsetX + 0.015).toFixed(3)),
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[10px] font-semibold"
-                >
-                  Move →
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      offsetY: Number((alignment.offsetY - 0.015).toFixed(3)),
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[10px] font-semibold"
-                >
-                  ↑ Up
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeAlignment({
-                      ...alignment,
-                      offsetY: Number((alignment.offsetY + 0.015).toFixed(3)),
-                    })
-                  }
-                  className="px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[10px] font-semibold"
-                >
-                  ↓ Down
-                </button>
+              <div className="pt-1 border-t border-[#F0F0F4]">
+                <TProProductAdjustmentControls
+                  alignment={alignment}
+                  wallPlacement={activeWallCfg}
+                  openingHeightMm={state.opening.heightMm}
+                  productDepthMm={76}
+                  onChangeAlignment={onChangeAlignment}
+                  onChangeWallPlacement={updateWallPlacement}
+                  onResetAlignment={onResetAlignment}
+                  onConfirmPlacement={onConfirmAlignment}
+                  showWallPositionControls
+                />
               </div>
             )}
-          </div>
-
-          {/* Wall Installation Position Switcher (Preserves Opening Drawing & Config) */}
-          <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
-                Installation Wall Position
-              </span>
-              <span className="text-[10px] font-semibold text-[#0071E3]">
-                {getWallPlacementModeLabel(activeWallCfg.mode)}
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(
-                [
-                  { id: 'inside-wall' as TProWallPlacementMode, label: 'Inside Wall' },
-                  { id: 'middle-wall' as TProWallPlacementMode, label: 'Middle of the Wall' },
-                  { id: 'outside-wall' as TProWallPlacementMode, label: 'Outside of the Wall' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  data-testid={`tpro-studio-wall-pos-${opt.id}`}
-                  data-selected={activeWallCfg.mode === opt.id ? 'true' : 'false'}
-                  onClick={() => updateWallPlacementMode(opt.id)}
-                  className={`py-1.5 px-1.5 rounded-xl border text-[10.5px] font-semibold transition-all ${
-                    activeWallCfg.mode === opt.id
-                      ? 'border-[#0071E3] bg-blue-50 text-[#0071E3] ring-1 ring-[#0071E3]'
-                      : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-1 text-[10.5px]">
-              <label className="flex items-center justify-between gap-1.5 bg-[#F5F5F7] rounded-xl px-2.5 py-1.5">
-                <span className="text-[#55555C] font-medium">Wall (mm)</span>
-                <input
-                  type="number"
-                  min={60}
-                  max={600}
-                  placeholder="Est."
-                  data-testid="tpro-studio-wall-thickness-input"
-                  value={activeWallCfg.wallThicknessMm ?? ''}
-                  onChange={(e) => {
-                    const v = e.target.value.trim();
-                    const num = v ? Math.max(60, Math.min(600, Number(v) || 150)) : null;
-                    onChangeState((prev) => ({
-                      ...prev,
-                      wallPlacement: {
-                        ...(prev.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG),
-                        wallThicknessMm: num,
-                        wallThicknessIsAssumed: num === null,
-                      },
-                    }));
-                  }}
-                  className="w-14 px-1.5 py-0.5 rounded-md border border-[#D6D6D6] bg-white text-right font-semibold"
-                />
-              </label>
-              <label className="flex items-center justify-between gap-1.5 bg-[#F5F5F7] rounded-xl px-2.5 py-1.5">
-                <span className="text-[#55555C] font-medium">Depth (mm)</span>
-                <input
-                  type="number"
-                  min={-100}
-                  max={100}
-                  step={5}
-                  data-testid="tpro-studio-wall-depth-offset-input"
-                  value={activeWallCfg.manualDepthOffsetMm}
-                  onChange={(e) => {
-                    const num = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
-                    onChangeState((prev) => ({
-                      ...prev,
-                      wallPlacement: {
-                        ...(prev.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG),
-                        manualDepthOffsetMm: num,
-                      },
-                    }));
-                  }}
-                  className="w-14 px-1.5 py-0.5 rounded-md border border-[#D6D6D6] bg-white text-right font-semibold"
-                />
-              </label>
-            </div>
           </div>
         </div>
       )}

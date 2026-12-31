@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { TProNormalizedBox, TProRoomImageAsset } from '../tproTypes';
+import type { TProNormalizedBox, TProPoint, TProRoomImageAsset } from '../tproTypes';
 import { buildArchitecturalStudioEnvMap } from './studioEnvironment';
 
 export interface RoomEdgePalette {
@@ -103,21 +103,26 @@ export interface PhotographedRoomStageProps {
   roomH: number;
   visible: boolean;
   /**
-   * Only used when an exterior/outside-swinging hinged door opens (-Z into doorway passage):
-   * punches an opening in Z=0 backed by a recessed copy of the real photo (never a blank white slab)
-   * so outward-swinging leaves remain cleanly visible behind the front wall plane.
+   * Used when a product sits recessed inside the wall (Middle/Outside) or an outward-swinging
+   * hinged door swings behind Z=0: cleanly opens ONLY the user-marked doorway aperture backed
+   * by a recessed darkened photo backdrop (zero white box geometry, zero artificial floor/wall slabs).
    */
   outsideSwingPassage?: {
     bounds: TProNormalizedBox;
+    corners?: {
+      tl: TProPoint;
+      tr: TProPoint;
+      br: TProPoint;
+      bl: TProPoint;
+    };
     depthBackZ: number;
     cameraZ: number;
   } | null;
 }
 
 /**
- * Preserves the uploaded room photograph unmodified at full texture fidelity on the Z=0 plane,
- * with honest edge-averaged matte depth wings outside the verified photo frame.
- * Zero cutout holes for closed/inside doors and zero blurry pixel smearing or fake grid floors.
+ * Preserves the uploaded room photograph unmodified at full texture fidelity on the Z=0 plane.
+ * Never generates fake white 3D walls, flat grey floors, or extruded boxes around the photo.
  */
 export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
   imageAsset,
@@ -128,13 +133,6 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
 }) => {
   const { gl } = useThree();
   const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null);
-  const [palette, setPalette] = useState<RoomEdgePalette>({
-    leftHex: '#DAD6CE',
-    rightHex: '#DAD6CE',
-    floorHex: '#A7ACB2',
-    ceilHex: '#ECEAE6',
-    wallHex: '#DCD8D0',
-  });
 
   useEffect(() => {
     let active = true;
@@ -153,7 +151,6 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
         prev?.dispose();
         return tex;
       });
-      setPalette(sampleRoomEdgePalette(img));
     };
     img.src = imageAsset.dataUrl;
     return () => {
@@ -164,6 +161,7 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
   const cutoutAlphaTex = useMemo(() => {
     if (!outsideSwingPassage) return null;
     const b = outsideSwingPassage.bounds;
+    const c = outsideSwingPassage.corners;
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 512;
@@ -172,12 +170,22 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, 512, 512);
       ctx.fillStyle = '#000000';
-      ctx.fillRect(
-        Math.round(b.x * 512),
-        Math.round(b.y * 512),
-        Math.round(b.width * 512),
-        Math.round(b.height * 512)
-      );
+      if (c) {
+        ctx.beginPath();
+        ctx.moveTo(c.tl.x * 512, c.tl.y * 512);
+        ctx.lineTo(c.tr.x * 512, c.tr.y * 512);
+        ctx.lineTo(c.br.x * 512, c.br.y * 512);
+        ctx.lineTo(c.bl.x * 512, c.bl.y * 512);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(
+          Math.round(b.x * 512),
+          Math.round(b.y * 512),
+          Math.round(b.width * 512),
+          Math.round(b.height * 512)
+        );
+      }
     }
     const alpha = new THREE.CanvasTexture(canvas);
     alpha.minFilter = THREE.LinearFilter;
@@ -214,7 +222,6 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
 
   if (!visible || !photoTex) return null;
 
-  const wingDepth = Math.max(roomW, roomH) * 0.72;
   const backZ = outsideSwingPassage
     ? -Math.max(0.28, outsideSwingPassage.depthBackZ)
     : -0.9;
@@ -224,7 +231,7 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
 
   return (
     <group name="tpro-photographed-room-stage">
-      {/* Real recessed room photograph backdrop when outward door swings behind Z=0 (never blank white) */}
+      {/* Recessed room photograph backdrop when product sits inside wall reveal or door swings outward */}
       {outsideSwingPassage && (
         <mesh
           position={[0, 0, backZ]}
@@ -234,14 +241,14 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
           <planeGeometry args={[roomW, roomH]} />
           <meshBasicMaterial
             map={photoTex}
-            color="#DADDE2"
+            color="#C9CDD4"
             toneMapped={false}
-            side={THREE.FrontSide}
+            side={THREE.DoubleSide}
           />
         </mesh>
       )}
 
-      {/* VERIFIED ORIGINAL PHOTOGRAPH PLANE (Z=0) — intact pixels, zero white cutout behind inside/closed doors */}
+      {/* VERIFIED ORIGINAL PHOTOGRAPH PLANE (Z=0) — intact pixels, zero white boxes or artificial slabs */}
       <mesh position={[0, 0, 0]} name="room-photo-front-wall">
         <planeGeometry args={[roomW, roomH]} />
         <meshBasicMaterial
@@ -254,71 +261,10 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
         />
       </mesh>
 
-      {/* Subtle hairline reference border distinguishing the verified 2D photo plane when orbiting off-axis */}
+      {/* Subtle hairline reference border distinguishing the verified photo frame during Room 3D orbit */}
       <lineSegments position={[0, 0, 0.002]} geometry={borderGeo}>
-        <lineBasicMaterial color="#94A3B8" transparent opacity={0.45} />
+        <lineBasicMaterial color="#94A3B8" transparent opacity={0.42} />
       </lineSegments>
-
-      {/* Honest Inferred Matte Depth Envelope (extends forward strictly from photo outer frame edges) */}
-      <mesh
-        position={[-roomW / 2, 0, wingDepth / 2]}
-        rotation={[0, Math.PI / 2, 0]}
-        name="inferred-left-wall-wing"
-      >
-        <planeGeometry args={[wingDepth, roomH]} />
-        <meshBasicMaterial
-          color={palette.leftHex}
-          transparent
-          opacity={0.78}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      <mesh
-        position={[roomW / 2, 0, wingDepth / 2]}
-        rotation={[0, -Math.PI / 2, 0]}
-        name="inferred-right-wall-wing"
-      >
-        <planeGeometry args={[wingDepth, roomH]} />
-        <meshBasicMaterial
-          color={palette.rightHex}
-          transparent
-          opacity={0.78}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      <mesh
-        position={[0, -roomH / 2, wingDepth / 2]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        name="inferred-floor-datum"
-      >
-        <planeGeometry args={[roomW, wingDepth]} />
-        <meshBasicMaterial
-          color={palette.floorHex}
-          transparent
-          opacity={0.82}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      <mesh
-        position={[0, roomH / 2, wingDepth / 2]}
-        rotation={[Math.PI / 2, 0, 0]}
-        name="inferred-ceiling-datum"
-      >
-        <planeGeometry args={[roomW, wingDepth]} />
-        <meshBasicMaterial
-          color={palette.ceilHex}
-          transparent
-          opacity={0.75}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
     </group>
   );
 };

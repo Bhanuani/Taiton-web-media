@@ -551,8 +551,10 @@ function parseOpeningGeometry(raw: unknown): TProDetectedOpeningGeometry | undef
 export async function analyzeRoomImageForDoor(params: {
   imageAsset: TProRoomImageAsset;
   signal?: AbortSignal;
+  onStageChange?: (stage: number) => void;
 }): Promise<TProDetailedRoomAnalysis> {
-  const { imageAsset, signal } = params;
+  const { imageAsset, signal, onStageChange } = params;
+  onStageChange?.(1);
   if (!getSavedGeminiApiKey()) {
     await hydrateGeminiSettings();
   }
@@ -566,19 +568,26 @@ export async function analyzeRoomImageForDoor(params: {
   const cacheKey = `${contentFingerprint}:${model}:${apiKey ? 'auth' : 'nokey'}`;
   const cached = ROOM_ANALYSIS_SESSION_CACHE.get(cacheKey);
   if (cached && cached.apiStatus === 'success') {
+    onStageChange?.(11);
     return cached;
   }
 
+  onStageChange?.(2);
   const metrics = await extractImageMetrics(imageAsset.dataUrl);
+  onStageChange?.(3);
 
   if (!apiKey) {
-    return buildFallbackRoomAnalysis({
+    onStageChange?.(4);
+    const fallbackRes = await buildFallbackRoomAnalysis({
       imageAsset,
       metrics,
       apiStatus: 'fallback-no-key',
       apiErrorMessage:
         'No Gemini API key configured. Local Computer Vision fallback active — add a Google AI Studio key in Settings for Gemini Helium room intelligence.',
     });
+    onStageChange?.(9);
+    onStageChange?.(11);
+    return fallbackRes;
   }
 
   let base64 = '';
@@ -588,13 +597,19 @@ export async function analyzeRoomImageForDoor(params: {
     base64 = compressed.base64;
     mimeType = compressed.mimeType;
   } catch {
-    return buildFallbackRoomAnalysis({
+    onStageChange?.(4);
+    const fallbackErr = await buildFallbackRoomAnalysis({
       imageAsset,
       metrics,
       apiStatus: 'api-error',
       apiErrorMessage: 'Failed to decode uploaded image for Gemini vision analysis; using local CV fallback.',
     });
+    onStageChange?.(9);
+    onStageChange?.(11);
+    return fallbackErr;
   }
+
+  onStageChange?.(4);
 
   const prompt = `You are TAITON T-Pro's architectural Room Intelligence Engine.
 Analyze ONLY what is genuinely visible in this uploaded room photograph for doorway product installation.
@@ -670,23 +685,29 @@ Return STRICT valid JSON matching this schema:
   });
 
   if (!response.ok) {
-    return buildFallbackRoomAnalysis({
+    const errRes = await buildFallbackRoomAnalysis({
       imageAsset,
       metrics,
       apiStatus: 'api-error',
       apiErrorMessage: response.message,
       apiHttpStatus: response.httpStatus,
     });
+    onStageChange?.(9);
+    onStageChange?.(11);
+    return errRes;
   }
 
+  onStageChange?.(9);
   const parsed = safeJsonParse(response.text);
   if (!parsed || typeof parsed.roomSummary !== 'string') {
-    return buildFallbackRoomAnalysis({
+    const malformedRes = await buildFallbackRoomAnalysis({
       imageAsset,
       metrics,
       apiStatus: 'api-error',
       apiErrorMessage: 'Gemini returned malformed analysis JSON; using local CV fallback instead.',
     });
+    onStageChange?.(11);
+    return malformedRes;
   }
 
   const rawPersp = (parsed.perspectiveAndAngle as Record<string, unknown> | undefined) ?? {};
@@ -765,11 +786,13 @@ Return STRICT valid JSON matching this schema:
     analyzedAt: Date.now(),
   };
 
+  onStageChange?.(10);
   if (ROOM_ANALYSIS_SESSION_CACHE.size >= 8) {
     const firstKey = ROOM_ANALYSIS_SESSION_CACHE.keys().next().value;
     if (firstKey) ROOM_ANALYSIS_SESSION_CACHE.delete(firstKey);
   }
   ROOM_ANALYSIS_SESSION_CACHE.set(cacheKey, analysisResult);
+  onStageChange?.(11);
   return analysisResult;
 }
 

@@ -289,6 +289,16 @@ const TelescopicSceneContent: React.FC<{
         roomW={placement.roomWorldW}
         roomH={placement.roomWorldH}
         visible={viewMode === 'room'}
+        outsideSwingPassage={
+          viewMode === 'room' && !isRenderBlocked && placement.needsOpeningCutout
+            ? {
+                bounds: placement.alignedBounds,
+                corners: placement.alignedCorners,
+                depthBackZ: Math.max(0.32, placement.wallThicknessWorld + 0.16),
+                cameraZ: TELESCOPIC_CAMERA_Z,
+              }
+            : null
+        }
       />
 
       <group
@@ -305,50 +315,6 @@ const TelescopicSceneContent: React.FC<{
             showFloorContactShadow={viewMode === '360'}
           />
         )}
-
-        {/* Architectural wall-thickness reveal frame when Middle or Outside of the Wall is selected */}
-        {!isRenderBlocked &&
-          viewMode === 'room' &&
-          placement.wallRevealDepthWorld > 0.008 && (
-            <group name="tavic-wall-reveal-jambs">
-              <mesh
-                position={[
-                  -(activeOpeningWidth * 0.5 + 0.012),
-                  0,
-                  placement.wallRevealDepthWorld * 0.5,
-                ]}
-              >
-                <boxGeometry
-                  args={[0.024, activeOpeningHeight + 0.02, placement.wallRevealDepthWorld]}
-                />
-                <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.05} side={THREE.DoubleSide} />
-              </mesh>
-              <mesh
-                position={[
-                  activeOpeningWidth * 0.5 + 0.012,
-                  0,
-                  placement.wallRevealDepthWorld * 0.5,
-                ]}
-              >
-                <boxGeometry
-                  args={[0.024, activeOpeningHeight + 0.02, placement.wallRevealDepthWorld]}
-                />
-                <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.05} side={THREE.DoubleSide} />
-              </mesh>
-              <mesh
-                position={[
-                  0,
-                  activeOpeningHeight * 0.5 + 0.012,
-                  placement.wallRevealDepthWorld * 0.5,
-                ]}
-              >
-                <boxGeometry
-                  args={[activeOpeningWidth + 0.048, 0.024, placement.wallRevealDepthWorld]}
-                />
-                <meshStandardMaterial color="#E2DFD7" roughness={0.82} metalness={0.05} side={THREE.DoubleSide} />
-              </mesh>
-            </group>
-          )}
 
         {viewMode === '360' && !isRenderBlocked && (
           <mesh
@@ -817,6 +783,9 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
       data-tavic-blocked={isRenderBlocked ? 'true' : 'false'}
       data-wall-position={placement.wallPlacementMode}
       data-placed-z={placement.worldZ.toFixed(4)}
+      data-wall-thickness-mm={telescopicState.wallPlacement?.wallThicknessMm ?? ''}
+      data-yaw-deg={((placement.yawRad * 180) / Math.PI).toFixed(1)}
+      data-pitch-deg={((placement.pitchRad * 180) / Math.PI).toFixed(1)}
       data-reconstructed-preview={viewMode === 'room' && !showOriginalReference ? 'true' : 'false'}
       data-gesture-target={gestureTarget}
       onPointerDown={handleViewportPointerDown}
