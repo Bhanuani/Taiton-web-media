@@ -355,8 +355,8 @@ export function App() {
     setInitialRememberMe(afterState.rememberMe);
     setInitialIdentifier(afterState.rememberedIdentifier);
     setIsReturningUser(wasPreviouslyAuthenticated || afterState.hasAuthenticatedBefore);
-    setLoggedOutToLogin(true);
-  }, [authSession]);
+    setLoggedOutToLogin(authGateEnabled);
+  }, [authGateEnabled, authSession]);
 
   useEffect(() => {
     const win = window as unknown as {
