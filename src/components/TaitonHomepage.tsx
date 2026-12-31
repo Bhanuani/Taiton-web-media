@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { motion, useReducedMotion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
 import taitonLogoImg from '../assets/taiton-logo.png';
+import taitonLogo3d from '../assets/taiton-logo-3d.png';
 import { TaitonCategoryBook } from './TaitonCategoryBook';
 import { DynamicCategoryBackground } from './DynamicCategoryBackground';
 import { ScaleYHeading } from './ScaleYHeading';
@@ -561,9 +562,9 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
           role="dialog"
           aria-modal="true"
           aria-label="TAITON Navigation Drawer"
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/98 p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
+          className="fixed inset-0 z-[92] flex flex-col justify-between gap-5 overflow-y-auto overscroll-contain bg-[#FFFFFF]/[0.98] p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
         >
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-[#D5E8F5] pb-5">
+          <div className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between border-b border-[#D5E8F5] pb-5">
             <span className="font-mono text-xs font-medium tracking-[0.3em] text-[#14367D]">
               TAITON // NAVIGATION INDEX
             </span>
@@ -577,7 +578,7 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </button>
           </div>
 
-          <div className="mx-auto my-auto w-full max-w-4xl space-y-6">
+          <div className="mx-auto my-auto w-full max-w-4xl shrink-0 space-y-6">
             <div className="flex items-center gap-3 border border-[#D5E8F5] bg-[#EAF6FF] px-4 py-3">
               <Search className="h-4 w-4 text-[#14367D]" />
               <input
@@ -590,6 +591,32 @@ export function TaitonHomepage({ onReturnToShowroom }: TaitonHomepageProps) {
             </div>
 
             <nav aria-label="Homepage sections" className="divide-y divide-[#D5E8F5] border-y border-[#D5E8F5]">
+              <button
+                type="button"
+                data-testid="web-drawer-tpro-btn"
+                onClick={() => {
+                  setMenuOpen(false);
+                  (window as unknown as { __taitonPendingTproOpen?: boolean }).__taitonPendingTproOpen = true;
+                  window.dispatchEvent(new CustomEvent('taiton:open-tpro-studio'));
+                }}
+                className="flex w-full items-center justify-between py-3.5 text-left font-display text-lg font-normal tracking-[0.06em] text-[#172B3A] transition-colors hover:text-[#14367D] sm:text-2xl"
+              >
+                <span className="inline-flex min-w-0 items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#EAF6FF] p-0.5 shadow-xs">
+                    <img
+                      src={taitonLogo3d}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-full w-full aspect-square object-contain"
+                    />
+                  </span>
+                  <span className="truncate">T-Pro AI Room Studio (3D &amp; AR)</span>
+                  <span className="shrink-0 rounded-full bg-[#0071E3] px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.12em] text-white">
+                    3D AI
+                  </span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#14367D]" />
+              </button>
               {[
                 { label: 'Category Video Galleries', action: () => scrollToSection('category-video-gallery') },
                 { label: 'Doors & Pivot Systems', action: () => { setActiveCategory('doors-pivots'); scrollToSection('category-video-gallery'); } },

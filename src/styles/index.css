@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: light;
+  --font-display: 'Syne', 'Inter', system-ui, sans-serif;
   --brand-primary: #14367d;
   --brand-sky: #87ceeb;
   --bg-main: #ffffff;
