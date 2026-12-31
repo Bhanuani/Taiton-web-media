@@ -479,6 +479,21 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
           </mesh>
         ))}
 
+        {/* Wall-mounting track hanger brackets along exposed header span (structural TAV-TT support) */}
+        {([-0.42, 0, 0.42] as const).map((fracX) => (
+          <mesh
+            key={`track-cleat-${fracX}`}
+            position={[
+              layout.totalTrackWidth * fracX,
+              trackHousingHeight * 0.25,
+              -(totalTrackDepthZ * 0.5 + 0.004),
+            ]}
+            material={bevelAccentMaterial}
+          >
+            <boxGeometry args={[0.018, trackHousingHeight * 0.55, 0.008]} />
+          </mesh>
+        ))}
+
         {/* Rear fascia cover so 360-degree rear inspection looks engineered, never hollow */}
         <mesh position={[0, 0, -frontFasciaZ]} material={frameRailMaterial}>
           <boxGeometry
@@ -486,6 +501,43 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
           />
         </mesh>
       </group>
+
+      {/* Strike / Closing Jamb Aluminium Receiver Channel (TAV-HDP-35) */}
+      {(() => {
+        const leadPanel = layout.panels.find((p) => p.isLeadHandlePanel);
+        if (!leadPanel) return null;
+        const sideSign = layout.handleSide === 'right' ? 1 : -1;
+        const openingOuterX = leadPanel.closedCenterX + sideSign * (leadPanel.panelWidth * 0.5);
+        return (
+          <>
+            <mesh
+              position={[
+                openingOuterX + sideSign * (stileW * 0.28),
+                layout.doorCenterY,
+                leadPanel.centerZ,
+              ]}
+              material={frameStileMaterial}
+              castShadow
+            >
+              <boxGeometry
+                args={[stileW * 0.52, layout.panelHeight, layout.profileDepthZ * 1.18]}
+              />
+            </mesh>
+            <mesh
+              position={[
+                openingOuterX + sideSign * (stileW * 0.04),
+                layout.doorCenterY,
+                leadPanel.centerZ,
+              ]}
+              material={gasketMaterial}
+            >
+              <boxGeometry
+                args={[stileW * 0.14, layout.panelHeight * 0.99, layout.profileDepthZ * 0.72]}
+              />
+            </mesh>
+          </>
+        );
+      })()}
 
       {/* PANELS: Parallel track Z-lanes + stepped TAV-VDP-35 + TAV-VDP-35-HK + Optical Glass */}
       {layout.panels.map((panel: TelescopicPanelComputedState) => {
@@ -614,18 +666,30 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
             {!isFixed && (
               <>
                 {([-0.32, 0.32] as const).map((rx) => (
-                  <mesh
+                  <group
                     key={rx}
-                    position={[panel.panelWidth * rx, panel.panelHeight * 0.5 + 0.008, 0]}
-                    material={bevelAccentMaterial}
+                    position={[panel.panelWidth * rx, panel.panelHeight * 0.5 + 0.009, 0]}
                   >
-                    <boxGeometry args={[stileW * 1.4, 0.016, panelDepth * 0.72]} />
-                  </mesh>
+                    <mesh material={bevelAccentMaterial}>
+                      <boxGeometry args={[stileW * 1.45, 0.015, panelDepth * 0.76]} />
+                    </mesh>
+                    {/* Twin stainless track runner wheels inside upper channel */}
+                    {([-0.42, 0.42] as const).map((wx) => (
+                      <mesh
+                        key={wx}
+                        position={[stileW * wx, 0.011, 0]}
+                        rotation={[Math.PI / 2, 0, 0]}
+                        material={lockMetalMaterial}
+                      >
+                        <cylinderGeometry args={[0.009, 0.009, panelDepth * 0.42, 14]} />
+                      </mesh>
+                    ))}
+                  </group>
                 ))}
               </>
             )}
 
-            {/* Bottom Rail TAV-VDP-35 + TAV-35-L-CNTR Corner Gusset Reveal Lines */}
+            {/* Bottom Rail TAV-VDP-35 + TAV-35-L-CNTR Mitre Corner Gusset Joints (front & back) */}
             <mesh
               position={[0, -(panel.panelHeight / 2 - railHeight / 2), 0]}
               material={frameRailMaterial}
@@ -634,20 +698,23 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
             >
               <boxGeometry args={[panel.panelWidth - stileW * 2, railHeight, panelDepth]} />
             </mesh>
-            {([-1, 1] as const).map((cx) =>
-              ([-1, 1] as const).map((cy) => (
-                <mesh
-                  key={`corner-${cx}-${cy}`}
-                  position={[
-                    cx * (panel.panelWidth * 0.5 - stileW * 0.52),
-                    cy * (panel.panelHeight * 0.5 - railHeight * 0.52),
-                    innerFaceZ,
-                  ]}
-                  material={bevelAccentMaterial}
-                >
-                  <boxGeometry args={[stileW * 0.7, 0.0025, 0.002]} />
-                </mesh>
-              ))
+            {([-1, 1] as const).map((zSide) =>
+              ([-1, 1] as const).map((cx) =>
+                ([-1, 1] as const).map((cy) => (
+                  <mesh
+                    key={`corner-${zSide}-${cx}-${cy}`}
+                    position={[
+                      cx * (panel.panelWidth * 0.5 - stileW * 0.5),
+                      cy * (panel.panelHeight * 0.5 - railHeight * 0.5),
+                      zSide * innerFaceZ,
+                    ]}
+                    rotation={[0, 0, cx * cy * (Math.PI / 4)]}
+                    material={bevelAccentMaterial}
+                  >
+                    <boxGeometry args={[stileW * 0.92, 0.0022, 0.0022]} />
+                  </mesh>
+                ))
+              )
             )}
 
             {/* Interlock Extrusion Fin TAV-VDP-35-HK (4.85mm hook profile between lanes) */}

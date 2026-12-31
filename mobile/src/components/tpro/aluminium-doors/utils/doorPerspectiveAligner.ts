@@ -170,10 +170,8 @@ export function computeQuadMetrics(quad: TProDoorCornerQuad): {
 export function createDefaultAlignment(
   selectionRegion: TProSelectionRegion
 ): TProDoorAlignment {
-  const isPolygon =
-    (selectionRegion.mode === 'polygon' || Boolean(selectionRegion.manuallyAdjusted)) &&
-    selectionRegion.polygon.length >= 4;
-  const corners = isPolygon
+  const hasQuad = selectionRegion.polygon.length >= 4;
+  const corners = hasQuad
     ? sortPolygonToQuad(selectionRegion.polygon, selectionRegion.bounds)
     : quadFromBox(selectionRegion.bounds);
   const metrics = computeQuadMetrics(corners);
@@ -187,45 +185,67 @@ export function createDefaultAlignment(
     perspectiveYawDeg: metrics.perspectiveYawDeg,
     perspectiveTiltDeg: metrics.perspectiveTiltDeg,
     rotateDeg: metrics.rotateDeg,
-    autoConfidence: isPolygon ? 0.85 : 0.4,
-    detectionNote: isPolygon
-      ? 'Aligned to your 4 selected Polygon corners.'
-      : 'Aligned to marked opening bounding area.',
+    autoConfidence: selectionRegion.manuallyAdjusted ? 0.9 : 0.45,
+    detectionNote: selectionRegion.manuallyAdjusted
+      ? 'Aligned to your manually adjusted boundary corners.'
+      : 'Aligned to initial marked wall opening perimeter.',
     confirmed: false,
   };
 }
 
 /**
- * Weighted least-squares line fitter for nearly-vertical x = m*y + b or nearly-horizontal y = m*x + b.
+ * Iteratively Reweighted Least Squares (IRLS) line fitter with Huber outlier rejection
+ * for nearly-vertical x = m*y + b or nearly-horizontal y = m*x + b.
+ * Rejects localized occlusions (shoes, handle latches, light switches, cables) cleanly.
  */
-function fitLinearEdge(
+function fitLinearEdgeIRLS(
   samples: Array<{ t: number; v: number; weight: number }>,
   fallbackValue: number,
   maxSlopeAbs = 0.24
 ): { slope: number; intercept: number } {
-  let wSum = 0;
-  let tMean = 0;
-  let vMean = 0;
-  for (const s of samples) {
-    wSum += s.weight;
-    tMean += s.t * s.weight;
-    vMean += s.v * s.weight;
-  }
-  if (wSum <= 1e-6 || samples.length < 2) {
+  if (samples.length < 2) {
     return { slope: 0, intercept: fallbackValue };
   }
-  tMean /= wSum;
-  vMean /= wSum;
 
-  let cov = 0;
-  let varT = 0;
-  for (const s of samples) {
-    const dt = s.t - tMean;
-    cov += s.weight * dt * (s.v - vMean);
-    varT += s.weight * dt * dt;
+  let weights = samples.map((s) => Math.max(0.05, s.weight));
+  let slope = 0;
+  let intercept = fallbackValue;
+
+  for (let iter = 0; iter < 3; iter += 1) {
+    let wSum = 0;
+    let tMean = 0;
+    let vMean = 0;
+    for (let i = 0; i < samples.length; i += 1) {
+      const w = weights[i];
+      wSum += w;
+      tMean += samples[i].t * w;
+      vMean += samples[i].v * w;
+    }
+    if (wSum <= 1e-6) break;
+    tMean /= wSum;
+    vMean /= wSum;
+
+    let cov = 0;
+    let varT = 0;
+    for (let i = 0; i < samples.length; i += 1) {
+      const dt = samples[i].t - tMean;
+      cov += weights[i] * dt * (samples[i].v - vMean);
+      varT += weights[i] * dt * dt;
+    }
+    slope = varT > 1e-6 ? clamp(cov / varT, -maxSlopeAbs, maxSlopeAbs) : 0;
+    intercept = vMean - slope * tMean;
+
+    // Huber / biweight residual update for next IRLS iteration
+    const residuals = samples.map((s) => Math.abs(s.v - (slope * s.t + intercept)));
+    const sortedRes = [...residuals].sort((a, b) => a - b);
+    const scale = Math.max(0.008, sortedRes[Math.floor(sortedRes.length * 0.5)] * 1.8);
+    weights = samples.map((s, i) => {
+      const r = residuals[i];
+      const huber = r <= scale ? 1 : scale / Math.max(1e-4, r * (r / scale));
+      return Math.max(0.02, s.weight * huber);
+    });
   }
-  const slope = varT > 1e-6 ? clamp(cov / varT, -maxSlopeAbs, maxSlopeAbs) : 0;
-  const intercept = vMean - slope * tMean;
+
   return { slope, intercept };
 }
 
@@ -254,10 +274,9 @@ export async function estimateAutoDoorAlignment(
 ): Promise<TProDoorAlignment> {
   const baseAlignment = createDefaultAlignment(selectionRegion);
 
-  // Preserve exact corners if the user drew an explicit 4-pt polygon or dragged corner handles manually
-  const isExplicitPolygon =
-    (selectionRegion.mode === 'polygon' || Boolean(selectionRegion.manuallyAdjusted)) &&
-    selectionRegion.polygon.length >= 4;
+  // Only bypass vision correction if the user explicitly dragged vertices/edges manually in Adjust or Studio
+  const isUserLockedPolygon =
+    Boolean(selectionRegion.manuallyAdjusted) && selectionRegion.polygon.length >= 4;
 
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -315,17 +334,18 @@ export async function estimateAutoDoorAlignment(
     };
 
     const b = selectionRegion.bounds;
-    const searchPadX = Math.max(0.03, Math.min(0.08, b.width * 0.16));
-    const searchPadY = Math.max(0.025, Math.min(0.06, b.height * 0.1));
+    const searchPadX = Math.max(0.04, Math.min(0.11, b.width * 0.22));
+    const searchPadY = Math.max(0.03, Math.min(0.08, b.height * 0.13));
 
     const scanVerticalEdge = (
       xTopNorm: number,
       xBotNorm: number,
       yStartNorm: number,
       yEndNorm: number,
+      inwardSign: 1 | -1,
       padOverrideX?: number
     ) => {
-      const stripCount = 7;
+      const stripCount = 11;
       const ySpan = Math.max(0.08, yEndNorm - yStartNorm);
       const samples: Array<{ t: number; v: number; weight: number }> = [];
       let confSum = 0;
@@ -338,8 +358,8 @@ export async function estimateAutoDoorAlignment(
         const frac = (yMid - yStartNorm) / ySpan;
         const targetNormX = xTopNorm + (xBotNorm - xTopNorm) * frac;
 
-        const xMin = Math.max(2, Math.floor((targetNormX - activePadX) * w));
-        const xMax = Math.min(w - 3, Math.ceil((targetNormX + activePadX) * w));
+        const xMin = Math.max(3, Math.floor((targetNormX - activePadX) * w));
+        const xMax = Math.min(w - 4, Math.ceil((targetNormX + activePadX) * w));
         const yMin = Math.max(2, Math.floor(y0 * h));
         const yMax = Math.min(h - 3, Math.ceil(y1 * h));
 
@@ -349,10 +369,19 @@ export async function estimateAutoDoorAlignment(
 
         for (let x = xMin; x <= xMax; x += 1) {
           let colSum = 0;
-          for (let y = yMin; y <= yMax; y += 2) colSum += gxAt(x, y);
+          let stepDiff = 0;
+          let yCount = 0;
+          for (let y = yMin; y <= yMax; y += 2) {
+            colSum += gxAt(x, y);
+            const inX = Math.max(1, Math.min(w - 2, x + inwardSign * 5));
+            const outX = Math.max(1, Math.min(w - 2, x - inwardSign * 5));
+            stepDiff += Math.abs(luma[y * w + outX] - luma[y * w + inX]);
+            yCount += 1;
+          }
+          const combined = colSum + (stepDiff * 0.45) / Math.max(1, yCount) * yCount;
           const distPen = Math.abs(x - targetNormX * w) / Math.max(4, (xMax - xMin) / 2);
-          const weighted = colSum * (1 - distPen * 0.16);
-          totalScore += colSum;
+          const weighted = combined * (1 - distPen * 0.14);
+          totalScore += combined;
           if (weighted > bestScore) {
             bestScore = weighted;
             bestX = x;
@@ -361,13 +390,13 @@ export async function estimateAutoDoorAlignment(
         const avg = totalScore / Math.max(1, xMax - xMin + 1);
         const stripConf = clamp((bestScore / Math.max(1, avg) - 1) * 0.52, 0, 1);
         confSum += stripConf;
-        if (stripConf > 0.12) {
+        if (stripConf > 0.10) {
           samples.push({ t: yMid, v: bestX / w, weight: 0.25 + stripConf });
         }
       }
 
       const avgX = (xTopNorm + xBotNorm) / 2;
-      const line = fitLinearEdge(samples, avgX, 0.2);
+      const line = fitLinearEdgeIRLS(samples, avgX, 0.22);
       return { line, confidence: confSum / stripCount, hitCount: samples.length };
     };
 
@@ -376,9 +405,10 @@ export async function estimateAutoDoorAlignment(
       yRightNorm: number,
       xStartNorm: number,
       xEndNorm: number,
+      inwardSign: 1 | -1,
       padOverrideY?: number
     ) => {
-      const stripCount = 7;
+      const stripCount = 11;
       const xSpan = Math.max(0.08, xEndNorm - xStartNorm);
       const samples: Array<{ t: number; v: number; weight: number }> = [];
       let confSum = 0;
@@ -391,8 +421,8 @@ export async function estimateAutoDoorAlignment(
         const frac = (xMid - xStartNorm) / xSpan;
         const targetNormY = yLeftNorm + (yRightNorm - yLeftNorm) * frac;
 
-        const yMin = Math.max(2, Math.floor((targetNormY - activePadY) * h));
-        const yMax = Math.min(h - 3, Math.ceil((targetNormY + activePadY) * h));
+        const yMin = Math.max(3, Math.floor((targetNormY - activePadY) * h));
+        const yMax = Math.min(h - 4, Math.ceil((targetNormY + activePadY) * h));
         const xMin = Math.max(2, Math.floor(x0 * w));
         const xMax = Math.min(w - 3, Math.ceil(x1 * w));
 
@@ -402,10 +432,17 @@ export async function estimateAutoDoorAlignment(
 
         for (let y = yMin; y <= yMax; y += 1) {
           let rowSum = 0;
-          for (let x = xMin; x <= xMax; x += 2) rowSum += gyAt(x, y);
+          let stepDiff = 0;
+          for (let x = xMin; x <= xMax; x += 2) {
+            rowSum += gyAt(x, y);
+            const inY = Math.max(1, Math.min(h - 2, y + inwardSign * 5));
+            const outY = Math.max(1, Math.min(h - 2, y - inwardSign * 5));
+            stepDiff += Math.abs(luma[outY * w + x] - luma[inY * w + x]);
+          }
+          const combined = rowSum + stepDiff * 0.42;
           const distPen = Math.abs(y - targetNormY * h) / Math.max(4, (yMax - yMin) / 2);
-          const weighted = rowSum * (1 - distPen * 0.16);
-          totalScore += rowSum;
+          const weighted = combined * (1 - distPen * 0.14);
+          totalScore += combined;
           if (weighted > bestScore) {
             bestScore = weighted;
             bestY = y;
@@ -414,17 +451,17 @@ export async function estimateAutoDoorAlignment(
         const avg = totalScore / Math.max(1, yMax - yMin + 1);
         const stripConf = clamp((bestScore / Math.max(1, avg) - 1) * 0.52, 0, 1);
         confSum += stripConf;
-        if (stripConf > 0.12) {
+        if (stripConf > 0.10) {
           samples.push({ t: xMid, v: bestY / h, weight: 0.25 + stripConf });
         }
       }
 
       const avgY = (yLeftNorm + yRightNorm) / 2;
-      const line = fitLinearEdge(samples, avgY, 0.2);
+      const line = fitLinearEdgeIRLS(samples, avgY, 0.22);
       return { line, confidence: confSum / stripCount, hitCount: samples.length };
     };
 
-    if (isExplicitPolygon) {
+    if (isUserLockedPolygon) {
       return {
         ...baseAlignment,
         detectionNote:
@@ -474,22 +511,22 @@ export async function estimateAutoDoorAlignment(
       ? Math.max(0.016, Math.min(0.032, b.height * 0.055))
       : searchPadY;
 
-    const leftFit = scanVerticalEdge(seed.tl.x, seed.bl.x, Math.min(seed.tl.y, seed.tr.y) + 0.04, Math.max(seed.bl.y, seed.br.y) - 0.04, effPadX);
-    const rightFit = scanVerticalEdge(seed.tr.x, seed.br.x, Math.min(seed.tl.y, seed.tr.y) + 0.04, Math.max(seed.bl.y, seed.br.y) - 0.04, effPadX);
-    const topFit = scanHorizontalEdge(seed.tl.y, seed.tr.y, Math.min(seed.tl.x, seed.bl.x) + 0.04, Math.max(seed.tr.x, seed.br.x) - 0.04, effPadY);
-    const botFit = scanHorizontalEdge(seed.bl.y, seed.br.y, Math.min(seed.tl.x, seed.bl.x) + 0.04, Math.max(seed.tr.x, seed.br.x) - 0.04, effPadY);
+    const leftFit = scanVerticalEdge(seed.tl.x, seed.bl.x, Math.min(seed.tl.y, seed.tr.y) + 0.04, Math.max(seed.bl.y, seed.br.y) - 0.04, 1, effPadX);
+    const rightFit = scanVerticalEdge(seed.tr.x, seed.br.x, Math.min(seed.tl.y, seed.tr.y) + 0.04, Math.max(seed.bl.y, seed.br.y) - 0.04, -1, effPadX);
+    const topFit = scanHorizontalEdge(seed.tl.y, seed.tr.y, Math.min(seed.tl.x, seed.bl.x) + 0.04, Math.max(seed.tr.x, seed.br.x) - 0.04, 1, effPadY);
+    const botFit = scanHorizontalEdge(seed.bl.y, seed.br.y, Math.min(seed.tl.x, seed.bl.x) + 0.04, Math.max(seed.tr.x, seed.br.x) - 0.04, -1, effPadY);
 
     const avgConf = (leftFit.confidence + rightFit.confidence + topFit.confidence + botFit.confidence) / 4;
 
     let refinedCorners: TProDoorCornerQuad = seed;
-    if (avgConf >= 0.22 && leftFit.hitCount >= 3 && rightFit.hitCount >= 3 && topFit.hitCount >= 3 && botFit.hitCount >= 3) {
+    if (avgConf >= 0.18 && leftFit.hitCount >= 4 && rightFit.hitCount >= 4 && topFit.hitCount >= 4 && botFit.hitCount >= 4) {
       const candidateTL = intersectVerticalAndHorizontalLines(leftFit.line, topFit.line, seed.tl);
       const candidateTR = intersectVerticalAndHorizontalLines(rightFit.line, topFit.line, seed.tr);
       const candidateBR = intersectVerticalAndHorizontalLines(rightFit.line, botFit.line, seed.br);
       const candidateBL = intersectVerticalAndHorizontalLines(leftFit.line, botFit.line, seed.bl);
       const candW = Math.min(candidateTR.x - candidateTL.x, candidateBR.x - candidateBL.x);
       const candH = Math.min(candidateBL.y - candidateTL.y, candidateBR.y - candidateTR.y);
-      if (candW >= b.width * 0.65 && candH >= b.height * 0.65) {
+      if (candW >= b.width * 0.52 && candH >= b.height * 0.55) {
         refinedCorners = {
           tl: candidateTL,
           tr: candidateTR,

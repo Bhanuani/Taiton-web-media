@@ -26,12 +26,16 @@ import { TProAreaSelector } from './TProAreaSelector';
 import { TProRoomScene3D } from './TProRoomScene3D';
 import { TProUploadCategoryStep } from './TProUploadCategoryStep';
 import { TelescopicConfigurationPanel } from './telescopic-sliding/components/TelescopicConfigurationPanel';
+import { TProLogoFeatureMenu } from './telescopic-sliding/components/TProLogoFeatureMenu';
 import { TelescopicSetupStep } from './telescopic-sliding/components/TelescopicSetupStep';
 import {
   getTelescopicConfigSpec,
   getTelescopicSupportedFinishes,
 } from './telescopic-sliding/data/tavicTelescopicCatalog';
-import type { TelescopicSystemState } from './telescopic-sliding/data/tavicTelescopicTypes';
+import type {
+  TelescopicFeatureId,
+  TelescopicSystemState,
+} from './telescopic-sliding/data/tavicTelescopicTypes';
 import { recommendTelescopicDirection } from './telescopic-sliding/engine/telescopicKinematics';
 import { TProTelescopicScene3D } from './telescopic-sliding/scene/TProTelescopicScene3D';
 import { DoorCatalogueGrid } from './aluminium-doors/components/DoorCatalogueGrid';
@@ -250,7 +254,18 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       directionConfirmedByUser: false,
     },
   });
+  const [telescopicFeature, setTelescopicFeature] = useState<TelescopicFeatureId>('configuration');
+  const [logoMenuOpen, setLogoMenuOpen] = useState(false);
   const [telescopicViewMode, setTelescopicViewMode] = useState<'room' | '360'>('room');
+  const [showOriginalReference, setShowOriginalReference] = useState(false);
+  const [telescopicRoomPresetSignal, setTelescopicRoomPresetSignal] = useState<{
+    yawDeg: number;
+    pitchDeg: number;
+    zoom: number;
+    panX: number;
+    panY: number;
+    seq: number;
+  } | null>(null);
   const [telescopicPresetSignal, setTelescopicPresetSignal] = useState<{
     yawDeg: number;
     pitchDeg: number;
@@ -260,7 +275,10 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   const [telescopicTelemetry, setTelescopicTelemetry] = useState({
     openPercent: 0,
     roomYawDeg: 0,
+    roomPitchDeg: 0,
     roomZoom: 1,
+    roomPanX: 0,
+    roomPanY: 0,
     productYawDeg: 0,
     productPitchDeg: 0,
     productZoom: 1,
@@ -358,6 +376,10 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
     const handleAndroidBack = (event: Event) => {
       event.preventDefault();
+      if (logoMenuOpen) {
+        setLogoMenuOpen(false);
+        return;
+      }
       if (showKeySettings) {
         setShowKeySettings(false);
         return;
@@ -402,7 +424,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      if (showKeySettings) {
+      if (logoMenuOpen) {
+        setLogoMenuOpen(false);
+      } else if (showKeySettings) {
         setShowKeySettings(false);
       } else {
         onClose();
@@ -415,7 +439,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       window.removeEventListener('taiton:android-back', handleAndroidBack, { capture: true });
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [cancelPendingRequest, onClose, open, selectedCategory, showKeySettings, step]);
+  }, [cancelPendingRequest, logoMenuOpen, onClose, open, selectedCategory, showKeySettings, step]);
 
   const handleImageReady = useCallback(
     (asset: TProRoomImageAsset) => {
@@ -432,7 +456,11 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       setPlacementError(null);
       setLeftOpen(false);
       setRightOpen(false);
+      setTelescopicFeature('configuration');
+      setLogoMenuOpen(false);
       setTelescopicViewMode('room');
+      setShowOriginalReference(false);
+      setTelescopicRoomPresetSignal(null);
       setTelescopicPresetSignal(null);
       setStep('category-select');
     },
@@ -574,6 +602,10 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         setInteractionMode('room-placement');
         setLeftOpen(false);
         setRightOpen(false);
+        setLogoMenuOpen(false);
+        setShowOriginalReference(false);
+        setTelescopicViewMode('room');
+        setTelescopicFeature(autoAlign.needsUserCorrection ? 'adjustment' : 'configuration');
         setOrbitResetSignal((n) => n + 1);
         setBottomTab('customize');
         setStep('studio');
@@ -593,7 +625,12 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         setInteractionMode('room-placement');
         setLeftOpen(false);
         setRightOpen(false);
+        setLogoMenuOpen(false);
+        setShowOriginalReference(false);
+        setTelescopicViewMode('room');
+        setTelescopicFeature(fallbackAlign.needsUserCorrection ? 'adjustment' : 'configuration');
         setOrbitResetSignal((n) => n + 1);
+        setBottomTab('customize');
         setStep('studio');
       }
     },
@@ -1109,6 +1146,26 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
             className="w-full shrink-0 relative"
             style={{ height: '66dvh', minHeight: '300px' }}
           >
+            {selectedCategory === 'telescopic-sliding' && (
+              <TProLogoFeatureMenu
+                activeFeature={telescopicFeature}
+                isOpen={logoMenuOpen}
+                onToggleOpen={() => setLogoMenuOpen((prev) => !prev)}
+                onClose={() => setLogoMenuOpen(false)}
+                onSelectFeature={(featureId) => {
+                  setTelescopicFeature(featureId);
+                  setLogoMenuOpen(false);
+                  setBottomTab('customize');
+                  if (featureId === 'view-360') {
+                    setIsEditingCorners(false);
+                    setShowOriginalReference(false);
+                    setTelescopicViewMode('360');
+                  } else if (featureId === 'adjustment' && telescopicViewMode === '360') {
+                    setTelescopicViewMode('room');
+                  }
+                }}
+              />
+            )}
             {selectedCategory === 'telescopic-sliding' ? (
               <TProTelescopicScene3D
                 imageAsset={imageAsset}
@@ -1120,12 +1177,17 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 lightingTone={deriveLightingTone(roomAnalysis)}
                 orbitResetSignal={orbitResetSignal}
                 viewMode={telescopicViewMode}
+                showOriginalReference={showOriginalReference}
+                roomPreset={telescopicRoomPresetSignal}
                 orbitPreset={telescopicPresetSignal}
                 onStateReport={(rep) =>
                   setTelescopicTelemetry({
                     openPercent: rep.openPercent,
                     roomYawDeg: rep.roomYawDeg,
+                    roomPitchDeg: rep.roomPitchDeg,
                     roomZoom: rep.roomZoom,
+                    roomPanX: rep.roomPanX,
+                    roomPanY: rep.roomPanY,
                     productYawDeg: rep.productYawDeg ?? 0,
                     productPitchDeg: rep.productPitchDeg ?? 0,
                     productZoom: rep.productZoom ?? 1,
@@ -1209,19 +1271,39 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           >
             {bottomTab === 'customize' && selectedCategory === 'telescopic-sliding' && (
               <TelescopicConfigurationPanel
+                activeFeature={telescopicFeature}
                 state={telescopicState}
                 openPercent={telescopicTelemetry.openPercent}
                 roomYawDeg={telescopicTelemetry.roomYawDeg}
+                roomPitchDeg={telescopicTelemetry.roomPitchDeg}
+                roomZoom={telescopicTelemetry.roomZoom}
+                roomPanX={telescopicTelemetry.roomPanX}
+                roomPanY={telescopicTelemetry.roomPanY}
                 viewMode={telescopicViewMode}
+                showOriginalReference={showOriginalReference}
                 productYawDeg={telescopicTelemetry.productYawDeg}
                 productZoom={telescopicTelemetry.productZoom}
                 alignment={doorAlignment}
                 isEditingCorners={isEditingCorners}
                 onChangeState={setTelescopicState}
                 onChangeViewMode={(mode) => {
-                  if (mode === '360') setIsEditingCorners(false);
+                  if (mode === '360') {
+                    setIsEditingCorners(false);
+                    setShowOriginalReference(false);
+                  }
                   setTelescopicViewMode(mode);
                 }}
+                onToggleOriginalReference={() => setShowOriginalReference((v) => !v)}
+                onApplyRoomPreset={(yawDeg, pitchDeg, zoom, panX, panY) =>
+                  setTelescopicRoomPresetSignal((prev) => ({
+                    yawDeg,
+                    pitchDeg,
+                    zoom,
+                    panX,
+                    panY,
+                    seq: (prev?.seq ?? 0) + 1,
+                  }))
+                }
                 onApply360Preset={(yawDeg, pitchDeg, zoom) =>
                   setTelescopicPresetSignal((prev) => ({
                     yawDeg,
@@ -1230,12 +1312,17 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                     seq: (prev?.seq ?? 0) + 1,
                   }))
                 }
-                onResetRoomOrbit={() => setOrbitResetSignal((n) => n + 1)}
+                onResetRoomOrbit={() => {
+                  setShowOriginalReference(false);
+                  setOrbitResetSignal((n) => n + 1);
+                }}
                 onRedrawArea={() => {
+                  setShowOriginalReference(false);
                   setTelescopicViewMode('room');
                   setStep('pen-select');
                 }}
                 onToggleEditCorners={() => {
+                  setShowOriginalReference(false);
                   setTelescopicViewMode('room');
                   setIsEditingCorners((v) => !v);
                 }}

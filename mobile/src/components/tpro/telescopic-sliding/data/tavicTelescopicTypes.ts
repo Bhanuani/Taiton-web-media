@@ -8,6 +8,14 @@ export type TelescopicConfigId =
   | '4+0'
   | '4+1';
 
+export type TelescopicFeatureId =
+  | 'configuration'
+  | 'adjustment'
+  | 'profile-finish'
+  | 'glass'
+  | 'handles'
+  | 'view-360';
+
 export type TelescopicDutyGrade = 'normal-60kg' | 'hd-80kg';
 
 export type TelescopicFinishCode = 'BM' | 'BG' | 'RG' | 'GRY' | 'CHM';

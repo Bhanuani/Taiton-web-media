@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type {
   TProRoomImageAsset,
   TProSelectionRegion,
@@ -11,7 +12,7 @@ export interface TelescopicOpeningGeometry {
 
 export const TELESCOPIC_CAMERA_Z = 5.2;
 export const TELESCOPIC_CAMERA_FOV_DEG = 46;
-export const TELESCOPIC_DOOR_BASE_Z = 0.04;
+export const TELESCOPIC_DOOR_BASE_Z = 0.045;
 
 export interface ContainedImageRect {
   /** Left offset in CSS pixels within viewport container */
@@ -26,6 +27,9 @@ export interface ContainedImageRect {
 
 export interface WallPlanePlacement {
   drawnRect: ContainedImageRect;
+  /** World width and height of the unmodified Z=0 room photo plane at TELESCOPIC_CAMERA_Z */
+  roomWorldW: number;
+  roomWorldH: number;
   worldX: number;
   worldY: number;
   worldZ: number;
@@ -82,7 +86,7 @@ export function normalizedImageToWorldAtZ(
   drawnRect: ContainedImageRect,
   viewportW: number,
   viewportH: number,
-  zPlane = TELESCOPIC_DOOR_BASE_Z
+  zPlane = 0
 ): { x: number; y: number } {
   const safeW = Math.max(1, viewportW);
   const safeH = Math.max(1, viewportH);
@@ -103,8 +107,127 @@ export function normalizedImageToWorldAtZ(
 }
 
 /**
+ * Solves exact 3D-to-2D pinhole corner projection pose `(cx, cy, W, H, pitch, yaw, roll)`
+ * using coordinate-descent optimization so the rigid 3D TAVIC assembly tracks crooked
+ * or perspective-converging doorway corners straight in the photograph's architectural plane.
+ */
+function refinePinholePoseToQuad(
+  initial: {
+    cx: number;
+    cy: number;
+    W: number;
+    H: number;
+    yaw: number;
+    pitch: number;
+    roll: number;
+  },
+  targetsZ0: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }, { x: number; y: number }],
+  baseZ: number
+) {
+  let { cx, cy, W, H, yaw, pitch, roll } = initial;
+  const euler = new THREE.Euler(0, 0, 0, 'XYZ');
+  const vec = new THREE.Vector3();
+
+  const minSafeBaseZ = (
+    pW: number,
+    pH: number,
+    pyaw: number,
+    ppitch: number
+  ): number =>
+    Math.max(
+      baseZ,
+      0.5 * pW * Math.abs(Math.sin(pyaw)) +
+        0.5 * pH * Math.abs(Math.sin(ppitch)) +
+        0.075
+    );
+
+  const evalError = (
+    pcx: number,
+    pcy: number,
+    pW: number,
+    pH: number,
+    pyaw: number,
+    ppitch: number,
+    proll: number
+  ): number => {
+    euler.set(ppitch, pyaw, proll, 'XYZ');
+    const hw = pW * 0.5;
+    const hh = pH * 0.5;
+    const effZ = minSafeBaseZ(pW, pH, pyaw, ppitch);
+    const locals: [number, number][] = [
+      [-hw, hh], // TL
+      [hw, hh], // TR
+      [hw, -hh], // BR
+      [-hw, -hh], // BL
+    ];
+    let err = 0;
+    for (let i = 0; i < 4; i += 1) {
+      vec.set(locals[i][0], locals[i][1], 0).applyEuler(euler);
+      const wx = pcx + vec.x;
+      const wy = pcy + vec.y;
+      const wz = effZ + vec.z;
+      const scale = TELESCOPIC_CAMERA_Z / Math.max(0.6, TELESCOPIC_CAMERA_Z - wz);
+      const sx = wx * scale;
+      const sy = wy * scale;
+      const dx = sx - targetsZ0[i].x;
+      const dy = sy - targetsZ0[i].y;
+      err += dx * dx + dy * dy;
+    }
+    return err;
+  };
+
+  let bestErr = evalError(cx, cy, W, H, yaw, pitch, roll);
+
+  // Iterative coordinate-descent across coarse -> sub-pixel steps (< 0.08ms on mobile CPU)
+  const stepSizes = [0.06, 0.02, 0.006, 0.0018];
+  for (const s of stepSizes) {
+    for (let pass = 0; pass < 3; pass += 1) {
+      // Position X/Y
+      for (const dir of [-1, 1]) {
+        const errX = evalError(cx + dir * s, cy, W, H, yaw, pitch, roll);
+        if (errX < bestErr) { bestErr = errX; cx += dir * s; }
+        const errY = evalError(cx, cy + dir * s, W, H, yaw, pitch, roll);
+        if (errY < bestErr) { bestErr = errY; cy += dir * s; }
+      }
+      // Width/Height
+      for (const dir of [-1, 1]) {
+        const nW = Math.max(0.28, W + dir * s);
+        const errW = evalError(cx, cy, nW, H, yaw, pitch, roll);
+        if (errW < bestErr) { bestErr = errW; W = nW; }
+        const nH = Math.max(0.38, H + dir * s);
+        const errH = evalError(cx, cy, W, nH, yaw, pitch, roll);
+        if (errH < bestErr) { bestErr = errH; H = nH; }
+      }
+      // Roll, Yaw, Pitch (angles scaled proportionally to radian steps)
+      const angStep = s * 0.72;
+      for (const dir of [-1, 1]) {
+        const nRoll = clamp(roll + dir * angStep, -0.24, 0.24);
+        const errR = evalError(cx, cy, W, H, yaw, pitch, nRoll);
+        if (errR < bestErr) { bestErr = errR; roll = nRoll; }
+
+        const nYaw = clamp(yaw + dir * angStep * 1.4, -0.52, 0.52);
+        const errYaw = evalError(cx, cy, W, H, nYaw, pitch, roll);
+        if (errYaw < bestErr) { bestErr = errYaw; yaw = nYaw; }
+
+        const nPitch = clamp(pitch + dir * angStep * 0.9, -0.28, 0.28);
+        const errP = evalError(cx, cy, W, H, yaw, nPitch, roll);
+        if (errP < bestErr) { bestErr = errP; pitch = nPitch; }
+      }
+    }
+  }
+
+  const solvedZ = Math.max(
+    baseZ,
+    0.5 * W * Math.abs(Math.sin(yaw)) +
+      0.5 * H * Math.abs(Math.sin(pitch)) +
+      0.075
+  );
+  return { cx, cy, cz: solvedZ, W, H, yaw, pitch, roll };
+}
+
+/**
  * Solves perspective-calibrated 3D wall-plane placement for the TAVIC Telescopic Sliding System
- * so corners track the exact wall opening in the locked stationary room photograph.
+ * so 3D corners map directly onto `(tl, tr, br, bl)` in the uploaded room photograph.
  */
 export function solveWallPlanePlacement(
   viewportW: number,
@@ -120,6 +243,15 @@ export function solveWallPlanePlacement(
     imageAsset.width,
     imageAsset.height
   );
+
+  // Exact world extents of the Z=0 front photograph plane
+  const safeW = Math.max(1, viewportW);
+  const safeH = Math.max(1, viewportH);
+  const halfFovRad = ((TELESCOPIC_CAMERA_FOV_DEG * Math.PI) / 180) * 0.5;
+  const fullViewWorldH = 2 * TELESCOPIC_CAMERA_Z * Math.tan(halfFovRad);
+  const fullViewWorldW = fullViewWorldH * (safeW / safeH);
+  const roomWorldW = fullViewWorldW * (drawnRect.width / safeW);
+  const roomWorldH = fullViewWorldH * (drawnRect.height / safeH);
 
   const fallbackBox = selectionRegion?.bounds ?? { x: 0.24, y: 0.18, width: 0.52, height: 0.68 };
   const rawCorners = alignment?.corners ?? {
@@ -155,73 +287,59 @@ export function solveWallPlanePlacement(
   const brPx = toPx(corners.br);
   const blPx = toPx(corners.bl);
 
-  const tlW = normalizedImageToWorldAtZ(corners.tl.x, corners.tl.y, drawnRect, viewportW, viewportH);
-  const trW = normalizedImageToWorldAtZ(corners.tr.x, corners.tr.y, drawnRect, viewportW, viewportH);
-  const brW = normalizedImageToWorldAtZ(corners.br.x, corners.br.y, drawnRect, viewportW, viewportH);
-  const blW = normalizedImageToWorldAtZ(corners.bl.x, corners.bl.y, drawnRect, viewportW, viewportH);
+  // Express exact target corners on Z=0 photo plane (identical rays to camera)
+  const tl0 = normalizedImageToWorldAtZ(corners.tl.x, corners.tl.y, drawnRect, viewportW, viewportH, 0);
+  const tr0 = normalizedImageToWorldAtZ(corners.tr.x, corners.tr.y, drawnRect, viewportW, viewportH, 0);
+  const br0 = normalizedImageToWorldAtZ(corners.br.x, corners.br.y, drawnRect, viewportW, viewportH, 0);
+  const bl0 = normalizedImageToWorldAtZ(corners.bl.x, corners.bl.y, drawnRect, viewportW, viewportH, 0);
 
-  // Quad centroid in normalized & world space
-  const worldX = (tlW.x + trW.x + brW.x + blW.x) * 0.25;
-  const worldY = (tlW.y + trW.y + brW.y + blW.y) * 0.25;
+  const depthFactor = (TELESCOPIC_CAMERA_Z - TELESCOPIC_DOOR_BASE_Z) / TELESCOPIC_CAMERA_Z;
+  const hLeft = Math.hypot(bl0.x - tl0.x, bl0.y - tl0.y);
+  const hRight = Math.hypot(br0.x - tr0.x, br0.y - tr0.y);
+  const wTop = Math.hypot(tr0.x - tl0.x, tr0.y - tl0.y);
+  const wBot = Math.hypot(br0.x - bl0.x, br0.y - bl0.y);
+  const avgHeight = Math.max(0.42, (hLeft + hRight) * 0.5) * depthFactor;
+  const avgSpanX = Math.max(0.32, (wTop + wBot) * 0.5) * depthFactor;
 
-  // Projected span lengths along left/right jambs and lintel/threshold
-  const hLeft = Math.hypot(blW.x - tlW.x, blW.y - tlW.y);
-  const hRight = Math.hypot(brW.x - trW.x, brW.y - trW.y);
-  const wTop = Math.hypot(trW.x - tlW.x, trW.y - tlW.y);
-  const wBot = Math.hypot(brW.x - blW.x, brW.y - blW.y);
-
-  const avgHeight = Math.max(0.45, (hLeft + hRight) * 0.5);
-  const avgSpanX = Math.max(0.35, (wTop + wBot) * 0.5);
-
-  // Exact pinhole perspective yaw: hLeft / hRight = (D + halfW * sin(yaw)) / (D - halfW * sin(yaw))
-  const foreshorteningRatio = (hLeft - hRight) / Math.max(0.05, avgHeight);
+  const foreshorteningRatio = (hLeft - hRight) / Math.max(0.05, (hLeft + hRight) * 0.5);
   const pinholeD = TELESCOPIC_CAMERA_Z - TELESCOPIC_DOOR_BASE_Z;
-  const halfSpanW = Math.max(0.2, avgSpanX * 0.5);
   const hDiffFrac = (hLeft - hRight) / Math.max(0.1, hLeft + hRight);
-  const trapezoidYawRad = clamp(
-    Math.asin(clamp((hDiffFrac * pinholeD) / halfSpanW, -0.62, 0.62)),
-    -0.52,
-    0.52
+  const yaw0 = clamp(
+    Math.asin(clamp((hDiffFrac * pinholeD) / Math.max(0.2, avgSpanX * 0.5), -0.58, 0.58)),
+    -0.48,
+    0.48
   );
+  const pitch0 = clamp(((wTop - wBot) / Math.max(0.08, wTop + wBot)) * 0.55, -0.22, 0.22);
 
-  // Only add manual perspectiveYawDeg if trapezoid has negligible convergence
-  const alignYawDeg = alignment?.perspectiveYawDeg ?? 0;
-  const yawRad = clamp(
-    Math.abs(trapezoidYawRad) > 0.008
-      ? trapezoidYawRad
-      : (alignYawDeg * Math.PI) / 180,
-    -0.55,
-    0.55
-  );
-
-  // Camera elevation / top-to-bottom width convergence -> gentle pitch
-  const widthConvergence = (wTop - wBot) / Math.max(0.05, avgSpanX);
-  const alignTiltDeg = alignment?.perspectiveTiltDeg ?? 0;
-  const pitchRad = clamp(
-    Math.abs(alignTiltDeg) > 0.2
-      ? (alignTiltDeg * Math.PI) / 180
-      : clamp(widthConvergence * 0.28, -0.18, 0.18),
-    -0.25,
-    0.25
-  );
-
-  // Lintel + floor slope -> in-plane Z rotation (note screen +Y down => invert atan2 sign)
+  // Average in-plane rotation from horizontal lintel/threshold and vertical jamb centerlines
   const topAngle = Math.atan2(trPx.y - tlPx.y, Math.max(8, trPx.x - tlPx.x));
   const botAngle = Math.atan2(brPx.y - blPx.y, Math.max(8, brPx.x - blPx.x));
-  const geomRollRad = -((topAngle + botAngle) * 0.5);
-  const explicitRollRad = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
-  const rollRad = clamp(
-    Math.abs(explicitRollRad) > 0.002 ? explicitRollRad : geomRollRad,
-    -0.22,
-    0.22
+  const leftLean = Math.atan2(tlPx.x - blPx.x, Math.max(8, blPx.y - tlPx.y));
+  const rightLean = Math.atan2(trPx.x - brPx.x, Math.max(8, brPx.y - trPx.y));
+  const roll0 = clamp(-((topAngle + botAngle) * 0.3 + (leftLean + rightLean) * 0.2), -0.22, 0.22);
+
+  const solved = refinePinholePoseToQuad(
+    {
+      cx: ((tl0.x + tr0.x + br0.x + bl0.x) * 0.25) * depthFactor,
+      cy: ((tl0.y + tr0.y + br0.y + bl0.y) * 0.25) * depthFactor,
+      W: avgSpanX / Math.max(0.6, Math.cos(yaw0)),
+      H: avgHeight / Math.max(0.8, Math.cos(pitch0)),
+      yaw: yaw0,
+      pitch: pitch0,
+      roll: roll0,
+    },
+    [tl0, tr0, br0, bl0],
+    TELESCOPIC_DOOR_BASE_Z
   );
 
-  // Compensate horizontal span by cos(yawRad) so foreshortened wall fills exact left-to-right pixels
-  const cosYaw = Math.max(0.55, Math.cos(yawRad));
-  let doorWidth = avgSpanX / cosYaw;
-  let doorHeight = avgHeight / Math.max(0.82, Math.cos(pitchRad));
+  // Apply explicit manual alignment tweaks if user adjusted sliders directly
+  const manualYaw = ((alignment?.perspectiveYawDeg ?? 0) * Math.PI) / 180;
+  const manualTilt = ((alignment?.perspectiveTiltDeg ?? 0) * Math.PI) / 180;
+  const manualRoll = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
 
-  // Optional sanity blend with entered metric ratio if quad is extremely narrow/corrupted
+  let doorWidth = solved.W;
+  const doorHeight = solved.H;
+
   if (openingGeometry && openingGeometry.widthMm > 0 && openingGeometry.heightMm > 0) {
     const metricAspect = openingGeometry.widthMm / openingGeometry.heightMm;
     const screenAspect = doorWidth / doorHeight;
@@ -232,14 +350,16 @@ export function solveWallPlanePlacement(
 
   return {
     drawnRect,
-    worldX,
-    worldY,
-    worldZ: TELESCOPIC_DOOR_BASE_Z,
+    roomWorldW,
+    roomWorldH,
+    worldX: solved.cx,
+    worldY: solved.cy,
+    worldZ: solved.cz,
     doorWidth,
     doorHeight,
-    yawRad,
-    pitchRad,
-    rollRad,
+    yawRad: Math.abs(manualYaw) > 0.015 && Math.abs(solved.yaw) < 0.01 ? manualYaw : solved.yaw,
+    pitchRad: Math.abs(manualTilt) > 0.015 && Math.abs(solved.pitch) < 0.01 ? manualTilt : solved.pitch,
+    rollRad: Math.abs(manualRoll) > 0.01 && Math.abs(solved.roll) < 0.008 ? manualRoll : solved.roll,
     pixelCorners: {
       tl: tlPx,
       tr: trPx,
