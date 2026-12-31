@@ -31,6 +31,7 @@ const ROOM_ANALYSIS_SESSION_CACHE = new Map<string, TProDetailedRoomAnalysis>();
 const IN_FLIGHT_ROOM_ANALYSIS = new Map<string, Promise<TProDetailedRoomAnalysis>>();
 const PLACEMENT_PLAN_SESSION_CACHE = new Map<string, TProDoorPlacementResult>();
 const IN_FLIGHT_PLACEMENT_PLAN = new Map<string, Promise<TProDoorPlacementResult>>();
+let cacheGeneration = 0;
 
 export {
   clearGeminiSettingsPersistent,
@@ -50,8 +51,11 @@ export function saveGeminiApiKey(key: string): void {
 }
 
 export function clearGeminiAnalysisCaches(): void {
+  cacheGeneration += 1;
   ROOM_ANALYSIS_SESSION_CACHE.clear();
+  IN_FLIGHT_ROOM_ANALYSIS.clear();
   PLACEMENT_PLAN_SESSION_CACHE.clear();
+  IN_FLIGHT_PLACEMENT_PLAN.clear();
 }
 
 export function clearGeminiApiKey(): void {
@@ -606,6 +610,7 @@ export async function analyzeRoomImageForDoor(params: {
     apiKey,
     model,
     cacheKey,
+    requestCacheGen: cacheGeneration,
     signal,
     onStageChange,
   }).finally(() => {
@@ -625,10 +630,11 @@ async function executeRoomImageAnalysis(params: {
   apiKey: string;
   model: TProGeminiModel;
   cacheKey: string;
+  requestCacheGen: number;
   signal?: AbortSignal;
   onStageChange?: (stage: number) => void;
 }): Promise<TProDetailedRoomAnalysis> {
-  const { imageAsset, apiKey, model, cacheKey, signal, onStageChange } = params;
+  const { imageAsset, apiKey, model, cacheKey, requestCacheGen, signal, onStageChange } = params;
 
   onStageChange?.(2);
   const metrics = await extractImageMetrics(imageAsset.dataUrl);
@@ -845,11 +851,13 @@ Return STRICT valid JSON matching this schema:
   };
 
   onStageChange?.(10);
-  if (ROOM_ANALYSIS_SESSION_CACHE.size >= 8) {
-    const firstKey = ROOM_ANALYSIS_SESSION_CACHE.keys().next().value;
-    if (firstKey) ROOM_ANALYSIS_SESSION_CACHE.delete(firstKey);
+  if (requestCacheGen === cacheGeneration) {
+    if (ROOM_ANALYSIS_SESSION_CACHE.size >= 8) {
+      const firstKey = ROOM_ANALYSIS_SESSION_CACHE.keys().next().value;
+      if (firstKey) ROOM_ANALYSIS_SESSION_CACHE.delete(firstKey);
+    }
+    ROOM_ANALYSIS_SESSION_CACHE.set(cacheKey, analysisResult);
   }
-  ROOM_ANALYSIS_SESSION_CACHE.set(cacheKey, analysisResult);
   onStageChange?.(11);
   return analysisResult;
 }
@@ -916,6 +924,7 @@ export async function generateDoorPlacementPlan(params: {
     return pendingPlan;
   }
 
+  const requestCacheGen = cacheGeneration;
   const runPromise = (async (): Promise<TProDoorPlacementResult> => {
     let base64 = '';
     let mimeType = 'image/jpeg';
@@ -998,11 +1007,13 @@ Provide concise JSON placement guidance without modifying or inventing product c
       apiStatus: 'success',
       placedAt: Date.now(),
     };
-    if (PLACEMENT_PLAN_SESSION_CACHE.size >= 16) {
-      const firstKey = PLACEMENT_PLAN_SESSION_CACHE.keys().next().value;
-      if (firstKey) PLACEMENT_PLAN_SESSION_CACHE.delete(firstKey);
+    if (requestCacheGen === cacheGeneration) {
+      if (PLACEMENT_PLAN_SESSION_CACHE.size >= 16) {
+        const firstKey = PLACEMENT_PLAN_SESSION_CACHE.keys().next().value;
+        if (firstKey) PLACEMENT_PLAN_SESSION_CACHE.delete(firstKey);
+      }
+      PLACEMENT_PLAN_SESSION_CACHE.set(placementKey, result);
     }
-    PLACEMENT_PLAN_SESSION_CACHE.set(placementKey, result);
     return result;
   })().finally(() => {
     if (IN_FLIGHT_PLACEMENT_PLAN.get(placementKey) === runPromise) {

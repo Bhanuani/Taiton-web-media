@@ -322,7 +322,9 @@ async function decodeViaImageBitmap(
 
   const probeDims = extractImageDimensionsFromBytes(bytes, detectedMime);
   const resizeOpts: { resizeWidth?: number; resizeHeight?: number; resizeQuality?: 'high' } = {};
-  if (probeDims && Math.max(probeDims.width, probeDims.height) > MAX_UPLOAD_DIMENSION) {
+  // EXIF orientations 5-8 swap width/height axes; avoid resizeWidth/resizeHeight mismatch after 'from-image' rotation.
+  // Orientations 1-4 keep stored axes aligned, while orientations 5-8 are capped safely in drawSourceOrientedToCanvas.
+  if (probeDims && exifOrientation <= 4 && Math.max(probeDims.width, probeDims.height) > MAX_UPLOAD_DIMENSION) {
     const ratio = MAX_UPLOAD_DIMENSION / Math.max(probeDims.width, probeDims.height);
     resizeOpts.resizeWidth = Math.max(1, Math.round(probeDims.width * ratio));
     resizeOpts.resizeHeight = Math.max(1, Math.round(probeDims.height * ratio));
@@ -407,17 +409,17 @@ function extractImageDimensionsFromBytes(
 
 async function decodeViaObjectUrl(
   blob: Blob,
-  detectedMime: string,
-  exifOrientation: number
+  detectedMime: string
 ): Promise<{ dataUrl: string; width: number; height: number; mimeType: string }> {
   const objectUrl = URL.createObjectURL(blob);
   try {
     const img = await loadHtmlImage(objectUrl);
+    // Modern HTMLImageElement already resolves EXIF orientation automatically (image-orientation: from-image)
     return drawSourceOrientedToCanvas(
       img,
       Math.max(1, img.naturalWidth || img.width || 1200),
       Math.max(1, img.naturalHeight || img.height || 800),
-      exifOrientation,
+      1,
       detectedMime
     );
   } finally {
@@ -491,9 +493,9 @@ export async function loadRoomImageFile(
     // Fallback to ObjectURL <img> decode
   }
 
-  // 2. ObjectURL <img> decode with explicit EXIF orientation matrix
+  // 2. ObjectURL <img> decode (already EXIF-oriented by browser) with safe dimension cap
   try {
-    const decoded = await decodeViaObjectUrl(normalizedBlob, resolvedMime, exifOrientation);
+    const decoded = await decodeViaObjectUrl(normalizedBlob, resolvedMime);
     return {
       id: `room-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       dataUrl: decoded.dataUrl,

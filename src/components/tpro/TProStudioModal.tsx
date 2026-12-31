@@ -305,6 +305,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   const [keyInput, setKeyInput] = useState('');
   const [hasSavedKey, setHasSavedKey] = useState(() => Boolean(getSavedGeminiApiKey()));
   const [selectedModel, setSelectedModel] = useState<TProGeminiModel>(() => getSavedGeminiModel());
+  const [keyActionError, setKeyActionError] = useState<string | null>(null);
 
   const [chatMessages, setChatMessages] = useState<TProChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
@@ -708,6 +709,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   );
 
   const handleSaveApiSettings = useCallback(async () => {
+    setKeyActionError(null);
     const trimmed = keyInput.trim();
     const res = await saveGeminiSettingsPersistent({
       ...(trimmed ? { apiKey: trimmed } : {}),
@@ -724,10 +726,20 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   }, [keyInput, selectedModel]);
 
   const handleClearApiKey = useCallback(async () => {
-    await clearGeminiSettingsPersistent();
-    clearGeminiAnalysisCaches();
-    setHasSavedKey(false);
-    setKeyInput('');
+    setKeyActionError(null);
+    try {
+      await clearGeminiSettingsPersistent();
+      clearGeminiAnalysisCaches();
+      setHasSavedKey(false);
+      setKeyInput('');
+    } catch (err) {
+      clearGeminiAnalysisCaches();
+      setKeyActionError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to clear persisted key from browser storage. Retry Clear Key.'
+      );
+    }
   }, []);
 
   const handleSendChat = useCallback(
@@ -983,6 +995,16 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 ))}
               </select>
             </div>
+
+            {keyActionError && (
+              <p
+                role="alert"
+                data-testid="tpro-key-error"
+                className="rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-[10px] leading-snug text-red-700"
+              >
+                {keyActionError}
+              </p>
+            )}
 
             <div className="flex items-center justify-between gap-2 pt-1">
               {hasSavedKey ? (

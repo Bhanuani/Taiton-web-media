@@ -1,8 +1,30 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { AlertTriangle, RotateCcw, Sparkles, X } from 'lucide-react';
 import taitonLogo3d from '../../assets/taiton-logo-3d.png';
 import { TProCinematicLaunchOverlay } from './components/TProCinematicLaunchOverlay';
+
+class StudioModalErrorBoundary extends Component<
+  { children: ReactNode; onError: (message: string) => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error): void {
+    this.props.onError(
+      error?.message || 'Unable to load T-Pro 3D Room Studio right now. Please try again.',
+    );
+  }
+
+  render(): ReactNode {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
 
 function isNativeAndroidRuntime(): boolean {
   const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
@@ -31,6 +53,9 @@ export function TProChatbotButton() {
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
   const [launchActive, setLaunchActive] = useState(false);
   const [studioReady, setStudioReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [boundaryKey, setBoundaryKey] = useState(0);
+  const launchAttemptRef = useRef(0);
   const preloadTimerRef = useRef<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.dataset.taitonDetailOpen === 'true',
@@ -55,6 +80,9 @@ export function TProChatbotButton() {
 
   const handleOpen = () => {
     (window as unknown as { __taitonPendingTproOpen?: boolean }).__taitonPendingTproOpen = false;
+    launchAttemptRef.current += 1;
+    const attemptId = launchAttemptRef.current;
+    setLoadError(null);
     setLaunchActive(true);
     if (preloadTimerRef.current !== null) {
       window.clearTimeout(preloadTimerRef.current);
@@ -62,10 +90,20 @@ export function TProChatbotButton() {
     // Let initial WELCOME tracking animation render its first ~500ms at uninterrupted 60 FPS before parsing Three.js chunk
     preloadTimerRef.current = window.setTimeout(() => {
       preloadTimerRef.current = null;
-      setHasOpenedOnce(true);
-      void loadTProStudioModule().then(() => {
-        setStudioReady(true);
-      });
+      void loadTProStudioModule()
+        .then(() => {
+          if (launchAttemptRef.current !== attemptId) return;
+          setBoundaryKey((k) => k + 1);
+          setHasOpenedOnce(true);
+          setStudioReady(true);
+        })
+        .catch(() => {
+          if (launchAttemptRef.current !== attemptId) return;
+          setLaunchActive(false);
+          setStudioReady(false);
+          setOpen(false);
+          setLoadError('Unable to load T-Pro 3D Room Studio. Check your connection and retry.');
+        });
     }, 500);
   };
 
@@ -92,6 +130,7 @@ export function TProChatbotButton() {
   };
 
   const handleCancelLaunch = () => {
+    launchAttemptRef.current += 1;
     if (preloadTimerRef.current !== null) {
       window.clearTimeout(preloadTimerRef.current);
       preloadTimerRef.current = null;
@@ -161,16 +200,66 @@ export function TProChatbotButton() {
         onCancelLaunch={handleCancelLaunch}
       />
 
+      {loadError && (
+        <div
+          role="alert"
+          data-testid="tpro-load-error-toast"
+          style={{ bottom: `calc(${bottomOffset} + 62px)` }}
+          className="fixed right-4 z-[83] flex max-w-xs items-start gap-2 rounded-2xl border border-red-200 bg-white/95 p-3 text-xs text-[#172B3A] shadow-lg backdrop-blur-md sm:right-6"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="leading-snug text-[#172B3A]">{loadError}</p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleOpen}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0066CC] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0055B3]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Retry
+              </button>
+              <button
+                type="button"
+                onClick={() => setLoadError(null)}
+                className="rounded-lg px-2 py-1 text-[11px] font-medium text-[#476277] hover:bg-slate-100"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss T-Pro error"
+            onClick={() => setLoadError(null)}
+            className="text-slate-400 hover:text-slate-700"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {hasOpenedOnce && (
-        <Suspense fallback={null}>
-          <LazyTProStudioModal
-            open={open}
-            onClose={() => {
-              setOpen(false);
-              setLaunchActive(false);
-            }}
-          />
-        </Suspense>
+        <StudioModalErrorBoundary
+          key={boundaryKey}
+          onError={(msg) => {
+            setHasOpenedOnce(false);
+            setStudioReady(false);
+            setLaunchActive(false);
+            setOpen(false);
+            setLoadError(msg);
+          }}
+        >
+          <Suspense fallback={null}>
+            <LazyTProStudioModal
+              open={open}
+              onClose={() => {
+                setOpen(false);
+                setLaunchActive(false);
+              }}
+            />
+          </Suspense>
+        </StudioModalErrorBoundary>
       )}
     </>
   );

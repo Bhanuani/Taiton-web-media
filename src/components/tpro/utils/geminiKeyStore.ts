@@ -100,8 +100,8 @@ function writeLocalStorageItem(key: string, value: string): void {
   }
 }
 
-function openSettingsDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+async function openSettingsDb(): Promise<{ db: IDBDatabase | null; unavailable: boolean }> {
+  if (typeof indexedDB === 'undefined') return { db: null, unavailable: true };
   return new Promise((resolve) => {
     try {
       const req = indexedDB.open(IDB_NAME, 1);
@@ -111,16 +111,16 @@ function openSettingsDb(): Promise<IDBDatabase | null> {
           db.createObjectStore(IDB_STORE);
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => resolve({ db: req.result, unavailable: false });
+      req.onerror = () => resolve({ db: null, unavailable: false });
     } catch {
-      resolve(null);
+      resolve({ db: null, unavailable: false });
     }
   });
 }
 
 async function readIdbSetting(recordKey: string): Promise<string> {
-  const db = await openSettingsDb();
+  const { db } = await openSettingsDb();
   if (!db) return '';
   return new Promise((resolve) => {
     try {
@@ -142,9 +142,9 @@ async function readIdbSetting(recordKey: string): Promise<string> {
   });
 }
 
-async function writeIdbSetting(recordKey: string, value: string): Promise<void> {
-  const db = await openSettingsDb();
-  if (!db) return;
+async function writeIdbSetting(recordKey: string, value: string): Promise<boolean> {
+  const { db, unavailable } = await openSettingsDb();
+  if (!db) return unavailable;
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(IDB_STORE, 'readwrite');
@@ -156,15 +156,19 @@ async function writeIdbSetting(recordKey: string, value: string): Promise<void> 
       }
       tx.oncomplete = () => {
         db.close();
-        resolve();
+        resolve(true);
       };
       tx.onerror = () => {
         db.close();
-        resolve();
+        resolve(false);
+      };
+      tx.onabort = () => {
+        db.close();
+        resolve(false);
       };
     } catch {
       db.close();
-      resolve();
+      resolve(false);
     }
   });
 }
@@ -250,7 +254,15 @@ export async function clearGeminiSettingsPersistent(): Promise<void> {
   keyMutationEpoch += 1;
   memoryApiKey = '';
   writeLocalStorageItem(GEMINI_KEY_STORAGE, '');
-  await Promise.all([writeIdbSetting(IDB_KEY_RECORD, ''), nativeClearGeminiConfig()]);
+  const [idbCleared, nativeCleared] = await Promise.all([
+    writeIdbSetting(IDB_KEY_RECORD, ''),
+    nativeClearGeminiConfig(),
+  ]);
+  if (!idbCleared || !nativeCleared) {
+    throw new Error(
+      'Unable to delete the persisted Gemini API key from device storage. Please close other tabs or retry Clear Key.'
+    );
+  }
 }
 
 /**
