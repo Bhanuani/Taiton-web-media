@@ -517,7 +517,10 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
     return () => ro.disconnect();
   }, []);
 
+  const lastOrbitPayloadRef = useRef('');
+
   const notifyOrbit = (gestureUsed?: StudioGestureTarget) => {
+    const resolvedGesture = gestureUsed ?? lastGestureRef.current;
     if (gestureUsed && gestureUsed !== gestureTargetAttr) {
       lastGestureRef.current = gestureUsed;
       setGestureTargetAttr(gestureUsed);
@@ -530,13 +533,18 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
       (((targetRoomCamRef.current.yaw * 180) / Math.PI) % 360 + 360) % 360
     );
     const roomPitchDeg = Math.round((targetRoomCamRef.current.pitch * 180) / Math.PI);
+    const doorZoom = Number(targetOrbitRef.current.zoom.toFixed(2));
+    const roomZoom = Number(targetRoomCamRef.current.zoom.toFixed(2));
+    const sig = `${normDoorDeg}|${doorZoom}|${normRoomDeg}|${roomPitchDeg}|${roomZoom}|${resolvedGesture}`;
+    if (sig === lastOrbitPayloadRef.current) return;
+    lastOrbitPayloadRef.current = sig;
     onOrbitStateChange({
       yawDeg: normDoorDeg,
-      zoom: Number(targetOrbitRef.current.zoom.toFixed(2)),
+      zoom: doorZoom,
       roomYawDeg: normRoomDeg,
       roomPitchDeg,
-      roomZoom: Number(targetRoomCamRef.current.zoom.toFixed(2)),
-      lastGesture: gestureUsed ?? lastGestureRef.current,
+      roomZoom,
+      lastGesture: resolvedGesture,
     });
   };
 
@@ -893,7 +901,6 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
     >
       <SceneErrorBoundary fallback={fallbackView}>
         <Canvas
-          shadows
           dpr={[1, 1.5]}
           gl={{
             alpha: true,

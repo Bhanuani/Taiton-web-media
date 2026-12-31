@@ -158,6 +158,18 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
     };
   }, [gl, imageAsset.dataUrl]);
 
+  const cutoutKey = outsideSwingPassage
+    ? [
+        outsideSwingPassage.bounds.x.toFixed(4),
+        outsideSwingPassage.bounds.y.toFixed(4),
+        outsideSwingPassage.bounds.width.toFixed(4),
+        outsideSwingPassage.bounds.height.toFixed(4),
+        outsideSwingPassage.corners
+          ? `${outsideSwingPassage.corners.tl.x.toFixed(4)},${outsideSwingPassage.corners.tl.y.toFixed(4)},${outsideSwingPassage.corners.tr.x.toFixed(4)},${outsideSwingPassage.corners.tr.y.toFixed(4)},${outsideSwingPassage.corners.br.x.toFixed(4)},${outsideSwingPassage.corners.br.y.toFixed(4)},${outsideSwingPassage.corners.bl.x.toFixed(4)},${outsideSwingPassage.corners.bl.y.toFixed(4)}`
+          : 'rect',
+      ].join('|')
+    : '';
+
   const cutoutAlphaTex = useMemo(() => {
     if (!outsideSwingPassage) return null;
     const b = outsideSwingPassage.bounds;
@@ -193,7 +205,9 @@ export const PhotographedRoomStage: React.FC<PhotographedRoomStageProps> = ({
     alpha.generateMipmaps = false;
     alpha.needsUpdate = true;
     return alpha;
-  }, [outsideSwingPassage]);
+    // Keyed strictly on rounded geometry coordinates to prevent GPU texture churn during camera orbit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cutoutKey]);
 
   const borderGeo = useMemo(() => {
     const plane = new THREE.PlaneGeometry(roomW, roomH);

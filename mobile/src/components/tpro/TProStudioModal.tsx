@@ -1259,17 +1259,29 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 roomPreset={telescopicRoomPresetSignal}
                 orbitPreset={telescopicPresetSignal}
                 onStateReport={(rep) =>
-                  setTelescopicTelemetry({
-                    openPercent: rep.openPercent,
-                    roomYawDeg: rep.roomYawDeg,
-                    roomPitchDeg: rep.roomPitchDeg,
-                    roomZoom: rep.roomZoom,
-                    roomPanX: rep.roomPanX,
-                    roomPanY: rep.roomPanY,
-                    productYawDeg: rep.productYawDeg ?? 0,
-                    productPitchDeg: rep.productPitchDeg ?? 0,
-                    productZoom: rep.productZoom ?? 1,
-                  })
+                  setTelescopicTelemetry((prev) =>
+                    prev.openPercent === rep.openPercent &&
+                    prev.roomYawDeg === rep.roomYawDeg &&
+                    prev.roomPitchDeg === rep.roomPitchDeg &&
+                    prev.roomZoom === rep.roomZoom &&
+                    prev.roomPanX === rep.roomPanX &&
+                    prev.roomPanY === rep.roomPanY &&
+                    prev.productYawDeg === (rep.productYawDeg ?? 0) &&
+                    prev.productPitchDeg === (rep.productPitchDeg ?? 0) &&
+                    prev.productZoom === (rep.productZoom ?? 1)
+                      ? prev
+                      : {
+                          openPercent: rep.openPercent,
+                          roomYawDeg: rep.roomYawDeg,
+                          roomPitchDeg: rep.roomPitchDeg,
+                          roomZoom: rep.roomZoom,
+                          roomPanX: rep.roomPanX,
+                          roomPanY: rep.roomPanY,
+                          productYawDeg: rep.productYawDeg ?? 0,
+                          productPitchDeg: rep.productPitchDeg ?? 0,
+                          productZoom: rep.productZoom ?? 1,
+                        }
+                  )
                 }
               />
             ) : (
@@ -1299,13 +1311,21 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 orbitResetSignal={orbitResetSignal}
                 wallPlacement={wallPlacement}
                 onOrbitStateChange={(next) =>
-                  setOrbitState({
-                    yawDeg: next.yawDeg,
-                    zoom: next.zoom,
-                    roomYawDeg: next.roomYawDeg,
-                    roomPitchDeg: next.roomPitchDeg,
-                    roomZoom: next.roomZoom,
-                  })
+                  setOrbitState((prev) =>
+                    prev.yawDeg === next.yawDeg &&
+                    prev.zoom === next.zoom &&
+                    prev.roomYawDeg === next.roomYawDeg &&
+                    prev.roomPitchDeg === next.roomPitchDeg &&
+                    prev.roomZoom === next.roomZoom
+                      ? prev
+                      : {
+                          yawDeg: next.yawDeg,
+                          zoom: next.zoom,
+                          roomYawDeg: next.roomYawDeg,
+                          roomPitchDeg: next.roomPitchDeg,
+                          roomZoom: next.roomZoom,
+                        }
+                  )
                 }
               />
             )}

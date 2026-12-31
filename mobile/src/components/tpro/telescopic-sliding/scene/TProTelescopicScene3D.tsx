@@ -144,7 +144,6 @@ const TelescopicCameraController: React.FC<{
         Math.cos(cur.yaw) * cosP * radius
       );
       camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
       return;
     }
 
@@ -172,7 +171,6 @@ const TelescopicCameraController: React.FC<{
 
     camera.position.set(cx, cy, Math.max(0.35, cz));
     camera.lookAt(pivX, pivY, 0);
-    camera.updateProjectionMatrix();
   });
 
   return null;
@@ -279,7 +277,6 @@ const TelescopicSceneContent: React.FC<{
         position={[3.4, 4.2, 5.4]}
         intensity={1.38}
         color={keyLightColor}
-        castShadow
       />
       <directionalLight position={[-3.2, 2.0, -3.8]} intensity={0.75} color="#DCE8F5" />
       <directionalLight position={[0, -2.5, 2.5]} intensity={0.28} color="#F0F4F8" />
@@ -395,7 +392,7 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
   const syncTelemetryFromTargets = () => {
     const r = targetRoomCamRef.current;
     const p = targetProductCamRef.current;
-    setTelemetry({
+    const next = {
       roomYawDeg: Math.round((r.yaw * 180) / Math.PI),
       roomPitchDeg: Math.round((r.pitch * 180) / Math.PI),
       roomZoom: Number(r.zoom.toFixed(2)),
@@ -404,7 +401,19 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
       productYawDeg: Math.round((p.yaw * 180) / Math.PI),
       productPitchDeg: Math.round((p.pitch * 180) / Math.PI),
       productZoom: Number(p.zoom.toFixed(2)),
-    });
+    };
+    setTelemetry((prev) =>
+      prev.roomYawDeg === next.roomYawDeg &&
+      prev.roomPitchDeg === next.roomPitchDeg &&
+      prev.roomZoom === next.roomZoom &&
+      prev.roomPanX === next.roomPanX &&
+      prev.roomPanY === next.roomPanY &&
+      prev.productYawDeg === next.productYawDeg &&
+      prev.productPitchDeg === next.productPitchDeg &&
+      prev.productZoom === next.productZoom
+        ? prev
+        : next
+    );
   };
 
   // Snap Room camera cleanly back to front when editing corner handles
@@ -801,8 +810,7 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
     >
       {/* PERSPECTIVE-AWARE 3D ROOM + TRANSPARENT OPTICAL TAVIC PRODUCT CANVAS */}
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{
           position: [0, 0, TELESCOPIC_CAMERA_Z],
           fov: TELESCOPIC_CAMERA_FOV_DEG,

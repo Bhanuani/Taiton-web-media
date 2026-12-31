@@ -36,10 +36,41 @@ export const TProFullScreenAnalysisLoader: React.FC<TProFullScreenAnalysisLoader
   onSkip,
 }) => {
   const [inFlightStage, setInFlightStage] = useState(activeStage);
+  const [ambientThumbUrl, setAmbientThumbUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setInFlightStage((prev) => Math.max(prev, activeStage));
   }, [activeStage]);
+
+  // Pre-downscale room photo once into a 48x48 bilinear tint so Android GPU avoids per-frame full-res blur filters
+  useEffect(() => {
+    if (!roomImageUrl) {
+      setAmbientThumbUrl(null);
+      return;
+    }
+    let alive = true;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (!alive) return;
+      try {
+        const c = document.createElement('canvas');
+        c.width = 48;
+        c.height = 48;
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, 48, 48);
+          setAmbientThumbUrl(c.toDataURL('image/jpeg', 0.55));
+        }
+      } catch {
+        setAmbientThumbUrl(null);
+      }
+    };
+    img.src = roomImageUrl;
+    return () => {
+      alive = false;
+    };
+  }, [roomImageUrl]);
 
   // Step active indicator gently across real in-flight inference phases (5..8) while remote
   // analysis awaits response; stages 9..11 activate only once actual analysis resolves.
@@ -68,13 +99,13 @@ export const TProFullScreenAnalysisLoader: React.FC<TProFullScreenAnalysisLoader
         background: 'linear-gradient(168deg, #F3F8FF 0%, #FFFFFF 46%, #EAF2FF 100%)',
       }}
     >
-      {/* Full-bleed subtle architectural room photo atmosphere (zero boxed container or hard edge seams) */}
-      {roomImageUrl && (
+      {/* Full-bleed subtle architectural room photo atmosphere (zero boxed container or expensive blur shader) */}
+      {ambientThumbUrl && (
         <img
-          src={roomImageUrl}
+          src={ambientThumbUrl}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.05] saturate-50 blur-xl scale-110"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.06] saturate-50 scale-105"
         />
       )}
 
