@@ -8,6 +8,7 @@ import { SpecDrawer } from './components/SpecDrawer';
 import { WebGLFallback } from './components/WebGLFallback';
 import { CinematicFlashOverlay } from './components/CinematicFlashOverlay';
 import { TaitonHomepage } from './components/TaitonHomepage';
+import { TProChatbotButton } from './components/tpro/TProChatbotButton';
 import { SCENES } from './data/scenes';
 import { soundEngine } from './audio/soundEngine';
 import type { ApplicationSpec, DeviceTier, DrawerSection } from './types/scene';
@@ -298,7 +299,10 @@ export function App() {
       )}
 
       {viewMode === 'homepage' && (
-        <TaitonHomepage onReturnToShowroom={handleReturnToShowroom} />
+        <>
+          <TaitonHomepage onReturnToShowroom={handleReturnToShowroom} />
+          <TProChatbotButton />
+        </>
       )}
 
       <CinematicFlashOverlay ref={flashOverlayRef} />
