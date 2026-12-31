@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "generate:models": "node scripts/generate-models.mjs",
     "build": "tsc -b && vite build",
     "build:android": "tsc -b && vite build --mode capacitor",

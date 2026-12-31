@@ -2326,112 +2326,267 @@ export function TaitonHomepage({
 
           <div className="mx-auto my-auto w-full max-w-4xl shrink-0 space-y-6">
             <div className="flex items-center gap-3 border border-[#D5E8F5] bg-[#EAF6FF] px-4 py-3">
-              <Search className="h-4 w-4 text-[#14367D]" />
+              <Search className="h-4 w-4 shrink-0 text-[#14367D]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search architectural systems, alloys, or door finishes..."
+                aria-label="Search navigation, categories, and hardware videos"
+                data-testid="web-drawer-search-input"
                 className="w-full bg-transparent text-sm text-[#172B3A] placeholder-[#476277] focus:outline-none"
               />
+              {trimmedSearchQuery.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="web-drawer-search-clear"
+                  aria-label="Clear drawer search"
+                  onClick={() => setSearchQuery('')}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D5E8F5] bg-white text-[#14367D] hover:bg-[#14367D] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
-            <LayoutGroup id="web-drawer-nav">
-              <nav aria-label="Homepage sections" className="divide-y divide-[#D5E8F5] border-y border-[#D5E8F5]">
-                {[
-                  {
-                    key: 'tpro-studio',
-                    label: 'T-Pro AI Room Studio (3D & AR)',
-                    testId: 'web-drawer-tpro-btn',
-                    isTproFeatured: true,
-                    action: () => {
-                      setMenuOpen(false);
-                      (window as unknown as { __taitonPendingTproOpen?: boolean }).__taitonPendingTproOpen = true;
-                      window.dispatchEvent(new CustomEvent('taiton:open-tpro-studio'));
-                    },
+            {(() => {
+              const drawerQueryTerms = trimmedSearchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+              const allDrawerItems = [
+                {
+                  key: 'tpro-studio',
+                  label: 'T-Pro AI Room Studio (3D & AR)',
+                  keywords: 't-pro tpro ai room studio 3d ar aluminium door tavic telescopic glass handle',
+                  testId: 'web-drawer-tpro-btn',
+                  isTproFeatured: true,
+                  action: () => {
+                    setMenuOpen(false);
+                    (window as unknown as { __taitonPendingTproOpen?: boolean }).__taitonPendingTproOpen = true;
+                    window.dispatchEvent(new CustomEvent('taiton:open-tpro-studio'));
                   },
-                  { key: 'shop', label: 'Shop Products & Catalogue', testId: 'web-drawer-shop-btn', action: () => { setMenuOpen(false); handleBottomSelectShop(); } },
-                  { key: 'bucket', label: 'Bucket & Enquiry List', testId: 'web-drawer-bucket-btn', action: () => { setMenuOpen(false); setWebBucketOpen(true); } },
-                  { key: 'profile', label: 'Customer Profile & Account', testId: 'web-drawer-profile-btn', action: () => { setMenuOpen(false); setWebProfileOpen(true); } },
-                  { key: 'category-video-gallery', label: 'Category Video Galleries', action: () => scrollToSection('category-video-gallery', 'category-video-gallery') },
-                  { key: 'category-doors-pivots', label: 'Doors & Pivot Systems', action: () => { setActiveCategory('doors-pivots'); scrollToSection('category-video-gallery', 'category-doors-pivots'); } },
-                  { key: 'category-profiles-glass', label: 'Anodized Profiles & Wet-Zone Glass', action: () => { setActiveCategory('profiles-glass'); scrollToSection('category-video-gallery', 'category-profiles-glass'); } },
-                  { key: 'category-partitions', label: 'Acoustic Partition Systems', action: () => { setActiveCategory('partitions'); scrollToSection('category-video-gallery', 'category-partitions'); } },
-                  { key: 'spec-desk', label: 'Specification & CAD Desk', testId: 'web-drawer-spec-btn', action: () => scrollToSection('spec-desk', 'spec-desk') },
-                  { key: 'contact-us', label: 'Contact Us', testId: 'web-drawer-contact-btn', action: () => scrollToSection('contact-us', 'contact-us') },
-                  { key: 'showroom', label: 'Return to 3D Interactive Showroom', testId: 'web-drawer-showroom-btn', action: () => { setMenuOpen(false); onReturnToShowroom(0); } },
-                ].map((navItem) => {
-                  const isActive = !isAndroidShell && webDrawerActiveKey === navItem.key;
-                  return (
-                    <button
-                      key={navItem.label}
-                      type="button"
-                      data-testid={'testId' in navItem ? navItem.testId : undefined}
-                      data-nav-active={isActive ? 'true' : 'false'}
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={navItem.action}
-                      className={`relative flex w-full items-center justify-between py-3.5 text-left font-display text-lg font-normal tracking-[0.06em] transition-colors hover:text-[#14367D] sm:text-2xl ${
-                        isActive ? 'text-[#14367D]' : 'text-[#172B3A]'
-                      }`}
+                },
+                {
+                  key: 'shop',
+                  label: 'Shop Products & Catalogue',
+                  keywords: 'shop products catalogue price hinges handles closer locks railings',
+                  testId: 'web-drawer-shop-btn',
+                  action: () => { setMenuOpen(false); handleBottomSelectShop(); },
+                },
+                {
+                  key: 'bucket',
+                  label: 'Bucket & Enquiry List',
+                  keywords: 'bucket cart enquiry quote order list',
+                  testId: 'web-drawer-bucket-btn',
+                  action: () => { setMenuOpen(false); setWebBucketOpen(true); },
+                },
+                {
+                  key: 'profile',
+                  label: 'Customer Profile & Account',
+                  keywords: 'profile account login customer orders history',
+                  testId: 'web-drawer-profile-btn',
+                  action: () => { setMenuOpen(false); setWebProfileOpen(true); },
+                },
+                {
+                  key: 'category-video-gallery',
+                  label: 'Category Video Galleries',
+                  keywords: 'category video gallery architectural hardware showcase',
+                  action: () => scrollToSection('category-video-gallery', 'category-video-gallery'),
+                },
+                {
+                  key: 'category-doors-pivots',
+                  label: 'Doors & Pivot Systems',
+                  keywords: 'doors pivot architectural hardware systems finishes',
+                  action: () => { setActiveCategory('doors-pivots'); scrollToSection('category-video-gallery', 'category-doors-pivots'); },
+                },
+                {
+                  key: 'category-profiles-glass',
+                  label: 'Anodized Profiles & Wet-Zone Glass',
+                  keywords: 'anodized aluminium profiles wet-zone shower glass alloy',
+                  action: () => { setActiveCategory('profiles-glass'); scrollToSection('category-video-gallery', 'category-profiles-glass'); },
+                },
+                {
+                  key: 'category-partitions',
+                  label: 'Acoustic Partition Systems',
+                  keywords: 'acoustic partition office modular glass divider',
+                  action: () => { setActiveCategory('partitions'); scrollToSection('category-video-gallery', 'category-partitions'); },
+                },
+                {
+                  key: 'spec-desk',
+                  label: 'Specification & CAD Desk',
+                  keywords: 'specification cad bim engineering standards desk',
+                  testId: 'web-drawer-spec-btn',
+                  action: () => scrollToSection('spec-desk', 'spec-desk'),
+                },
+                {
+                  key: 'contact-us',
+                  label: 'Contact Us',
+                  keywords: 'contact support email studio inquiry',
+                  testId: 'web-drawer-contact-btn',
+                  action: () => scrollToSection('contact-us', 'contact-us'),
+                },
+                {
+                  key: 'showroom',
+                  label: 'Return to 3D Interactive Showroom',
+                  keywords: 'showroom 3d webgl walkthrough',
+                  testId: 'web-drawer-showroom-btn',
+                  action: () => { setMenuOpen(false); onReturnToShowroom(0); },
+                },
+              ];
+
+              const filteredDrawerItems =
+                drawerQueryTerms.length === 0
+                  ? allDrawerItems
+                  : allDrawerItems.filter((item) => {
+                      const hay = `${item.label} ${item.keywords}`.toLowerCase();
+                      return drawerQueryTerms.every((t) => hay.includes(t));
+                    });
+
+              return (
+                <>
+                  {filteredDrawerItems.length > 0 && (
+                    <LayoutGroup id="web-drawer-nav">
+                      <nav aria-label="Homepage sections" className="divide-y divide-[#D5E8F5] border-y border-[#D5E8F5]">
+                        {filteredDrawerItems.map((navItem) => {
+                          const isActive = !isAndroidShell && webDrawerActiveKey === navItem.key;
+                          return (
+                            <button
+                              key={navItem.label}
+                              type="button"
+                              data-testid={'testId' in navItem ? navItem.testId : undefined}
+                              data-nav-active={isActive ? 'true' : 'false'}
+                              aria-current={isActive ? 'page' : undefined}
+                              onClick={navItem.action}
+                              className={`relative flex w-full items-center justify-between py-3.5 text-left font-display text-lg font-normal tracking-[0.06em] transition-colors hover:text-[#14367D] sm:text-2xl ${
+                                isActive ? 'text-[#14367D]' : 'text-[#172B3A]'
+                              }`}
+                            >
+                              {isActive && (
+                                <motion.span
+                                  layoutId="web-drawer-active-indicator"
+                                  data-testid="web-drawer-active-indicator"
+                                  aria-hidden="true"
+                                  transition={
+                                    shouldReduceMotion
+                                      ? { duration: 0.01, layout: { duration: 0.01 } }
+                                      : { ...WEB_NAV_SPRING, layout: WEB_NAV_SPRING }
+                                  }
+                                  style={{ willChange: 'transform' }}
+                                  className="pointer-events-none absolute inset-y-2 left-0 w-1 rounded-full bg-gradient-to-b from-[#14367D] to-[#39BDF5]"
+                                />
+                              )}
+                              <motion.span
+                                initial={false}
+                                animate={
+                                  !isAndroidShell && !shouldReduceMotion
+                                    ? { x: isActive ? 10 : 0, opacity: isActive ? 1 : 0.9 }
+                                    : { x: isActive ? 10 : 0, opacity: 1 }
+                                }
+                                transition={shouldReduceMotion ? { duration: 0.01 } : WEB_ICON_SPRING}
+                                className="inline-flex min-w-0 items-center gap-2.5"
+                              >
+                                {'isTproFeatured' in navItem && navItem.isTproFeatured && (
+                                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#EAF6FF] p-0.5 shadow-xs">
+                                    <img
+                                      src={taitonLogo3d}
+                                      alt=""
+                                      aria-hidden="true"
+                                      className="h-full w-full aspect-square object-contain"
+                                    />
+                                  </span>
+                                )}
+                                <span className="truncate">{navItem.label}</span>
+                                {'isTproFeatured' in navItem && navItem.isTproFeatured && (
+                                  <span className="shrink-0 rounded-full bg-[#0071E3] px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.12em] text-white">
+                                    3D AI
+                                  </span>
+                                )}
+                              </motion.span>
+                              <motion.span
+                                initial={false}
+                                animate={
+                                  !isAndroidShell && isActive && !shouldReduceMotion
+                                    ? { x: 2, y: -1.5, scale: 1.12 }
+                                    : { x: 0, y: 0, scale: 1 }
+                                }
+                                transition={shouldReduceMotion ? { duration: 0.01 } : WEB_ICON_SPRING}
+                                className="inline-flex shrink-0 items-center justify-center"
+                              >
+                                <ArrowUpRight className="h-4 w-4 text-[#14367D]" />
+                              </motion.span>
+                            </button>
+                          );
+                        })}
+                      </nav>
+                    </LayoutGroup>
+                  )}
+
+                  {trimmedSearchQuery.length > 0 && matchingVideos.length > 0 && (
+                    <div
+                      data-testid="web-drawer-video-matches"
+                      className="space-y-2 rounded-xl border border-[#D5E8F5] bg-[#EAF6FF]/75 p-3.5"
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="web-drawer-active-indicator"
-                          data-testid="web-drawer-active-indicator"
-                          aria-hidden="true"
-                          transition={
-                            shouldReduceMotion
-                              ? { duration: 0.01, layout: { duration: 0.01 } }
-                              : { ...WEB_NAV_SPRING, layout: WEB_NAV_SPRING }
-                          }
-                          style={{ willChange: 'transform' }}
-                          className="pointer-events-none absolute inset-y-2 left-0 w-1 rounded-full bg-gradient-to-b from-[#14367D] to-[#39BDF5]"
-                        />
-                      )}
-                      <motion.span
-                        initial={false}
-                        animate={
-                          !isAndroidShell && !shouldReduceMotion
-                            ? { x: isActive ? 10 : 0, opacity: isActive ? 1 : 0.9 }
-                            : { x: isActive ? 10 : 0, opacity: 1 }
-                        }
-                        transition={shouldReduceMotion ? { duration: 0.01 } : WEB_ICON_SPRING}
-                        className="inline-flex min-w-0 items-center gap-2.5"
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#14367D]">
+                          Hardware Video Matches ({matchingVideos.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            scrollToSection('web-search-results');
+                          }}
+                          className="font-mono text-[10px] font-semibold text-[#0071E3] hover:underline"
+                        >
+                          View All
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {matchingVideos.slice(0, 4).map((video) => (
+                          <button
+                            key={video.id}
+                            type="button"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              setWebSearchDetailVideo(video);
+                            }}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-[#D5E8F5] bg-white px-3 py-2 text-left transition-colors hover:border-[#87CEEB] hover:bg-[#F5FAFF]"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold text-[#172B3A]">
+                                {video.title}
+                              </div>
+                              <div className="truncate font-mono text-[10px] text-[#476277]">
+                                {VIDEO_CATEGORY_GROUP_LABELS[video.category]}
+                              </div>
+                            </div>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#14367D]" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {trimmedSearchQuery.length > 0 &&
+                    filteredDrawerItems.length === 0 &&
+                    matchingVideos.length === 0 && (
+                      <div
+                        data-testid="web-drawer-search-empty"
+                        className="rounded-xl border border-[#D5E8F5] bg-[#EAF6FF]/60 p-4 text-center space-y-2"
                       >
-                        {'isTproFeatured' in navItem && navItem.isTproFeatured && (
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#EAF6FF] p-0.5 shadow-xs">
-                            <img
-                              src={taitonLogo3d}
-                              alt=""
-                              aria-hidden="true"
-                              className="h-full w-full aspect-square object-contain"
-                            />
-                          </span>
-                        )}
-                        <span className="truncate">{navItem.label}</span>
-                        {'isTproFeatured' in navItem && navItem.isTproFeatured && (
-                          <span className="shrink-0 rounded-full bg-[#0071E3] px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.12em] text-white">
-                            3D AI
-                          </span>
-                        )}
-                      </motion.span>
-                      <motion.span
-                        initial={false}
-                        animate={
-                          !isAndroidShell && isActive && !shouldReduceMotion
-                            ? { x: 2, y: -1.5, scale: 1.12 }
-                            : { x: 0, y: 0, scale: 1 }
-                        }
-                        transition={shouldReduceMotion ? { duration: 0.01 } : WEB_ICON_SPRING}
-                        className="inline-flex shrink-0 items-center justify-center"
-                      >
-                        <ArrowUpRight className="h-4 w-4 text-[#14367D]" />
-                      </motion.span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </LayoutGroup>
+                        <p className="text-sm text-[#476277]">
+                          No navigation or hardware video matches for &ldquo;{trimmedSearchQuery}&rdquo;.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="inline-flex items-center rounded-lg border border-[#D5E8F5] bg-white px-3 py-1.5 font-mono text-[11px] font-semibold text-[#14367D] hover:bg-[#14367D] hover:text-white"
+                        >
+                          Reset Search
+                        </button>
+                      </div>
+                    )}
+                </>
+              );
+            })()}
           </div>
 
           <div className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between font-mono text-[10px] tracking-[0.24em] text-[#476277]">

@@ -28,6 +28,9 @@ import {
 
 const GEMINI_TIMEOUT_MS = 10000;
 const ROOM_ANALYSIS_SESSION_CACHE = new Map<string, TProDetailedRoomAnalysis>();
+const IN_FLIGHT_ROOM_ANALYSIS = new Map<string, Promise<TProDetailedRoomAnalysis>>();
+const PLACEMENT_PLAN_SESSION_CACHE = new Map<string, TProDoorPlacementResult>();
+const IN_FLIGHT_PLACEMENT_PLAN = new Map<string, Promise<TProDoorPlacementResult>>();
 
 export {
   clearGeminiSettingsPersistent,
@@ -237,7 +240,12 @@ interface GeminiCallFailure {
   message: string;
 }
 
-function formatGeminiErrorMessage(status: number | undefined, rawDetail: string): string {
+export function isGeminiQuotaExhaustedError(status: number | undefined, rawDetail: string): boolean {
+  if (status !== 429) return false;
+  return /quota|resource_exhausted|billing|exceeded your current quota|limit:\s*0/i.test(rawDetail);
+}
+
+export function formatGeminiErrorMessage(status: number | undefined, rawDetail: string): string {
   const detail = rawDetail.trim();
   if (status === 400) {
     return detail.toLowerCase().includes('api key')
@@ -251,7 +259,10 @@ function formatGeminiErrorMessage(status: number | undefined, rawDetail: string)
     return `Gemini model "${TPRO_GEMINI_MODEL_ID}" was not found or is unavailable on this API account (HTTP 404). Verify Gemini Helium access in Google AI Studio.`;
   }
   if (status === 429) {
-    return 'Gemini rate limit or quota exceeded (429). Wait a moment and retry.';
+    if (isGeminiQuotaExhaustedError(status, detail)) {
+      return 'Gemini API quota or billing limit exceeded (HTTP 429). Check your Google AI Studio quota; continuing with local fallback.';
+    }
+    return 'Gemini temporary rate limit reached (HTTP 429). Wait briefly and retry.';
   }
   if (status && status >= 500) {
     return `Gemini service temporarily unavailable (HTTP ${status}). Retry shortly.`;
@@ -298,9 +309,11 @@ async function callGeminiGenerateContent(params: {
           errDetail = '';
         }
         const elapsedMs = Date.now() - callStartedAt;
-        const retryable = (res.status === 429 || res.status === 503) && elapsedMs < 4500;
+        const quotaExhausted = isGeminiQuotaExhaustedError(res.status, errDetail);
+        const retryable =
+          !quotaExhausted && (res.status === 429 || res.status === 503) && elapsedMs < 4500;
         if (retryable && attempt < maxAttempts) {
-          await new Promise((r) => window.setTimeout(r, 600));
+          await new Promise((r) => window.setTimeout(r, 650));
           continue;
         }
         return {
@@ -571,6 +584,42 @@ export async function analyzeRoomImageForDoor(params: {
     onStageChange?.(11);
     return cached;
   }
+
+  const pending = IN_FLIGHT_ROOM_ANALYSIS.get(cacheKey);
+  if (pending && !signal?.aborted) {
+    const sharedResult = await pending;
+    onStageChange?.(11);
+    return sharedResult;
+  }
+
+  const promise = executeRoomImageAnalysis({
+    imageAsset,
+    apiKey,
+    model,
+    cacheKey,
+    signal,
+    onStageChange,
+  }).finally(() => {
+    if (IN_FLIGHT_ROOM_ANALYSIS.get(cacheKey) === promise) {
+      IN_FLIGHT_ROOM_ANALYSIS.delete(cacheKey);
+    }
+  });
+
+  if (!signal?.aborted) {
+    IN_FLIGHT_ROOM_ANALYSIS.set(cacheKey, promise);
+  }
+  return promise;
+}
+
+async function executeRoomImageAnalysis(params: {
+  imageAsset: TProRoomImageAsset;
+  apiKey: string;
+  model: TProGeminiModel;
+  cacheKey: string;
+  signal?: AbortSignal;
+  onStageChange?: (stage: number) => void;
+}): Promise<TProDetailedRoomAnalysis> {
+  const { imageAsset, apiKey, model, cacheKey, signal, onStageChange } = params;
 
   onStageChange?.(2);
   const metrics = await extractImageMetrics(imageAsset.dataUrl);
@@ -843,34 +892,50 @@ export async function generateDoorPlacementPlan(params: {
     };
   }
 
-  let base64 = '';
-  let mimeType = 'image/jpeg';
-  try {
-    const compressed = await compressImageToBase64Jpeg(imageAsset.dataUrl, 900);
-    base64 = compressed.base64;
-    mimeType = compressed.mimeType;
-  } catch {
-    return {
-      selectionRegion,
-      alignedBounds,
-      placementGuidance:
-        'Door anchored to your selected installation area (image re-encode skipped for placement guidance).',
-      fitWarnings: roomAnalysis.warnings,
-      apiStatus: 'api-error',
-      apiErrorMessage: 'Unable to prepare image for AI placement verification.',
-      placedAt: Date.now(),
-    };
+  const chosenKey = (Object.entries(selectedOptions) as Array<[string, string | undefined]>)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}:${v ?? ''}`)
+    .join('|');
+  const boundsKey = `${alignedBounds.x.toFixed(3)},${alignedBounds.y.toFixed(3)},${alignedBounds.width.toFixed(3)},${alignedBounds.height.toFixed(3)}`;
+  const placementKey = `${roomAnalysis.id}:${doorProduct.id}:${boundsKey}:${chosenKey}:${model}`;
+  const cachedPlan = PLACEMENT_PLAN_SESSION_CACHE.get(placementKey);
+  if (cachedPlan && cachedPlan.apiStatus === 'success') {
+    return cachedPlan;
+  }
+  const pendingPlan = IN_FLIGHT_PLACEMENT_PLAN.get(placementKey);
+  if (pendingPlan && !signal?.aborted) {
+    return pendingPlan;
   }
 
-  const chosenSummary = doorProduct.customizationGroups
-    .map((g) => {
-      const opt = g.options.find((o) => o.id === selectedOptions[g.key]);
-      return opt ? `${g.label}: ${opt.label}` : null;
-    })
-    .filter(Boolean)
-    .join('; ');
+  const runPromise = (async (): Promise<TProDoorPlacementResult> => {
+    let base64 = '';
+    let mimeType = 'image/jpeg';
+    try {
+      const compressed = await compressImageToBase64Jpeg(imageAsset.dataUrl, 900);
+      base64 = compressed.base64;
+      mimeType = compressed.mimeType;
+    } catch {
+      return {
+        selectionRegion,
+        alignedBounds,
+        placementGuidance:
+          'Door anchored to your selected installation area (image re-encode skipped for placement guidance).',
+        fitWarnings: roomAnalysis.warnings,
+        apiStatus: 'api-error',
+        apiErrorMessage: 'Unable to prepare image for AI placement verification.',
+        placedAt: Date.now(),
+      };
+    }
 
-  const prompt = `You are TAITON T-Pro Aluminium Door Placement Advisor.
+    const chosenSummary = doorProduct.customizationGroups
+      .map((g) => {
+        const opt = g.options.find((o) => o.id === selectedOptions[g.key]);
+        return opt ? `${g.label}: ${opt.label}` : null;
+      })
+      .filter(Boolean)
+      .join('; ');
+
+    const prompt = `You are TAITON T-Pro Aluminium Door Placement Advisor.
 The user marked an installation bounding region on this photo (normalized 0..1 coordinates from top-left):
 x=${alignedBounds.x.toFixed(3)}, y=${alignedBounds.y.toFixed(3)}, width=${alignedBounds.width.toFixed(3)}, height=${alignedBounds.height.toFixed(3)}.
 
@@ -883,47 +948,63 @@ Provide concise JSON placement guidance without modifying or inventing product c
   "fitWarnings": ["0 to 3 practical site checks, e.g. floor levelness or clearance near nearby furniture"]
 }`;
 
-  const response = await callGeminiGenerateContent({
-    apiKey,
-    model,
-    signal,
-    body: {
-      contents: [
-        { parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] },
-      ],
-      generationConfig: {
-        temperature: 0.25,
-        responseMimeType: 'application/json',
+    const response = await callGeminiGenerateContent({
+      apiKey,
+      model,
+      signal,
+      body: {
+        contents: [
+          { parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] },
+        ],
+        generationConfig: {
+          temperature: 0.25,
+          responseMimeType: 'application/json',
+        },
       },
-    },
-  });
+    });
 
-  if (!response.ok) {
-    return {
+    if (!response.ok) {
+      return {
+        selectionRegion,
+        alignedBounds,
+        placementGuidance:
+          'Aluminium Door placed into your marked installation area. Gemini placement guidance failed — see error details.',
+        fitWarnings: roomAnalysis.warnings,
+        apiStatus: 'api-error',
+        apiErrorMessage: response.message,
+        apiHttpStatus: response.httpStatus,
+        placedAt: Date.now(),
+      };
+    }
+
+    const parsed = safeJsonParse(response.text);
+    const result: TProDoorPlacementResult = {
       selectionRegion,
       alignedBounds,
       placementGuidance:
-        'Aluminium Door placed into your marked installation area. Gemini placement guidance failed — see error details.',
-      fitWarnings: roomAnalysis.warnings,
-      apiStatus: 'api-error',
-      apiErrorMessage: response.message,
-      apiHttpStatus: response.httpStatus,
+        parsed && typeof parsed.placementGuidance === 'string' && parsed.placementGuidance.trim()
+          ? parsed.placementGuidance.trim()
+          : 'Aluminium Door aligned inside the confirmed installation boundary.',
+      fitWarnings: parsed ? toStringArray(parsed.fitWarnings, roomAnalysis.warnings) : roomAnalysis.warnings,
+      apiStatus: 'success',
       placedAt: Date.now(),
     };
-  }
+    if (PLACEMENT_PLAN_SESSION_CACHE.size >= 16) {
+      const firstKey = PLACEMENT_PLAN_SESSION_CACHE.keys().next().value;
+      if (firstKey) PLACEMENT_PLAN_SESSION_CACHE.delete(firstKey);
+    }
+    PLACEMENT_PLAN_SESSION_CACHE.set(placementKey, result);
+    return result;
+  })().finally(() => {
+    if (IN_FLIGHT_PLACEMENT_PLAN.get(placementKey) === runPromise) {
+      IN_FLIGHT_PLACEMENT_PLAN.delete(placementKey);
+    }
+  });
 
-  const parsed = safeJsonParse(response.text);
-  return {
-    selectionRegion,
-    alignedBounds,
-    placementGuidance:
-      parsed && typeof parsed.placementGuidance === 'string' && parsed.placementGuidance.trim()
-        ? parsed.placementGuidance.trim()
-        : 'Aluminium Door aligned inside the confirmed installation boundary.',
-    fitWarnings: parsed ? toStringArray(parsed.fitWarnings, roomAnalysis.warnings) : roomAnalysis.warnings,
-    apiStatus: 'success',
-    placedAt: Date.now(),
-  };
+  if (!signal?.aborted) {
+    IN_FLIGHT_PLACEMENT_PLAN.set(placementKey, runPromise);
+  }
+  return runPromise;
 }
 
 export async function askTProAssistant(params: {
