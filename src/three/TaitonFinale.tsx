@@ -1412,7 +1412,7 @@ export function TaitonFinale({
 
       {sceneUiActive && (
         <Html position={[0, -0.36, 0.4]} center style={{ pointerEvents: 'auto' }}>
-          <div className="flex items-center gap-3 whitespace-nowrap rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/92 px-3.5 py-1.5 shadow-[0_8px_22px_-8px_rgba(20,54,125,0.16)] backdrop-blur-md">
+          <div className="flex items-center gap-3 whitespace-nowrap rounded-sm border border-[#D5E8F5] bg-[#FFFFFF]/[0.92] px-3.5 py-1.5 shadow-[0_8px_22px_-8px_rgba(20,54,125,0.16)] backdrop-blur-md">
             <span className="font-mono text-[9px] tracking-[0.22em] text-[#172B3A]">
               DRAG ANY DOOR TO ROTATE · DOUBLE-CLICK TO RESET
             </span>

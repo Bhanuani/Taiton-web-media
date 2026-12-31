@@ -1,0 +1,195 @@
+{
+  "generatedAt": "2026-12-15T02:32:26.804Z",
+  "deviceId": "cd505a46",
+  "package": "com.taiton.hardware",
+  "commit": "6bf5fc9",
+  "deviceInfo": {
+    "model": "25053PC47I",
+    "androidVersion": "16",
+    "sdk": "36",
+    "refreshRateInfo": "mActiveRenderFrameRate=120.00001 mBaseDisplayInfo=DisplayInfo{\"Built-in Screen\", displayId 0, displayGroupId 0, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, real 1280 x 2772, largest app 1280 x 2772, smallest app 1280 x 2772, appVsyncOff 1000000, presDeadline 11333333, mode 1, renderFrameRate 120.00001, hasArrSupport false, frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=90.0}, supportedRefreshRates [120.00001, 90.0, 60.000004], defaultMode 1, userPreferredModeId -1, supportedModes [{id=1, width=1280, height=2772, fps=120.00001, vsync=120.00001, synthetic=false, alternativeRefreshRates=[60.000004, 90.0], supportedHdrTypes=[1, 2, 3, 4]}, {id=2, width=1280, height=2772, fps=90.0, vsync=90.0, synthetic=false, alternativeRefreshRates=[60.000004, 120.00001], supportedHdrTypes=[1, 2, 3, 4]}, {id=3, width=1280, height=2772, fps=60.000004, vsync=60.000004, synthetic=false, alternativeRefreshRates=[90.0, 120.00001], supportedHdrTypes=[1, 2, 3, 4]}], appsSupportedModes [{id=1, width=1280, height=2772, fps=120.00001, vsync=120.00001, synthetic=false, alternativeRefreshRates=[60.000004, 90.0], supportedHdrTypes=[1, 2, 3, 4]}, {id=2, width=1280, height=2772, fps=90.0, vsync=90.0, synthetic=false, alternativeRefreshRates=[60.000004, 120.00001], supportedHdrTypes=[1, 2, 3, 4]}, {id=3, width=1280, height=2772, fps=60.000004, vsync=60.000004, synthetic=false, alternativeRefreshRates=[90.0, 120.00001], supportedHdrTypes=[1, 2, 3, 4]}], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[1, 2, 3, 4], mMaxLuminance=3200.0, mMaxAverageLuminance=3200.0, mMinLuminance=0.323}, isForceSdr false, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState ON, type INTERNAL, uniqueId \"local:4630947173316895379\", app 1280 x 2772, density 520 (447.20773 x 447.03998) dpi, layerStack 0, colorMode 0, supportedColorModes [0, 7, 9], address {port=147, model=0x40446deb172722}, deviceProductInfo DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1}, removeMode 0, refreshRateOverride 0.0, brightnessMinimum 8.54597E-4, brightnessMaximum 1.0, brightnessDefault 0.037419118, brightnessDim 8.54597E-4, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio 1.0, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default, canHostTasks true}",
+    "webviewSocket": "webview_devtools_remote_27768"
+  },
+  "coldStarts": [
+    {
+      "run": 1,
+      "launchState": "COLD",
+      "totalMs": 839,
+      "waitMs": 846
+    },
+    {
+      "run": 2,
+      "launchState": "COLD",
+      "totalMs": 771,
+      "waitMs": 778
+    },
+    {
+      "run": 3,
+      "launchState": "COLD",
+      "totalMs": 743,
+      "waitMs": 749
+    }
+  ],
+  "bootInfo": {
+    "url": "https://localhost/",
+    "tier": "high",
+    "classes": "cap-android",
+    "innerWidth": 375,
+    "innerHeight": 812,
+    "dpr": 3.4125001430511475,
+    "fcpMs": 236,
+    "domInteractiveMs": 143.8,
+    "loadMs": 278.6,
+    "domNodes": 512,
+    "jsHeapMB": 9.54,
+    "refreshEstimateHz": null,
+    "isAuthenticatedHome": true
+  },
+  "homeScroll": {
+    "web": {
+      "stats": {
+        "frames": 299,
+        "avgFps": 95,
+        "p95Ms": 24.9,
+        "maxMs": 83.2,
+        "over17msPct": 7,
+        "over34msPct": 1,
+        "ltCount": 0,
+        "ltTotalMs": 0,
+        "ltMaxMs": 0
+      },
+      "nodes": 504
+    },
+    "gfx": {
+      "totalFrames": 764,
+      "jankyFrames": 0,
+      "jankyPct": 0,
+      "p50Ms": 12,
+      "p90Ms": 19,
+      "p95Ms": 21,
+      "p99Ms": 34,
+      "missedVsync": 0,
+      "highInputLatency": null,
+      "slowUiThread": null
+    }
+  },
+  "shopOpen": {
+    "web": {
+      "stats": {
+        "frames": 53,
+        "avgFps": 49,
+        "p95Ms": 49.9,
+        "maxMs": 341.4,
+        "over17msPct": 24.5,
+        "over34msPct": 9.4,
+        "ltCount": 0,
+        "ltTotalMs": 0,
+        "ltMaxMs": 0
+      },
+      "nodes": 1005,
+      "hasCollections": true
+    }
+  },
+  "shopScroll": {
+    "web": {
+      "stats": {
+        "frames": 328,
+        "avgFps": 105.1,
+        "p95Ms": 16.7,
+        "maxMs": 74.8,
+        "over17msPct": 3.4,
+        "over34msPct": 0.6,
+        "ltCount": 1,
+        "ltTotalMs": 95,
+        "ltMaxMs": 95
+      },
+      "nodes": 1006
+    },
+    "gfx": {
+      "totalFrames": 764,
+      "jankyFrames": 0,
+      "jankyPct": 0,
+      "p50Ms": 12,
+      "p90Ms": 14,
+      "p95Ms": 17,
+      "p99Ms": 26,
+      "missedVsync": 0,
+      "highInputLatency": null,
+      "slowUiThread": null
+    }
+  },
+  "productOpen": {
+    "web": {
+      "stats": {
+        "frames": 71,
+        "avgFps": 63.6,
+        "p95Ms": 58.3,
+        "maxMs": 116.6,
+        "over17msPct": 22.5,
+        "over34msPct": 8.5,
+        "ltCount": 1,
+        "ltTotalMs": 82,
+        "ltMaxMs": 82
+      },
+      "nodes": 676,
+      "hasAddBucket": true
+    },
+    "gfx": {
+      "totalFrames": 176,
+      "jankyFrames": 0,
+      "jankyPct": 0,
+      "p50Ms": 17,
+      "p90Ms": 61,
+      "p95Ms": 73,
+      "p99Ms": 133,
+      "missedVsync": 0,
+      "highInputLatency": null,
+      "slowUiThread": null
+    }
+  },
+  "profileSwitch": {
+    "web": {
+      "stats": {
+        "frames": 70,
+        "avgFps": 85.8,
+        "p95Ms": 33.3,
+        "maxMs": 58.3,
+        "over17msPct": 10,
+        "over34msPct": 4.3,
+        "ltCount": 0,
+        "ltTotalMs": 0,
+        "ltMaxMs": 0
+      },
+      "nodes": 649,
+      "hasProfile": true
+    },
+    "gfx": {
+      "totalFrames": 58,
+      "jankyFrames": 0,
+      "jankyPct": 0,
+      "p50Ms": 12,
+      "p90Ms": 85,
+      "p95Ms": 85,
+      "p99Ms": 105,
+      "missedVsync": 0,
+      "highInputLatency": null,
+      "slowUiThread": null
+    }
+  },
+  "homeReturn": null,
+  "meminfo": {
+    "totalPssMB": 335.97,
+    "totalSwapPssMB": null,
+    "javaHeapMB": 13.61,
+    "nativeHeapMB": 57.43,
+    "graphicsMB": 152.27,
+    "glMtrackMB": null
+  },
+  "cdpMetricsEnd": {
+    "Nodes": 2458,
+    "Documents": 10,
+    "JSHeapUsedSizeMB": 11.07,
+    "JSHeapTotalSizeMB": 13.89
+  },
+  "runtimeErrors": []
+}

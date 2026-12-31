@@ -596,7 +596,7 @@ export function TaitonCategoryBook({
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0F2147]/90 via-[#101929]/88 to-[#090D16]/95"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0F2147]/90 via-[#101929]/[0.88] to-[#090D16]/95"
                 />
                 {/* Vertical Spine Cloth Crease */}
                 <div

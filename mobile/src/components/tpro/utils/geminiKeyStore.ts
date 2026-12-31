@@ -1,0 +1,255 @@
+import {
+  nativeClearGeminiConfig,
+  nativeGetGeminiConfig,
+  nativeSaveGeminiConfig,
+} from '../../../native/taitonAuthBridge';
+import { TPRO_GEMINI_MODEL_ID, type TProGeminiModel } from '../tproTypes';
+
+const GEMINI_KEY_STORAGE = 'taiton_tpro_gemini_api_key';
+const GEMINI_MODEL_STORAGE = 'taiton_tpro_gemini_model';
+const IDB_NAME = 'taiton_tpro_persistent_config';
+const IDB_STORE = 'settings';
+const IDB_KEY_RECORD = 'gemini_api_key';
+const IDB_MODEL_RECORD = 'gemini_model';
+
+let memoryApiKey = '';
+let memoryModel: TProGeminiModel = TPRO_GEMINI_MODEL_ID;
+let hydratePromise: Promise<HydratedGeminiSettings> | null = null;
+
+export interface HydratedGeminiSettings {
+  hasKey: boolean;
+  model: TProGeminiModel;
+  keystoreBacked: boolean;
+}
+
+function readLocalStorageItem(key: string): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage?.getItem(key)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeLocalStorageItem(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value) {
+      window.localStorage?.setItem(key, value);
+    } else {
+      window.localStorage?.removeItem(key);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function openSettingsDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function readIdbSetting(recordKey: string): Promise<string> {
+  const db = await openSettingsDb();
+  if (!db) return '';
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(recordKey);
+      req.onsuccess = () => {
+        db.close();
+        resolve(typeof req.result === 'string' ? req.result.trim() : '');
+      };
+      req.onerror = () => {
+        db.close();
+        resolve('');
+      };
+    } catch {
+      db.close();
+      resolve('');
+    }
+  });
+}
+
+async function writeIdbSetting(recordKey: string, value: string): Promise<void> {
+  const db = await openSettingsDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      if (value) {
+        store.put(value, recordKey);
+      } else {
+        store.delete(recordKey);
+      }
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve();
+      };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
+export function getSavedGeminiApiKeySync(): string {
+  if (memoryApiKey) return memoryApiKey;
+  const fromLs = readLocalStorageItem(GEMINI_KEY_STORAGE);
+  if (fromLs) {
+    memoryApiKey = fromLs;
+    return fromLs;
+  }
+  return '';
+}
+
+export function getSavedGeminiModelSync(): TProGeminiModel {
+  const raw = readLocalStorageItem(GEMINI_MODEL_STORAGE);
+  if (raw === TPRO_GEMINI_MODEL_ID) {
+    memoryModel = raw;
+  }
+  return memoryModel;
+}
+
+export function saveGeminiModelSync(model: TProGeminiModel): void {
+  const target: TProGeminiModel =
+    model === TPRO_GEMINI_MODEL_ID ? TPRO_GEMINI_MODEL_ID : TPRO_GEMINI_MODEL_ID;
+  memoryModel = target;
+  writeLocalStorageItem(GEMINI_MODEL_STORAGE, target);
+  void writeIdbSetting(IDB_MODEL_RECORD, target);
+  void nativeSaveGeminiConfig({ model: target });
+}
+
+export function saveGeminiApiKeySync(key: string): void {
+  const trimmed = key.trim();
+  if (!trimmed) return;
+  memoryApiKey = trimmed;
+  writeLocalStorageItem(GEMINI_KEY_STORAGE, trimmed);
+  void writeIdbSetting(IDB_KEY_RECORD, trimmed);
+  void nativeSaveGeminiConfig({ apiKey: trimmed, model: memoryModel });
+}
+
+export async function saveGeminiSettingsPersistent(params: {
+  apiKey?: string;
+  model?: TProGeminiModel;
+}): Promise<HydratedGeminiSettings> {
+  const trimmed = params.apiKey?.trim() ?? '';
+  const targetModel: TProGeminiModel =
+    params.model === TPRO_GEMINI_MODEL_ID ? TPRO_GEMINI_MODEL_ID : getSavedGeminiModelSync();
+
+  memoryModel = targetModel;
+  writeLocalStorageItem(GEMINI_MODEL_STORAGE, targetModel);
+
+  if (trimmed) {
+    memoryApiKey = trimmed;
+    writeLocalStorageItem(GEMINI_KEY_STORAGE, trimmed);
+  }
+
+  const [, , nativeRes] = await Promise.all([
+    trimmed ? writeIdbSetting(IDB_KEY_RECORD, trimmed) : Promise.resolve(),
+    writeIdbSetting(IDB_MODEL_RECORD, targetModel),
+    nativeSaveGeminiConfig({
+      ...(trimmed ? { apiKey: trimmed } : {}),
+      model: targetModel,
+    }),
+  ]);
+
+  return {
+    hasKey: Boolean(getSavedGeminiApiKeySync()),
+    model: targetModel,
+    keystoreBacked: nativeRes.keystoreBacked,
+  };
+}
+
+export function clearGeminiApiKeySync(): void {
+  memoryApiKey = '';
+  writeLocalStorageItem(GEMINI_KEY_STORAGE, '');
+  void writeIdbSetting(IDB_KEY_RECORD, '');
+  void nativeClearGeminiConfig();
+}
+
+export async function clearGeminiSettingsPersistent(): Promise<void> {
+  memoryApiKey = '';
+  writeLocalStorageItem(GEMINI_KEY_STORAGE, '');
+  await Promise.all([writeIdbSetting(IDB_KEY_RECORD, ''), nativeClearGeminiConfig()]);
+}
+
+/**
+ * Hydrates Gemini API settings from AndroidKeyStore (via TaitonAuth) -> IndexedDB -> localStorage.
+ * Migrates any pre-existing localStorage-only key into AndroidKeyStore & IndexedDB automatically.
+ */
+export async function hydrateGeminiSettings(): Promise<HydratedGeminiSettings> {
+  if (hydratePromise) return hydratePromise;
+
+  hydratePromise = (async () => {
+    try {
+      const [nativeCfg, idbKey, idbModel] = await Promise.all([
+        nativeGetGeminiConfig(),
+        readIdbSetting(IDB_KEY_RECORD),
+        readIdbSetting(IDB_MODEL_RECORD),
+      ]);
+
+      const lsKey = readLocalStorageItem(GEMINI_KEY_STORAGE);
+      const resolvedKey =
+        (nativeCfg.hasKey && nativeCfg.apiKey.trim()) ||
+        idbKey ||
+        lsKey ||
+        memoryApiKey ||
+        '';
+
+      const resolvedModel: TProGeminiModel =
+        nativeCfg.model === TPRO_GEMINI_MODEL_ID ||
+        idbModel === TPRO_GEMINI_MODEL_ID ||
+        memoryModel === TPRO_GEMINI_MODEL_ID
+          ? TPRO_GEMINI_MODEL_ID
+          : TPRO_GEMINI_MODEL_ID;
+
+      memoryModel = resolvedModel;
+      writeLocalStorageItem(GEMINI_MODEL_STORAGE, resolvedModel);
+
+      if (resolvedKey) {
+        memoryApiKey = resolvedKey;
+        if (lsKey !== resolvedKey) {
+          writeLocalStorageItem(GEMINI_KEY_STORAGE, resolvedKey);
+        }
+        if (idbKey !== resolvedKey) {
+          void writeIdbSetting(IDB_KEY_RECORD, resolvedKey);
+        }
+        // Automatically migrate pre-existing localStorage/IDB key into hardware AndroidKeyStore
+        if (!nativeCfg.hasKey) {
+          void nativeSaveGeminiConfig({ apiKey: resolvedKey, model: resolvedModel });
+        }
+      }
+
+      return {
+        hasKey: Boolean(resolvedKey),
+        model: resolvedModel,
+        keystoreBacked: nativeCfg.keystoreBacked,
+      };
+    } finally {
+      hydratePromise = null;
+    }
+  })();
+
+  return hydratePromise;
+}

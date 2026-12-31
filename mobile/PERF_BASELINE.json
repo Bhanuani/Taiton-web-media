@@ -1,0 +1,720 @@
+{
+  "generatedAt": "2026-12-14T17:03:33.423Z",
+  "branch": "android-app-development",
+  "targetApp": "C:\\Users\\neera\\.gemini\\antigravity\\scratch\\Taiton-android-app",
+  "deviceLabStatus": {
+    "adbAttachedDevices": [],
+    "physicalLowEndPhoneConnected": false,
+    "physicalMidRangePhoneConnected": false,
+    "pocoF7Connected": false,
+    "localAvdDetected": "Medium_Phone_API_37.0 (not booted)",
+    "measurementEnvironment": "Headless Chromium CDP against existing dist/ bundle via vite preview (offline seeded Supabase JWT for authenticated flows)"
+  },
+  "tiers": [
+    {
+      "tier": {
+        "id": "1x_mobile_ref",
+        "label": "1x CPU Mobile Reference (390x844 DPR 3)",
+        "width": 390,
+        "height": 844,
+        "dpr": 3,
+        "mobile": true,
+        "cpuRate": 1,
+        "deviceMemoryGb": 8,
+        "cores": 8
+      },
+      "coldLoginBoot": {
+        "loginVisible": true,
+        "homeVisible": false,
+        "domContentLoadedMs": 219.5,
+        "loadEventMs": 219.7,
+        "paints": {
+          "first-paint": 164,
+          "first-contentful-paint": 164
+        },
+        "resourceCount": 16,
+        "jsTransferKB": 636.2,
+        "cssTransferKB": 23.4,
+        "fontTransferKB": 95.6,
+        "mediaTransferKB": 33,
+        "longTasks": {
+          "count": 1,
+          "totalMs": 58,
+          "maxMs": 58
+        },
+        "tierAttr": "high",
+        "nodes": 157,
+        "jsHeapMB": 6.37,
+        "scriptMs": 83,
+        "layoutMs": 60,
+        "recalcStyleMs": 9
+      },
+      "coldHomeBoot": {
+        "loginVisible": false,
+        "homeVisible": true,
+        "domContentLoadedMs": 220.8,
+        "loadEventMs": 221,
+        "paints": {
+          "first-paint": 144,
+          "first-contentful-paint": 144
+        },
+        "resourceCount": 30,
+        "jsTransferKB": 643.3,
+        "cssTransferKB": 23.4,
+        "fontTransferKB": 166.4,
+        "mediaTransferKB": 10478.7,
+        "longTasks": {
+          "count": 1,
+          "totalMs": 260,
+          "maxMs": 260
+        },
+        "tierAttr": "high",
+        "nodes": 2003,
+        "jsHeapMB": 11.01,
+        "scriptMs": 253,
+        "layoutMs": 226,
+        "recalcStyleMs": 71
+      },
+      "flows": {
+        "home_vertical_scroll": {
+          "name": "home_vertical_scroll",
+          "actionResult": {
+            "scrollHeight": 8060
+          },
+          "raf": {
+            "count": 39,
+            "avgFps": 21.1,
+            "avgMs": 47.43,
+            "p95Ms": 250.5,
+            "maxMs": 300,
+            "over17ms": 19,
+            "over20ms": 15,
+            "over33ms": 13
+          },
+          "longTasks": {
+            "count": 0,
+            "totalMs": 0,
+            "maxMs": 0
+          },
+          "scriptDeltaMs": 66,
+          "layoutDeltaMs": 9,
+          "recalcStyleDeltaMs": 110,
+          "layoutCountDelta": 21,
+          "nodesEnd": 1953,
+          "jsHeapMB": 11.67
+        },
+        "tab_switches": {
+          "name": "tab_switches",
+          "actionResult": {
+            "shop": true,
+            "profile": true,
+            "home": false
+          },
+          "raf": {
+            "count": 221,
+            "avgFps": 42.2,
+            "avgMs": 23.7,
+            "p95Ms": 49.9,
+            "maxMs": 449.9,
+            "over17ms": 88,
+            "over20ms": 18,
+            "over33ms": 14
+          },
+          "longTasks": {
+            "count": 1,
+            "totalMs": 55,
+            "maxMs": 55
+          },
+          "scriptDeltaMs": 196,
+          "layoutDeltaMs": 29,
+          "recalcStyleDeltaMs": 213,
+          "layoutCountDelta": 7,
+          "nodesEnd": 2931,
+          "jsHeapMB": 15.3
+        },
+        "product_detail_open_close": {
+          "name": "product_detail_open_close",
+          "actionResult": {
+            "shopClicked": true,
+            "opened": true,
+            "closed": true
+          },
+          "raf": {
+            "count": 551,
+            "avgFps": 57,
+            "avgMs": 17.56,
+            "p95Ms": 16.9,
+            "maxMs": 83.4,
+            "over17ms": 231,
+            "over20ms": 15,
+            "over33ms": 9
+          },
+          "longTasks": {
+            "count": 0,
+            "totalMs": 0,
+            "maxMs": 0
+          },
+          "scriptDeltaMs": 65,
+          "layoutDeltaMs": 14,
+          "recalcStyleDeltaMs": 267,
+          "layoutCountDelta": 10,
+          "nodesEnd": 3132,
+          "jsHeapMB": 12.08
+        },
+        "video_modal_open_close": {
+          "name": "video_modal_open_close",
+          "actionResult": {
+            "opened": true,
+            "closed": false
+          },
+          "raf": {
+            "count": 503,
+            "avgFps": 59.6,
+            "avgMs": 16.77,
+            "p95Ms": 16.8,
+            "maxMs": 33.3,
+            "over17ms": 220,
+            "over20ms": 4,
+            "over33ms": 4
+          },
+          "longTasks": {
+            "count": 0,
+            "totalMs": 0,
+            "maxMs": 0
+          },
+          "scriptDeltaMs": 57,
+          "layoutDeltaMs": 4,
+          "recalcStyleDeltaMs": 114,
+          "layoutCountDelta": 10,
+          "nodesEnd": 3498,
+          "jsHeapMB": 13.89
+        },
+        "voice_search_overlay": {
+          "name": "voice_search_overlay",
+          "actionResult": {
+            "clicked": true
+          },
+          "raf": {
+            "count": 69,
+            "avgFps": 60,
+            "avgMs": 16.67,
+            "p95Ms": 16.9,
+            "maxMs": 16.9,
+            "over17ms": 30,
+            "over20ms": 0,
+            "over33ms": 0
+          },
+          "longTasks": {
+            "count": 0,
+            "totalMs": 0,
+            "maxMs": 0
+          },
+          "scriptDeltaMs": 31,
+          "layoutDeltaMs": 4,
+          "recalcStyleDeltaMs": 1,
+          "layoutCountDelta": 4,
+          "nodesEnd": 3523,
+          "jsHeapMB": 14.65
+        },
+        "login_to_valmora_reveal": {
+          "name": "login_to_valmora_reveal",
+          "actionResult": {
+            "triggered": true,
+            "canvasCount": 1
+          },
+          "raf": {
+            "count": 45,
+            "avgFps": 9.7,
+            "avgMs": 103.07,
+            "p95Ms": 66.6,
+            "maxMs": 1916.4,
+            "over17ms": 20,
+            "over20ms": 4,
+            "over33ms": 4
+          },
+          "longTasks": {
+            "count": 1,
+            "totalMs": 1931,
+            "maxMs": 1931
+          },
+          "scriptDeltaMs": 1955,
+          "layoutDeltaMs": 0,
+          "recalcStyleDeltaMs": 2,
+          "layoutCountDelta": 4,
+          "nodesEnd": 2869,
+          "jsHeapMB": 10.81
+        }
+      }
+    },
+    {
+      "tier": {
+        "id": "4x_low_end_720p",
+        "label": "4x CPU Low-End Android Gate (720x1600, 2GB, 4 cores)",
+        "width": 360,
+        "height": 800,
+        "dpr": 2,
+        "mobile": true,
+        "cpuRate": 4,
+        "deviceMemoryGb": 2,
+        "cores": 4
+      },
+      "coldLoginBoot": {
+        "loginVisible": true,
+        "homeVisible": false,
+        "domContentLoadedMs": 494,
+        "loadEventMs": 495,
+        "paints": {
+          "first-paint": 268,
+          "first-contentful-paint": 268
+        },
+        "resourceCount": 16,
+        "jsTransferKB": 636.2,
+        "cssTransferKB": 23.4,
+        "fontTransferKB": 95.6,
+        "mediaTransferKB": 33,
+        "longTasks": {
+          "count": 2,
+          "totalMs": 472,
+          "maxMs": 269
+        },
+        "tierAttr": "low",
+        "nodes": 157,
+        "jsHeapMB": 6.37,
+        "scriptMs": 371,
+        "layoutMs": 264,
+        "recalcStyleMs": 47
+      },
+      "coldHomeBoot": {
+        "loginVisible": false,
+        "homeVisible": true,
+        "domContentLoadedMs": 359.9,
+        "loadEventMs": 360.6,
+        "paints": {
+          "first-paint": 136,
+          "first-contentful-paint": 136
+        },
+        "resourceCount": 30,
+        "jsTransferKB": 643.3,
+        "cssTransferKB": 23.4,
+        "fontTransferKB": 166.4,
+        "mediaTransferKB": 10478.7,
+        "longTasks": {
+          "count": 5,
+          "totalMs": 1514,
+          "maxMs": 1086
+        },
+        "tierAttr": "low",
+        "nodes": 2003,
+        "jsHeapMB": 9.67,
+        "scriptMs": 713,
+        "layoutMs": 707,
+        "recalcStyleMs": 139
+      },
+      "flows": {
+        "home_vertical_scroll": {
+          "name": "home_vertical_scroll",
+          "actionResult": {
+            "scrollHeight": 8115
+          },
+          "raf": {
+            "count": 69,
+            "avgFps": 30.2,
+            "avgMs": 33.09,
+            "p95Ms": 133.6,
+            "maxMs": 216.6,
+            "over17ms": 41,
+            "over20ms": 26,
+            "over33ms": 20
+          },
+          "longTasks": {
+            "count": 2,
+            "totalMs": 224,
+            "maxMs": 114
+          },
+          "scriptDeltaMs": 190,
+          "layoutDeltaMs": 45,
+          "recalcStyleDeltaMs": 555,
+          "layoutCountDelta": 33,
+          "nodesEnd": 1952,
+          "jsHeapMB": 11.85
+        },
+        "tab_switches": {
+          "name": "tab_switches",
+          "actionResult": {
+            "shop": true,
+            "profile": true,
+            "home": false
+          },
+          "raf": {
+            "count": 111,
+            "avgFps": 40.4,
+            "avgMs": 24.77,
+            "p95Ms": 66.7,
+            "maxMs": 300,
+            "over17ms": 40,
+            "over20ms": 16,
+            "over33ms": 14
+          },
+          "longTasks": {
+            "count": 4,
+            "totalMs": 400,
+            "maxMs": 180
+          },
+          "scriptDeltaMs": 527,
+          "layoutDeltaMs": 151,
+          "recalcStyleDeltaMs": 638,
+          "layoutCountDelta": 9,
+          "nodesEnd": 2911,
+          "jsHeapMB": 12.54
+        },
+        "product_detail_open_close": {
+          "name": "product_detail_open_close",
+          "actionResult": {
+            "shopClicked": true,
+            "opened": true,
+            "closed": true
+          },
+          "raf": {
+            "count": 169,
+            "avgFps": 50,
+            "avgMs": 20.02,
+            "p95Ms": 33.3,
+            "maxMs": 233.3,
+            "over17ms": 76,
+            "over20ms": 16,
+            "over33ms": 10
+          },
+          "longTasks": {
+            "count": 4,
+            "totalMs": 372,
+            "maxMs": 149
+          },
+          "scriptDeltaMs": 173,
+          "layoutDeltaMs": 87,
+          "recalcStyleDeltaMs": 995,
+          "layoutCountDelta": 9,
+          "nodesEnd": 3122,
+          "jsHeapMB": 12
+        },
+        "video_modal_open_close": {
+          "name": "video_modal_open_close",
+          "actionResult": {
+            "opened": true,
+            "closed": false
+          },
+          "raf": {
+            "count": 213,
+            "avgFps": 48.7,
+            "avgMs": 20.53,
+            "p95Ms": 33.3,
+            "maxMs": 150.1,
+            "over17ms": 96,
+            "over20ms": 22,
+            "over33ms": 12
+          },
+          "longTasks": {
+            "count": 2,
+            "totalMs": 271,
+            "maxMs": 141
+          },
+          "scriptDeltaMs": 166,
+          "layoutDeltaMs": 20,
+          "recalcStyleDeltaMs": 367,
+          "layoutCountDelta": 10,
+          "nodesEnd": 3488,
+          "jsHeapMB": 13.68
+        },
+        "voice_search_overlay": {
+          "name": "voice_search_overlay",
+          "actionResult": {
+            "clicked": true
+          },
+          "raf": {
+            "count": 212,
+            "avgFps": 60.2,
+            "avgMs": 16.62,
+            "p95Ms": 16.8,
+            "maxMs": 16.9,
+            "over17ms": 75,
+            "over20ms": 0,
+            "over33ms": 0
+          },
+          "longTasks": {
+            "count": 0,
+            "totalMs": 0,
+            "maxMs": 0
+          },
+          "scriptDeltaMs": 87,
+          "layoutDeltaMs": 10,
+          "recalcStyleDeltaMs": 3,
+          "layoutCountDelta": 4,
+          "nodesEnd": 3513,
+          "jsHeapMB": 14.4
+        },
+        "login_to_valmora_reveal": {
+          "name": "login_to_valmora_reveal",
+          "actionResult": {
+            "triggered": true,
+            "canvasCount": 1
+          },
+          "raf": {
+            "count": 24,
+            "avgFps": 8.2,
+            "avgMs": 121.51,
+            "p95Ms": 66.5,
+            "maxMs": 2466.4,
+            "over17ms": 13,
+            "over20ms": 3,
+            "over33ms": 2
+          },
+          "longTasks": {
+            "count": 1,
+            "totalMs": 2487,
+            "maxMs": 2487
+          },
+          "scriptDeltaMs": 2522,
+          "layoutDeltaMs": 3,
+          "recalcStyleDeltaMs": 7,
+          "layoutCountDelta": 5,
+          "nodesEnd": 635,
+          "jsHeapMB": 10.12
+        }
+      }
+    },
+    {
+      "tier": {
+        "id": "6x_stress_720p",
+        "label": "6x CPU Stress Profile (720x1600, 2GB, 2 cores)",
+        "width": 360,
+        "height": 800,
+        "dpr": 2,
+        "mobile": true,
+        "cpuRate": 6,
+        "deviceMemoryGb": 2,
+        "cores": 2
+      },
+      "coldLoginBoot": {
+        "loginVisible": true,
+        "homeVisible": false,
+        "domContentLoadedMs": 395.4,
+        "loadEventMs": 396.8,
+        "paints": {
+          "first-paint": 212,
+          "first-contentful-paint": 212
+        },
+        "resourceCount": 16,
+        "jsTransferKB": 636.2,
+        "cssTransferKB": 23.4,
+        "fontTransferKB": 95.6,
+        "mediaTransferKB": 33,
+        "longTasks": {
+          "count": 3,
+          "totalMs": 539,
+          "maxMs": 327
+        },
+        "tierAttr": "low",
+        "nodes": 157,
+        "jsHeapMB": 6.36,
+        "scriptMs": 361,
+        "layoutMs": 334,
+        "recalcStyleMs": 33
+      },
+      "coldHomeBoot": {
+        "loginVisible": false,
+        "homeVisible": true,
+        "domContentLoadedMs": 413,
+        "loadEventMs": 414.8,
+        "paints": {
+          "first-paint": 140,
+          "first-contentful-paint": 140
+        },
+        "resourceCount": 30,
+        "jsTransferKB": 643.3,
+        "cssTransferKB": 23.4,
+        "fontTransferKB": 166.4,
+        "mediaTransferKB": 10478.7,
+        "longTasks": {
+          "count": 8,
+          "totalMs": 2442,
+          "maxMs": 1754
+        },
+        "tierAttr": "low",
+        "nodes": 2003,
+        "jsHeapMB": 9.97,
+        "scriptMs": 1170,
+        "layoutMs": 929,
+        "recalcStyleMs": 203
+      },
+      "flows": {
+        "home_vertical_scroll": {
+          "name": "home_vertical_scroll",
+          "actionResult": {
+            "scrollHeight": 8115
+          },
+          "raf": {
+            "count": 48,
+            "avgFps": 18.6,
+            "avgMs": 53.81,
+            "p95Ms": 200,
+            "maxMs": 300,
+            "over17ms": 34,
+            "over20ms": 32,
+            "over33ms": 29
+          },
+          "longTasks": {
+            "count": 9,
+            "totalMs": 790,
+            "maxMs": 205
+          },
+          "scriptDeltaMs": 238,
+          "layoutDeltaMs": 51,
+          "recalcStyleDeltaMs": 564,
+          "layoutCountDelta": 30,
+          "nodesEnd": 1952,
+          "jsHeapMB": 11.06
+        },
+        "tab_switches": {
+          "name": "tab_switches",
+          "actionResult": {
+            "shop": true,
+            "profile": true,
+            "home": false
+          },
+          "raf": {
+            "count": 76,
+            "avgFps": 27.6,
+            "avgMs": 36.18,
+            "p95Ms": 133,
+            "maxMs": 299.9,
+            "over17ms": 46,
+            "over20ms": 27,
+            "over33ms": 20
+          },
+          "longTasks": {
+            "count": 5,
+            "totalMs": 715,
+            "maxMs": 288
+          },
+          "scriptDeltaMs": 688,
+          "layoutDeltaMs": 205,
+          "recalcStyleDeltaMs": 521,
+          "layoutCountDelta": 7,
+          "nodesEnd": 2912,
+          "jsHeapMB": 11.39
+        },
+        "product_detail_open_close": {
+          "name": "product_detail_open_close",
+          "actionResult": {
+            "shopClicked": true,
+            "opened": true,
+            "closed": true
+          },
+          "raf": {
+            "count": 116,
+            "avgFps": 33.3,
+            "avgMs": 30.03,
+            "p95Ms": 50,
+            "maxMs": 499.9,
+            "over17ms": 72,
+            "over20ms": 44,
+            "over33ms": 30
+          },
+          "longTasks": {
+            "count": 6,
+            "totalMs": 823,
+            "maxMs": 391
+          },
+          "scriptDeltaMs": 289,
+          "layoutDeltaMs": 169,
+          "recalcStyleDeltaMs": 1092,
+          "layoutCountDelta": 8,
+          "nodesEnd": 3120,
+          "jsHeapMB": 11.94
+        },
+        "video_modal_open_close": {
+          "name": "video_modal_open_close",
+          "actionResult": {
+            "opened": true,
+            "closed": false
+          },
+          "raf": {
+            "count": 91,
+            "avgFps": 41.4,
+            "avgMs": 24.17,
+            "p95Ms": 33.4,
+            "maxMs": 366.6,
+            "over17ms": 35,
+            "over20ms": 8,
+            "over33ms": 8
+          },
+          "longTasks": {
+            "count": 2,
+            "totalMs": 501,
+            "maxMs": 333
+          },
+          "scriptDeltaMs": 321,
+          "layoutDeltaMs": 40,
+          "recalcStyleDeltaMs": 434,
+          "layoutCountDelta": 9,
+          "nodesEnd": 3485,
+          "jsHeapMB": 13.59
+        },
+        "voice_search_overlay": {
+          "name": "voice_search_overlay",
+          "actionResult": {
+            "clicked": true
+          },
+          "raf": {
+            "count": 70,
+            "avgFps": 60,
+            "avgMs": 16.66,
+            "p95Ms": 16.8,
+            "maxMs": 16.8,
+            "over17ms": 26,
+            "over20ms": 0,
+            "over33ms": 0
+          },
+          "longTasks": {
+            "count": 0,
+            "totalMs": 0,
+            "maxMs": 0
+          },
+          "scriptDeltaMs": 123,
+          "layoutDeltaMs": 7,
+          "recalcStyleDeltaMs": 7,
+          "layoutCountDelta": 4,
+          "nodesEnd": 3510,
+          "jsHeapMB": 14.28
+        },
+        "login_to_valmora_reveal": {
+          "name": "login_to_valmora_reveal",
+          "actionResult": {
+            "triggered": true,
+            "canvasCount": 1
+          },
+          "raf": {
+            "count": 53,
+            "avgFps": 6.5,
+            "avgMs": 154.14,
+            "p95Ms": 166.6,
+            "maxMs": 3499.6,
+            "over17ms": 34,
+            "over20ms": 6,
+            "over33ms": 6
+          },
+          "longTasks": {
+            "count": 2,
+            "totalMs": 3624,
+            "maxMs": 3496
+          },
+          "scriptDeltaMs": 3636,
+          "layoutDeltaMs": 4,
+          "recalcStyleDeltaMs": 9,
+          "layoutCountDelta": 5,
+          "nodesEnd": 636,
+          "jsHeapMB": 10.31
+        }
+      }
+    }
+  ]
+}
