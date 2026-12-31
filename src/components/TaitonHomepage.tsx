@@ -2338,6 +2338,7 @@ export function TaitonHomepage({
             <LayoutGroup id="web-drawer-nav">
               <nav aria-label="Homepage sections" className="divide-y divide-[#D5E8F5] border-y border-[#D5E8F5]">
                 {[
+                  { key: 'tpro-studio', label: 'T-Pro AI Room Studio (3D & AR)', testId: 'web-drawer-tpro-btn', action: () => { setMenuOpen(false); window.dispatchEvent(new CustomEvent('taiton:open-tpro-studio')); } },
                   { key: 'shop', label: 'Shop Products & Catalogue', testId: 'web-drawer-shop-btn', action: () => { setMenuOpen(false); handleBottomSelectShop(); } },
                   { key: 'bucket', label: 'Bucket & Enquiry List', testId: 'web-drawer-bucket-btn', action: () => { setMenuOpen(false); setWebBucketOpen(true); } },
                   { key: 'profile', label: 'Customer Profile & Account', testId: 'web-drawer-profile-btn', action: () => { setMenuOpen(false); setWebProfileOpen(true); } },

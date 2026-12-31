@@ -47,6 +47,9 @@ const LazyLoginScreen = lazy(() =>
 const LazyTaitonValmoraReveal = lazy(() =>
   import('./components/TaitonValmoraReveal').then((m) => ({ default: m.TaitonValmoraReveal })),
 );
+const LazyTProChatbotButton = lazy(() =>
+  import('./components/tpro/TProChatbotButton').then((m) => ({ default: m.TProChatbotButton })),
+);
 const LazyVerticalScrollPrototype = import.meta.env.DEV
   ? lazy(() =>
       import('./components/VerticalScrollPrototype').then((m) => ({
@@ -791,6 +794,12 @@ export function App() {
           splashRevealing={coldSplashTransitionActive}
           splashHeaderLogoVisible={!coldSplashTransitionActive || splashLogoLanded}
         />
+      )}
+
+      {viewMode === 'homepage' && !showBrandReveal && (
+        <Suspense fallback={null}>
+          <LazyTProChatbotButton />
+        </Suspense>
       )}
 
       {coldSplashTransitionActive && (
