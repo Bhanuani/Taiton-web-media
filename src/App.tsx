@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplashToHomeTransition, StartupSplash } from './components/StartupSplash';
 import { TaitonHomepage } from './components/TaitonHomepage';
+import { TProChatbotButton } from './components/tpro/TProChatbotButton';
 import { App as CapApp } from '@capacitor/app';
 import {
   clearPendingOAuthReveal,
@@ -46,9 +47,6 @@ const LazyLoginScreen = lazy(() =>
 );
 const LazyTaitonValmoraReveal = lazy(() =>
   import('./components/TaitonValmoraReveal').then((m) => ({ default: m.TaitonValmoraReveal })),
-);
-const LazyTProChatbotButton = lazy(() =>
-  import('./components/tpro/TProChatbotButton').then((m) => ({ default: m.TProChatbotButton })),
 );
 const LazyVerticalScrollPrototype = import.meta.env.DEV
   ? lazy(() =>
@@ -796,11 +794,7 @@ export function App() {
         />
       )}
 
-      {viewMode === 'homepage' && !showBrandReveal && (
-        <Suspense fallback={null}>
-          <LazyTProChatbotButton />
-        </Suspense>
-      )}
+      {viewMode === 'homepage' && !showBrandReveal && <TProChatbotButton />}
 
       {coldSplashTransitionActive && (
         <SplashToHomeTransition

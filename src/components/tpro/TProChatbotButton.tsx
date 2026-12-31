@@ -46,6 +46,7 @@ export function TProChatbotButton() {
   }, []);
 
   const handleOpen = () => {
+    (window as unknown as { __taitonPendingTproOpen?: boolean }).__taitonPendingTproOpen = false;
     setLaunchActive(true);
     if (preloadTimerRef.current !== null) {
       window.clearTimeout(preloadTimerRef.current);
@@ -64,6 +65,11 @@ export function TProChatbotButton() {
   handleOpenRef.current = handleOpen;
 
   useEffect(() => {
+    const win = window as unknown as { __taitonPendingTproOpen?: boolean };
+    if (win.__taitonPendingTproOpen) {
+      win.__taitonPendingTproOpen = false;
+      handleOpenRef.current();
+    }
     const onOpenRequested = () => handleOpenRef.current();
     window.addEventListener('taiton:open-tpro-studio', onOpenRequested);
     return () => window.removeEventListener('taiton:open-tpro-studio', onOpenRequested);
@@ -101,9 +107,8 @@ export function TProChatbotButton() {
         data-testid="tpro-chatbot-button"
         aria-label="Open T-Pro AI 3D Room Studio"
         onClick={handleOpen}
-        initial={{ opacity: 0, scale: 0.7, y: 20 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.45 }}
         whileHover={{ scale: 1.06, y: -2 }}
         whileTap={{ scale: 0.94 }}
         style={{ bottom: bottomOffset }}

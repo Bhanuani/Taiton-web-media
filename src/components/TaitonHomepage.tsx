@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
 import taitonLogoImg from '../assets/taiton-logo.png';
+import taitonLogo3d from '../assets/taiton-logo-3d.png';
 import { DynamicCategoryBackground } from './DynamicCategoryBackground';
 import { AuroraSearchWrapper } from './AuroraSearchWrapper';
 import { ScaleYHeading } from './ScaleYHeading';
@@ -2307,9 +2308,9 @@ export function TaitonHomepage({
           role="dialog"
           aria-modal="true"
           aria-label="TAITON Navigation Drawer"
-          className="taiton-safe-drawer fixed inset-0 z-50 flex flex-col justify-between bg-[#FFFFFF]/[0.98] p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
+          className="taiton-safe-drawer fixed inset-0 z-[92] flex flex-col justify-between gap-5 overflow-y-auto overscroll-contain bg-[#FFFFFF]/[0.98] p-6 text-[#172B3A] backdrop-blur-xl sm:p-10"
         >
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between border-b border-[#D5E8F5] pb-5">
+          <div className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between border-b border-[#D5E8F5] pb-5">
             <span className="font-mono text-xs font-medium tracking-[0.3em] text-[#14367D]">
               TAITON // NAVIGATION INDEX
             </span>
@@ -2323,7 +2324,7 @@ export function TaitonHomepage({
             </button>
           </div>
 
-          <div className="mx-auto my-auto w-full max-w-4xl space-y-6">
+          <div className="mx-auto my-auto w-full max-w-4xl shrink-0 space-y-6">
             <div className="flex items-center gap-3 border border-[#D5E8F5] bg-[#EAF6FF] px-4 py-3">
               <Search className="h-4 w-4 text-[#14367D]" />
               <input
@@ -2338,7 +2339,17 @@ export function TaitonHomepage({
             <LayoutGroup id="web-drawer-nav">
               <nav aria-label="Homepage sections" className="divide-y divide-[#D5E8F5] border-y border-[#D5E8F5]">
                 {[
-                  { key: 'tpro-studio', label: 'T-Pro AI Room Studio (3D & AR)', testId: 'web-drawer-tpro-btn', action: () => { setMenuOpen(false); window.dispatchEvent(new CustomEvent('taiton:open-tpro-studio')); } },
+                  {
+                    key: 'tpro-studio',
+                    label: 'T-Pro AI Room Studio (3D & AR)',
+                    testId: 'web-drawer-tpro-btn',
+                    isTproFeatured: true,
+                    action: () => {
+                      setMenuOpen(false);
+                      (window as unknown as { __taitonPendingTproOpen?: boolean }).__taitonPendingTproOpen = true;
+                      window.dispatchEvent(new CustomEvent('taiton:open-tpro-studio'));
+                    },
+                  },
                   { key: 'shop', label: 'Shop Products & Catalogue', testId: 'web-drawer-shop-btn', action: () => { setMenuOpen(false); handleBottomSelectShop(); } },
                   { key: 'bucket', label: 'Bucket & Enquiry List', testId: 'web-drawer-bucket-btn', action: () => { setMenuOpen(false); setWebBucketOpen(true); } },
                   { key: 'profile', label: 'Customer Profile & Account', testId: 'web-drawer-profile-btn', action: () => { setMenuOpen(false); setWebProfileOpen(true); } },
@@ -2385,8 +2396,24 @@ export function TaitonHomepage({
                             : { x: isActive ? 10 : 0, opacity: 1 }
                         }
                         transition={shouldReduceMotion ? { duration: 0.01 } : WEB_ICON_SPRING}
+                        className="inline-flex min-w-0 items-center gap-2.5"
                       >
-                        {navItem.label}
+                        {'isTproFeatured' in navItem && navItem.isTproFeatured && (
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D5E8F5] bg-[#EAF6FF] p-0.5 shadow-xs">
+                            <img
+                              src={taitonLogo3d}
+                              alt=""
+                              aria-hidden="true"
+                              className="h-full w-full aspect-square object-contain"
+                            />
+                          </span>
+                        )}
+                        <span className="truncate">{navItem.label}</span>
+                        {'isTproFeatured' in navItem && navItem.isTproFeatured && (
+                          <span className="shrink-0 rounded-full bg-[#0071E3] px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.12em] text-white">
+                            3D AI
+                          </span>
+                        )}
                       </motion.span>
                       <motion.span
                         initial={false}
@@ -2407,7 +2434,7 @@ export function TaitonHomepage({
             </LayoutGroup>
           </div>
 
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between font-mono text-[10px] tracking-[0.24em] text-[#476277]">
+          <div className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between font-mono text-[10px] tracking-[0.24em] text-[#476277]">
             <span>ZÜRICH · MILAN · SINGAPORE</span>
             <span className="text-[#14367D]">SPEC@TAITON-HARDWARE.COM</span>
           </div>
