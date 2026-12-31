@@ -49,8 +49,14 @@ export function saveGeminiApiKey(key: string): void {
   saveGeminiApiKeySync(key);
 }
 
+export function clearGeminiAnalysisCaches(): void {
+  ROOM_ANALYSIS_SESSION_CACHE.clear();
+  PLACEMENT_PLAN_SESSION_CACHE.clear();
+}
+
 export function clearGeminiApiKey(): void {
   clearGeminiApiKeySync();
+  clearGeminiAnalysisCaches();
 }
 
 export function getSavedGeminiModel(): TProGeminiModel {
@@ -277,7 +283,7 @@ async function callGeminiGenerateContent(params: {
   signal?: AbortSignal;
 }): Promise<GeminiCallSuccess | GeminiCallFailure> {
   const { apiKey, model, body, signal } = params;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const maxAttempts = 2;
   const callStartedAt = Date.now();
 
@@ -295,7 +301,10 @@ async function callGeminiGenerateContent(params: {
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
         body: JSON.stringify(body),
         signal: controller.signal,
       });

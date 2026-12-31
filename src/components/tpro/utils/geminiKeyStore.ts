@@ -1,3 +1,11 @@
+/**
+ * Gemini API configuration persistence.
+ *
+ * Security model distinction:
+ * - Native Android (`Capacitor.Plugins.TaitonAuth`): encrypted at rest via `AndroidKeyStore`.
+ * - Website / browser: user-supplied API keys stored in `localStorage` and `IndexedDB`
+ *   remain unencrypted and readable by same-origin JavaScript. Clear after use on shared devices.
+ */
 import { TPRO_GEMINI_MODEL_ID, type TProGeminiModel } from '../tproTypes';
 
 interface BridgedTaitonAuthPlugin {
@@ -62,6 +70,7 @@ const IDB_MODEL_RECORD = 'gemini_model';
 let memoryApiKey = '';
 let memoryModel: TProGeminiModel = TPRO_GEMINI_MODEL_ID;
 let hydratePromise: Promise<HydratedGeminiSettings> | null = null;
+let keyMutationEpoch = 0;
 
 export interface HydratedGeminiSettings {
   hasKey: boolean;
@@ -190,6 +199,7 @@ export function saveGeminiModelSync(model: TProGeminiModel): void {
 export function saveGeminiApiKeySync(key: string): void {
   const trimmed = key.trim();
   if (!trimmed) return;
+  keyMutationEpoch += 1;
   memoryApiKey = trimmed;
   writeLocalStorageItem(GEMINI_KEY_STORAGE, trimmed);
   void writeIdbSetting(IDB_KEY_RECORD, trimmed);
@@ -204,13 +214,13 @@ export async function saveGeminiSettingsPersistent(params: {
   const targetModel: TProGeminiModel =
     params.model === TPRO_GEMINI_MODEL_ID ? TPRO_GEMINI_MODEL_ID : getSavedGeminiModelSync();
 
-  memoryModel = targetModel;
-  writeLocalStorageItem(GEMINI_MODEL_STORAGE, targetModel);
-
   if (trimmed) {
+    keyMutationEpoch += 1;
     memoryApiKey = trimmed;
     writeLocalStorageItem(GEMINI_KEY_STORAGE, trimmed);
   }
+  memoryModel = targetModel;
+  writeLocalStorageItem(GEMINI_MODEL_STORAGE, targetModel);
 
   const [, , nativeRes] = await Promise.all([
     trimmed ? writeIdbSetting(IDB_KEY_RECORD, trimmed) : Promise.resolve(),
@@ -229,6 +239,7 @@ export async function saveGeminiSettingsPersistent(params: {
 }
 
 export function clearGeminiApiKeySync(): void {
+  keyMutationEpoch += 1;
   memoryApiKey = '';
   writeLocalStorageItem(GEMINI_KEY_STORAGE, '');
   void writeIdbSetting(IDB_KEY_RECORD, '');
@@ -236,6 +247,7 @@ export function clearGeminiApiKeySync(): void {
 }
 
 export async function clearGeminiSettingsPersistent(): Promise<void> {
+  keyMutationEpoch += 1;
   memoryApiKey = '';
   writeLocalStorageItem(GEMINI_KEY_STORAGE, '');
   await Promise.all([writeIdbSetting(IDB_KEY_RECORD, ''), nativeClearGeminiConfig()]);
@@ -247,6 +259,7 @@ export async function clearGeminiSettingsPersistent(): Promise<void> {
  */
 export async function hydrateGeminiSettings(): Promise<HydratedGeminiSettings> {
   if (hydratePromise) return hydratePromise;
+  const startEpoch = keyMutationEpoch;
 
   hydratePromise = (async () => {
     try {
@@ -255,14 +268,6 @@ export async function hydrateGeminiSettings(): Promise<HydratedGeminiSettings> {
         readIdbSetting(IDB_KEY_RECORD),
         readIdbSetting(IDB_MODEL_RECORD),
       ]);
-
-      const lsKey = readLocalStorageItem(GEMINI_KEY_STORAGE);
-      const resolvedKey =
-        (nativeCfg.hasKey && nativeCfg.apiKey.trim()) ||
-        idbKey ||
-        lsKey ||
-        memoryApiKey ||
-        '';
 
       const resolvedModel: TProGeminiModel =
         nativeCfg.model === TPRO_GEMINI_MODEL_ID ||
@@ -273,6 +278,23 @@ export async function hydrateGeminiSettings(): Promise<HydratedGeminiSettings> {
 
       memoryModel = resolvedModel;
       writeLocalStorageItem(GEMINI_MODEL_STORAGE, resolvedModel);
+
+      // Do not resurrect a cleared key if save/clear occurred while IDB/KeyStore read was in flight
+      if (startEpoch !== keyMutationEpoch) {
+        return {
+          hasKey: Boolean(memoryApiKey),
+          model: resolvedModel,
+          keystoreBacked: nativeCfg.keystoreBacked,
+        };
+      }
+
+      const lsKey = readLocalStorageItem(GEMINI_KEY_STORAGE);
+      const resolvedKey =
+        (nativeCfg.hasKey && nativeCfg.apiKey.trim()) ||
+        idbKey ||
+        lsKey ||
+        memoryApiKey ||
+        '';
 
       if (resolvedKey) {
         memoryApiKey = resolvedKey;

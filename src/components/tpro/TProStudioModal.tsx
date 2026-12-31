@@ -13,6 +13,7 @@ import {
 import {
   analyzeRoomImageForDoor,
   askTProAssistant,
+  clearGeminiAnalysisCaches,
   clearGeminiSettingsPersistent,
   generateDoorPlacementPlan,
   getSavedGeminiApiKey,
@@ -712,6 +713,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       ...(trimmed ? { apiKey: trimmed } : {}),
       model: selectedModel,
     });
+    if (trimmed) {
+      clearGeminiAnalysisCaches();
+    }
     setHasSavedKey(res.hasKey || Boolean(getSavedGeminiApiKey()));
     if (trimmed) {
       setKeyInput('');
@@ -721,6 +725,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
   const handleClearApiKey = useCallback(async () => {
     await clearGeminiSettingsPersistent();
+    clearGeminiAnalysisCaches();
     setHasSavedKey(false);
     setKeyInput('');
   }, []);
@@ -944,7 +949,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
             <div className="space-y-1">
               <label className="block text-[11px] font-medium text-[#707070]">
-                Gemini API Key (device local storage)
+                Gemini API Key (browser local storage)
               </label>
               <input
                 type="password"
@@ -954,6 +959,12 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 className="w-full px-2.5 py-1.5 rounded-lg border border-[#D6D6D6] text-xs focus:outline-none focus:border-[#0071E3]"
                 data-testid="tpro-api-key-input"
               />
+              <p
+                data-testid="tpro-key-security-warning"
+                className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-snug text-amber-900"
+              >
+                Website keys are stored unencrypted in this browser&apos;s storage (unlike Android KeyStore) and are readable by same-origin scripts. Use a restricted key and clear it on shared devices.
+              </p>
             </div>
 
             <div className="space-y-1">
@@ -978,6 +989,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 <button
                   type="button"
                   onClick={handleClearApiKey}
+                  data-testid="tpro-clear-key-btn"
                   className="text-[11px] font-semibold text-red-600 hover:underline"
                 >
                   Clear Key
