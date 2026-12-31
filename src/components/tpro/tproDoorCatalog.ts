@@ -14,6 +14,13 @@ export const PRODUCT_CATEGORY_OPTIONS: readonly TProProductCategoryOption[] = [
     description: 'Wet-zone frameless & sliding shower workflows planned for a later phase.',
   },
   {
+    id: 'sliding-folding',
+    label: 'Sliding & Folding',
+    enabled: false,
+    statusLabel: 'Coming Later',
+    description: 'Multi-panel architectural sliding & bi-fold systems planned for a future phase.',
+  },
+  {
     id: 'office-partition',
     label: 'Office Partition',
     enabled: false,

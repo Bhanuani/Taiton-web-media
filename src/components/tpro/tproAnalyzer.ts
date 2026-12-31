@@ -28,6 +28,7 @@ import {
 
 const GEMINI_TIMEOUT_MS = 10000;
 const ROOM_ANALYSIS_SESSION_CACHE = new Map<string, TProDetailedRoomAnalysis>();
+const IN_FLIGHT_ROOM_ANALYSIS = new Map<string, Promise<TProDetailedRoomAnalysis>>();
 
 export {
   clearGeminiSettingsPersistent,
@@ -571,6 +572,42 @@ export async function analyzeRoomImageForDoor(params: {
     onStageChange?.(11);
     return cached;
   }
+
+  const pending = IN_FLIGHT_ROOM_ANALYSIS.get(cacheKey);
+  if (pending && !signal?.aborted) {
+    const sharedResult = await pending;
+    onStageChange?.(11);
+    return sharedResult;
+  }
+
+  const promise = executeRoomImageAnalysis({
+    imageAsset,
+    apiKey,
+    model,
+    cacheKey,
+    signal,
+    onStageChange,
+  }).finally(() => {
+    if (IN_FLIGHT_ROOM_ANALYSIS.get(cacheKey) === promise) {
+      IN_FLIGHT_ROOM_ANALYSIS.delete(cacheKey);
+    }
+  });
+
+  if (!signal?.aborted) {
+    IN_FLIGHT_ROOM_ANALYSIS.set(cacheKey, promise);
+  }
+  return promise;
+}
+
+async function executeRoomImageAnalysis(params: {
+  imageAsset: TProRoomImageAsset;
+  apiKey: string;
+  model: TProGeminiModel;
+  cacheKey: string;
+  signal?: AbortSignal;
+  onStageChange?: (stage: number) => void;
+}): Promise<TProDetailedRoomAnalysis> {
+  const { imageAsset, apiKey, model, cacheKey, signal, onStageChange } = params;
 
   onStageChange?.(2);
   const metrics = await extractImageMetrics(imageAsset.dataUrl);

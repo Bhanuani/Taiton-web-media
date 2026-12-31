@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, DoorOpen, Eye, Move, PenTool, RotateCcw, Sliders } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Box, Check, DoorOpen, Eye, Move, PenTool, RotateCcw, Sliders } from 'lucide-react';
 import { TProProductAdjustmentControls } from '../../components/TProProductAdjustmentControls';
 import { getDesignsForCategoryMode } from '../data/aluminiumDoorCatalog';
 import { mmToFeetInchesText } from '../data/aluminiumDoorDimensions';
@@ -102,25 +102,17 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
   onRedrawArea,
   onChangeDimensionsStep,
   activeLogoFeature,
-  logoActionSeq = 0,
 }) => {
   const [showMissingSpecs, setShowMissingSpecs] = useState(false);
-  const [showAlignDrawer, setShowAlignDrawer] = useState(true);
-  const alignSectionRef = useRef<HTMLDivElement | null>(null);
-  const designsSectionRef = useRef<HTMLDivElement | null>(null);
-  const hardwareSectionRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!logoActionSeq || !activeLogoFeature) return;
-    if (activeLogoFeature === 'adjustment') {
-      setShowAlignDrawer(true);
-      alignSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    } else if (activeLogoFeature === 'configuration') {
-      designsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    } else if (activeLogoFeature === 'handles') {
-      hardwareSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [activeLogoFeature, logoActionSeq]);
+  const activeFeature: 'adjustment' | 'configuration' | 'handles' | 'view-360' =
+    interactionMode === 'inspection'
+      ? 'view-360'
+      : activeLogoFeature === 'configuration' ||
+          activeLogoFeature === 'handles' ||
+          activeLogoFeature === 'adjustment'
+        ? activeLogoFeature
+        : 'adjustment';
 
   const compatibleDesigns = useMemo(
     () => getDesignsForCategoryMode(design.isDoubleDoor),
@@ -325,51 +317,72 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
         )}
       </div>
 
-      {/* SELECTED PRODUCT SUMMARY CARD */}
-      <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 flex items-start gap-3">
-        <img
-          src={design.referenceThumbnail}
-          alt={design.productName}
-          className="w-14 h-20 rounded-xl object-contain bg-[#F5F5F7] border border-[#EAEAEF] shrink-0 p-0.5"
-        />
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-xs font-bold text-[#1D1D1F] leading-snug">
-              {design.productName}
-            </p>
-            {finishCode !== design.defaultFinishCode && (
-              <button
-                type="button"
-                onClick={() => onChangeFinishCode(design.defaultFinishCode)}
-                data-testid="tpro-restore-original-finish-btn"
-                className="shrink-0 text-[10px] font-semibold text-[#0071E3] hover:underline"
-              >
-                Original Finish
-              </button>
-            )}
-          </div>
-          <p className="text-[11px] font-semibold text-[#0071E3]">
-            {design.productCode} · Series {profile.profileCode} (p.{profile.sourcePage})
-          </p>
-          <p className="text-[11px] text-[#707070]">
-            Leaf {profile.doorLeafThicknessMm}mm · Frame {profile.frameSizeMm}mm ({profile.frameTypeLabel}) · {mmToFeetInchesText(dimensions.widthMm)} × {mmToFeetInchesText(dimensions.heightMm)}
-          </p>
-          <p className="text-[10px] font-medium text-[#55555C]">
-            Handle: <span className="font-bold text-[#1D1D1F]">{currentHandleSpec.sku}</span> ({handleFinishCode}) · Opening: {design.isDoubleDoor ? 'Double' : dimensions.hingeSide === 'left' ? 'Left-Hand' : 'Right-Hand'} {dimensions.openingDirection}
-          </p>
-          {design.isDoubleDoor && (
-            <p className="text-[10px] font-medium text-amber-800 bg-amber-50 rounded-md px-2 py-0.5 inline-block">
-              Double Door max dimensions NOT SPECIFIED in PDF — confirmation required
-            </p>
-          )}
-        </div>
+      {/* ACTIVE LOGO-MENU FEATURE HEADER (shows ONLY active feature section below) */}
+      <div
+        className="flex items-center justify-between gap-2 px-1"
+        data-testid="tpro-alum-active-feature-title"
+      >
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#0071E3]">
+          {activeFeature === 'adjustment'
+            ? 'Adjustment & Wall Placement'
+            : activeFeature === 'configuration'
+            ? 'Designs, Series & Finishes'
+            : activeFeature === 'handles'
+            ? 'Opening Direction & Hardware'
+            : '360° Product Inspection'}
+        </span>
+        <span className="text-[10px] text-[#707070]">
+          TAITON 3D Logo ↗
+        </span>
       </div>
 
-      {/* DESIGN SWITCHER STRIP + SINGLE/DOUBLE DOOR SWITCH */}
-      <div
-        ref={designsSectionRef}
-        className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2"
-      >
+      {activeFeature === 'configuration' && (
+        <>
+          {/* SELECTED PRODUCT SUMMARY CARD */}
+          <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 flex items-start gap-3">
+            <img
+              src={design.referenceThumbnail}
+              alt={design.productName}
+              className="w-14 h-20 rounded-xl object-contain bg-[#F5F5F7] border border-[#EAEAEF] shrink-0 p-0.5"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-bold text-[#1D1D1F] leading-snug">
+                  {design.productName}
+                </p>
+                {finishCode !== design.defaultFinishCode && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeFinishCode(design.defaultFinishCode)}
+                    data-testid="tpro-restore-original-finish-btn"
+                    className="shrink-0 text-[10px] font-semibold text-[#0071E3] hover:underline"
+                  >
+                    Original Finish
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] font-semibold text-[#0071E3]">
+                {design.productCode} · Series {profile.profileCode} (p.{profile.sourcePage})
+              </p>
+              <p className="text-[11px] text-[#707070]">
+                Leaf {profile.doorLeafThicknessMm}mm · Frame {profile.frameSizeMm}mm ({profile.frameTypeLabel}) · {mmToFeetInchesText(dimensions.widthMm)} × {mmToFeetInchesText(dimensions.heightMm)}
+              </p>
+              <p className="text-[10px] font-medium text-[#55555C]">
+                Handle: <span className="font-bold text-[#1D1D1F]">{currentHandleSpec.sku}</span> ({handleFinishCode}) · Opening: {design.isDoubleDoor ? 'Double' : dimensions.hingeSide === 'left' ? 'Left-Hand' : 'Right-Hand'} {dimensions.openingDirection}
+              </p>
+              {design.isDoubleDoor && (
+                <p className="text-[10px] font-medium text-amber-800 bg-amber-50 rounded-md px-2 py-0.5 inline-block">
+                  Double Door max dimensions NOT SPECIFIED in PDF — confirmation required
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* DESIGN SWITCHER STRIP + SINGLE/DOUBLE DOOR SWITCH */}
+          <div
+            data-testid="tpro-alum-designs-section"
+            className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2"
+          >
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
             Catalogue Designs ({design.isDoubleDoor ? 'Double Door' : 'Single Door'})
@@ -512,20 +525,40 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
         </div>
       </div>
 
-      {/* PERSPECTIVE & MANUAL ALIGNMENT BAR (Room Mode only) */}
-      {interactionMode === 'room-placement' && alignment && onChangeAlignment && (
+      {/* SOURCE PDF TRACEABILITY & MISSING SPECIFICATIONS DISCLOSURE */}
+      <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-1.5 text-[11px] text-[#707070]">
+            <button
+              type="button"
+              onClick={() => setShowMissingSpecs((s) => !s)}
+              className="w-full flex items-center justify-between font-semibold text-[#1D1D1F]"
+            >
+              <span>Catalogue Traceability & Unspecified Details</span>
+              <span className="text-[#0071E3]">{showMissingSpecs ? 'Hide' : 'View'}</span>
+            </button>
+            {showMissingSpecs && (
+              <ul className="list-disc list-inside space-y-1 pt-1 leading-relaxed">
+                <li>Closer options listed: {profile.doorCloserCodes.join(' / ')} (TSK-60 max weight NOT SPECIFIED on p.19; TSK-45 max 45 kg).</li>
+                <li>Stopper: {profile.doorStopperAvailable ? 'TA-DST-1 / TR-808 Available' : 'No'} · Drop-Down Seal: {profile.dropDownSeal ? 'Yes' : 'No'} · Weight: {profile.leafWeightRangeKg.min}-{profile.leafWeightRangeKg.max} Kg.</li>
+                {profile.framePlanDrawingNote && <li>{profile.framePlanDrawingNote}</li>}
+                {design.missingSpecifications.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+                {profile.missingSpecifications.map((m, i) => (
+                  <li key={`p-${i}`}>{m}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
+
+      {activeFeature === 'adjustment' && alignment && onChangeAlignment && (
         <div
-          ref={alignSectionRef}
           className="rounded-2xl border border-[#E2E2E7] bg-white p-2.5 space-y-2"
           data-testid="tpro-alignment-panel"
         >
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowAlignDrawer((v) => !v)}
-              data-testid="tpro-toggle-align-drawer-btn"
-              className="flex items-center gap-1.5 text-[11px] font-bold text-[#1D1D1F]"
-            >
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1D1D1F]">
               <Sliders className="w-3.5 h-3.5 text-[#0071E3]" />
               <span>
                 Adjustment & Wall ({alignment.confirmed ? 'Confirmed' : 'Auto'}) ·{' '}
@@ -534,7 +567,7 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
                 )}
                 °
               </span>
-            </button>
+            </div>
 
             <div className="flex items-center gap-1">
               {onToggleEditCorners && (
@@ -567,32 +600,31 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
             </div>
           </div>
 
-          {(showAlignDrawer || !alignment.confirmed || isEditingCorners) && (
-            <div className="space-y-2 pt-1.5 border-t border-[#F0F0F5]">
-              <p className="text-[10px] text-[#707070] leading-snug">
-                {alignment.detectionNote}
-              </p>
+          <div className="space-y-2 pt-1.5 border-t border-[#F0F0F5]">
+            <p className="text-[10px] text-[#707070] leading-snug">
+              {alignment.detectionNote}
+            </p>
 
-              <TProProductAdjustmentControls
-                alignment={alignment}
-                wallPlacement={wallPlacement}
-                openingHeightMm={dimensions.heightMm}
-                productDepthMm={profile.frameSizeMm}
-                onChangeAlignment={onChangeAlignment}
-                onChangeWallPlacement={(nextCfg) => onChangeWallPlacement?.(nextCfg)}
-                onResetAlignment={() => onResetAlignment?.()}
-                onConfirmPlacement={() => onConfirmAlignment?.()}
-                showWallPositionControls={Boolean(onChangeWallPlacement)}
-                confirmTestId="tpro-align-confirm-btn"
-              />
-            </div>
-          )}
+            <TProProductAdjustmentControls
+              alignment={alignment}
+              wallPlacement={wallPlacement}
+              openingHeightMm={dimensions.heightMm}
+              productDepthMm={profile.frameSizeMm}
+              onChangeAlignment={onChangeAlignment}
+              onChangeWallPlacement={(nextCfg) => onChangeWallPlacement?.(nextCfg)}
+              onResetAlignment={() => onResetAlignment?.()}
+              onConfirmPlacement={() => onConfirmAlignment?.()}
+              showWallPositionControls={Boolean(onChangeWallPlacement)}
+              confirmTestId="tpro-align-confirm-btn"
+            />
+          </div>
         </div>
       )}
 
-      {/* OPENING HAND / DIRECTION & HARDWARE COMPATIBILITY (p. 19 + pp. 8–12) */}
+      {/* OPENING HAND / DIRECTION & HARDWARE COMPATIBILITY (Hardware feature only) */}
+      {activeFeature === 'handles' && (
       <div
-        ref={hardwareSectionRef}
+        data-testid="tpro-alum-hardware-section"
         className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-3"
       >
         <p className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
@@ -783,31 +815,56 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
           </div>
         </div>
       </div>
+      )}
 
-      {/* SOURCE PDF TRACEABILITY & MISSING SPECIFICATIONS DISCLOSURE */}
-      <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-1.5 text-[11px] text-[#707070]">
-        <button
-          type="button"
-          onClick={() => setShowMissingSpecs((s) => !s)}
-          className="w-full flex items-center justify-between font-semibold text-[#1D1D1F]"
+      {/* 360° PRODUCT INSPECTION MODE CONTROLS */}
+      {activeFeature === 'view-360' && (
+        <div
+          className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2.5"
+          data-testid="tpro-alum-360-panel"
         >
-          <span>Catalogue Traceability & Unspecified Details</span>
-          <span className="text-[#0071E3]">{showMissingSpecs ? 'Hide' : 'View'}</span>
-        </button>
-        {showMissingSpecs && (
-          <ul className="list-disc list-inside space-y-1 pt-1 leading-relaxed">
-            <li>Closer options listed: {profile.doorCloserCodes.join(' / ')} (TSK-60 max weight NOT SPECIFIED on p.19; TSK-45 max 45 kg).</li>
-            <li>Stopper: {profile.doorStopperAvailable ? 'TA-DST-1 / TR-808 Available' : 'No'} · Drop-Down Seal: {profile.dropDownSeal ? 'Yes' : 'No'} · Weight: {profile.leafWeightRangeKg.min}-{profile.leafWeightRangeKg.max} Kg.</li>
-            {profile.framePlanDrawingNote && <li>{profile.framePlanDrawingNote}</li>}
-            {design.missingSpecifications.map((m, i) => (
-              <li key={i}>{m}</li>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Box className="w-4 h-4 text-[#0071E3]" />
+              <span className="text-xs font-bold text-[#1D1D1F]">
+                360° Product-Only Inspection
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onChangeInteractionMode('room-placement')}
+              data-testid="tpro-alum-return-room-btn"
+              className="px-2.5 py-1 rounded-lg bg-[#0071E3] text-white text-[11px] font-semibold"
+            >
+              Return to Room View
+            </button>
+          </div>
+          <p className="text-[11px] text-[#707070] leading-relaxed">
+            Drag horizontally or vertically across the doorway model to inspect all faces, frame rebate, {profile.doorLeafThicknessMm}mm leaf thickness, {currentHandleSpec.sku} handle, and hinges across 360° at {orbitYawDeg}°.
+          </p>
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {supportedFinishes.slice(0, 8).map((sw) => (
+              <button
+                key={sw.code}
+                type="button"
+                onClick={() => onChangeFinishCode(sw.code)}
+                data-testid={`tpro-360-finish-${sw.code}`}
+                className={`px-2 py-1 rounded-lg border text-[10px] font-semibold flex items-center gap-1 ${
+                  sw.code === finishCode
+                    ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
+                    : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
+                }`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-black/20"
+                  style={{ backgroundColor: sw.primaryHex }}
+                />
+                {sw.code}
+              </button>
             ))}
-            {profile.missingSpecifications.map((m, i) => (
-              <li key={`p-${i}`}>{m}</li>
-            ))}
-          </ul>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

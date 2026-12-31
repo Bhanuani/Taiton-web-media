@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Box, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import taitonLogo3d from '../../assets/taiton-logo-3d.png';
 import { isNativeAndroid } from '../../native/capacitorBridge';
 import { TProCinematicLaunchOverlay } from './components/TProCinematicLaunchOverlay';
 
@@ -116,14 +117,15 @@ export function TProChatbotButton() {
           className="pointer-events-none absolute inset-0 rounded-full border border-sky-300/80"
         />
 
-        {/* Animated 3D cube + sparkle emblem */}
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.18] shadow-inner">
-          <motion.span
-            animate={{ rotate: [0, 8, -8, 0] }}
+        {/* Exact TAITON triangular 3D emblem */}
+        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm ring-1 ring-white/50">
+          <motion.img
+            src={taitonLogo3d}
+            alt="TAITON 3D"
+            className="h-full w-full aspect-square object-contain"
+            animate={{ scale: [1, 1.04, 1] }}
             transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <Box className="h-[18px] w-[18px] text-white" />
-          </motion.span>
+          />
           <Sparkles className="absolute -right-0.5 -top-0.5 h-3 w-3 text-cyan-200" />
         </span>
 

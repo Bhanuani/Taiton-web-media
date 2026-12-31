@@ -20,6 +20,7 @@ export type TProAnimationLifecycleState =
 
 export type TProProductCategoryId =
   | 'shower-enclosure'
+  | 'sliding-folding'
   | 'office-partition'
   | 'automatic-door'
   | 'patch-fittings'
