@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Box, Sparkles } from 'lucide-react';
 import { isNativeAndroid } from '../../native/capacitorBridge';
+import { TProCinematicLaunchOverlay } from './components/TProCinematicLaunchOverlay';
+
+const loadTProStudioModule = () => import('./TProStudioModal');
 
 const LazyTProStudioModal = lazy(() =>
-  import('./TProStudioModal').then((m) => ({ default: m.TProStudioModal })),
+  loadTProStudioModule().then((m) => ({ default: m.TProStudioModal })),
 );
 
 /**
@@ -17,6 +20,9 @@ const LazyTProStudioModal = lazy(() =>
 export function TProChatbotButton() {
   const [open, setOpen] = useState(false);
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
+  const [launchActive, setLaunchActive] = useState(false);
+  const [studioReady, setStudioReady] = useState(false);
+  const preloadTimerRef = useRef<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.dataset.taitonDetailOpen === 'true',
   );
@@ -31,9 +37,43 @@ export function TProChatbotButton() {
     return () => window.removeEventListener('taiton:detail-open-change', onDetailToggle);
   }, []);
 
+  useEffect(() => () => {
+    if (preloadTimerRef.current !== null) {
+      window.clearTimeout(preloadTimerRef.current);
+      preloadTimerRef.current = null;
+    }
+  }, []);
+
   const handleOpen = () => {
-    setHasOpenedOnce(true);
+    setLaunchActive(true);
+    if (preloadTimerRef.current !== null) {
+      window.clearTimeout(preloadTimerRef.current);
+    }
+    // Let initial WELCOME tracking animation render its first ~500ms at uninterrupted 60 FPS before parsing Three.js chunk
+    preloadTimerRef.current = window.setTimeout(() => {
+      preloadTimerRef.current = null;
+      setHasOpenedOnce(true);
+      void loadTProStudioModule().then(() => {
+        setStudioReady(true);
+      });
+    }, 500);
+  };
+
+  const handleRevealStudio = () => {
     setOpen(true);
+  };
+
+  const handleFinishLaunch = () => {
+    setLaunchActive(false);
+  };
+
+  const handleCancelLaunch = () => {
+    if (preloadTimerRef.current !== null) {
+      window.clearTimeout(preloadTimerRef.current);
+      preloadTimerRef.current = null;
+    }
+    setLaunchActive(false);
+    setOpen(false);
   };
 
   const bottomOffset = detailOpen
@@ -89,9 +129,23 @@ export function TProChatbotButton() {
         </span>
       </motion.button>
 
+      <TProCinematicLaunchOverlay
+        active={launchActive}
+        studioReady={studioReady}
+        onRevealStudio={handleRevealStudio}
+        onFinishLaunch={handleFinishLaunch}
+        onCancelLaunch={handleCancelLaunch}
+      />
+
       {hasOpenedOnce && (
         <Suspense fallback={null}>
-          <LazyTProStudioModal open={open} onClose={() => setOpen(false)} />
+          <LazyTProStudioModal
+            open={open}
+            onClose={() => {
+              setOpen(false);
+              setLaunchActive(false);
+            }}
+          />
         </Suspense>
       )}
     </>

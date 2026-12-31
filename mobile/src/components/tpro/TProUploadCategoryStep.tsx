@@ -1,4 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { TProOrbitalLoader } from './components/TProOrbitalLoader';
 import { PRODUCT_CATEGORY_OPTIONS } from './tproDoorCatalog';
 import { TPRO_SAMPLE_ROOMS, type TProSampleRoomAsset } from './tproRoomPresets';
 import {
@@ -25,6 +26,7 @@ interface TProUploadCategoryStepProps {
   onSelectCategory: (categoryId: TProProductCategoryId) => void;
   errorMessage?: string | null;
   onClearError?: () => void;
+  onPhotoProcessingChange?: (processing: boolean) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -44,11 +46,20 @@ export const TProUploadCategoryStep: React.FC<TProUploadCategoryStepProps> = ({
   onSelectCategory,
   errorMessage,
   onClearError,
+  onPhotoProcessingChange,
 }) => {
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [processingSource, setProcessingSource] = useState<'camera' | 'gallery' | 'sample' | null>(null);
   const isProcessing = processingSource !== null;
+
+  useEffect(() => {
+    onPhotoProcessingChange?.(isProcessing);
+  }, [isProcessing, onPhotoProcessingChange]);
+
+  useEffect(() => () => {
+    onPhotoProcessingChange?.(false);
+  }, [onPhotoProcessingChange]);
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [cameraNotice, setCameraNotice] = useState<{
@@ -402,6 +413,23 @@ export const TProUploadCategoryStep: React.FC<TProUploadCategoryStepProps> = ({
               </span>
             </button>
           </div>
+
+          {isProcessing && (
+            <div className="mt-3 rounded-xl border border-[#DCE8F8] bg-[#F5F9FF] px-3 py-2 flex items-center justify-center">
+              <TProOrbitalLoader
+                compact
+                size={38}
+                lifecycleState="ROOM_ANALYSIS"
+                label={
+                  processingSource === 'camera'
+                    ? 'Processing camera capture…'
+                    : processingSource === 'sample'
+                    ? 'Preparing sample room…'
+                    : 'Reading room photograph…'
+                }
+              />
+            </div>
+          )}
 
           {TPRO_SAMPLE_ROOMS.length > 0 && (
             <div className="mt-5 pt-4 border-t border-[#E8E8ED] text-left">

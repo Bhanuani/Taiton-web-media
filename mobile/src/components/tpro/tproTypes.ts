@@ -9,6 +9,15 @@ export type TProFlowStep =
   | 'placing'
   | 'studio';
 
+export type TProAnimationLifecycleState =
+  | 'IDLE'
+  | 'WELCOME_ANIMATION'
+  | 'ENTERING_ROOM'
+  | 'ROOM_ANALYSIS'
+  | 'RECONSTRUCTION'
+  | 'READY'
+  | 'ERROR';
+
 export type TProProductCategoryId =
   | 'shower-enclosure'
   | 'office-partition'

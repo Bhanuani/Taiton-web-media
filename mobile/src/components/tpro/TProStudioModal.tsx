@@ -2,10 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
-  DoorOpen,
   KeyRound,
   MessageSquare,
-  Scan,
   Send,
   SlidersHorizontal,
   Sparkles,
@@ -65,8 +63,10 @@ import {
   estimateAutoDoorAlignment,
   type TProDoorAlignment,
 } from './aluminium-doors/utils/doorPerspectiveAligner';
+import { TProOrbitalLoader } from './components/TProOrbitalLoader';
 import type {
   TProAluminiumDoorProductSpec,
+  TProAnimationLifecycleState,
   TProChatMessage,
   TProDetailedRoomAnalysis,
   TProDoorPlacementResult,
@@ -201,6 +201,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   const [selectionRegion, setSelectionRegion] = useState<TProSelectionRegion | null>(null);
   const [placementResult, setPlacementResult] = useState<TProDoorPlacementResult | null>(null);
   const [placementError, setPlacementError] = useState<string | null>(null);
+  const [isDecodingRoomPhoto, setIsDecodingRoomPhoto] = useState(false);
 
   // Step 3 & 4 Catalogue-Driven Configuration State
   const [isDoubleDoor, setIsDoubleDoor] = useState(false);
@@ -800,6 +801,17 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
   if (!open) return null;
 
+  const lifecycleState: TProAnimationLifecycleState =
+    analysisError &&
+    (step === 'analyzing' || step === 'upload' || step === 'category-select')
+      ? 'ERROR'
+      : step === 'analyzing' ||
+        (isDecodingRoomPhoto && (step === 'upload' || step === 'category-select'))
+      ? 'ROOM_ANALYSIS'
+      : step === 'placing'
+      ? 'RECONSTRUCTION'
+      : 'READY';
+
   const headerSubtitle =
     step === 'upload'
       ? 'Step 1 · Upload your room photo'
@@ -836,6 +848,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       aria-modal="true"
       aria-label="T-Pro AI Room Studio"
       data-testid="tpro-studio-modal"
+      data-tpro-lifecycle-state={lifecycleState}
     >
       {/* COMPACT REFERENCE HEADER */}
       <header className="taiton-safe-header shrink-0 px-3.5 pb-2.5 bg-white border-b border-[#E5E5EA] flex items-center justify-between gap-2 relative z-20">
@@ -993,6 +1006,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           onSelectCategory={handleSelectCategory}
           errorMessage={analysisError}
           onClearError={() => setAnalysisError(null)}
+          onPhotoProcessingChange={setIsDecodingRoomPhoto}
         />
       )}
 
@@ -1041,13 +1055,11 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
             </div>
           ) : (
             <div className="max-w-xs space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0071E3] flex items-center justify-center mx-auto animate-pulse">
-                <Scan className="w-6 h-6" />
-              </div>
-              <h2 className="text-sm font-bold text-[#1D1D1F]">Analyzing Room Opening</h2>
-              <p className="text-xs text-[#707070] leading-relaxed">
-                Checking lighting direction, wall perspective, and approximate opening proportions while preserving your photo.
-              </p>
+              <TProOrbitalLoader
+                lifecycleState="ROOM_ANALYSIS"
+                label="Analyzing Room Opening"
+                sublabel="Detecting wall boundaries, doorway perspective, and lighting while keeping your photo intact."
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -1166,20 +1178,19 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFC]"
           data-testid="tpro-placing-step"
         >
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0071E3] flex items-center justify-center mx-auto animate-pulse mb-3">
-            <DoorOpen className="w-6 h-6" />
-          </div>
-          <h2 className="text-sm font-bold text-[#1D1D1F]">
-            Placing{' '}
-            {selectedCategory === 'telescopic-sliding'
-              ? getTelescopicConfigSpec(telescopicState.configId).catalogueCode
-              : selectedDesign.productName}
-          </h2>
-          <p className="text-xs text-[#707070] mt-1 max-w-xs">
-            {selectedCategory === 'telescopic-sliding'
-              ? `${getTelescopicConfigSpec(telescopicState.configId).trackCount} parallel track lanes · Aligned to adjusted wall opening…`
-              : `Series ${activeProfile.profileCode} (${activeProfile.doorLeafThicknessMm}mm leaf / ${activeProfile.frameSizeMm}mm frame) in marked doorway…`}
-          </p>
+          <TProOrbitalLoader
+            lifecycleState="RECONSTRUCTION"
+            label={`Preparing ${
+              selectedCategory === 'telescopic-sliding'
+                ? getTelescopicConfigSpec(telescopicState.configId).catalogueCode
+                : selectedDesign.productName
+            } in 3D Room`}
+            sublabel={
+              selectedCategory === 'telescopic-sliding'
+                ? `${getTelescopicConfigSpec(telescopicState.configId).trackCount} parallel track lanes · Aligning perspective to marked opening`
+                : `Series ${activeProfile.profileCode} (${activeProfile.doorLeafThicknessMm}mm leaf / ${activeProfile.frameSizeMm}mm frame) · Building 3D room placement`
+            }
+          />
         </div>
       )}
 
