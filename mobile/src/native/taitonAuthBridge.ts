@@ -44,6 +44,25 @@ interface TaitonAuthPluginInterface {
     cleared: boolean;
     hasAuthenticatedBefore: boolean;
   }>;
+  getGeminiConfig(): Promise<{
+    hasKey: boolean;
+    apiKey: string;
+    model: string;
+    keystoreBacked: boolean;
+  }>;
+  saveGeminiConfig(options: {
+    apiKey?: string;
+    model?: string;
+  }): Promise<{
+    saved: boolean;
+    hasKey: boolean;
+    model: string;
+    keystoreBacked: boolean;
+  }>;
+  clearGeminiConfig(): Promise<{
+    cleared: boolean;
+    hasKey: boolean;
+  }>;
 }
 
 const TaitonAuth = registerPlugin<TaitonAuthPluginInterface>('TaitonAuth');
@@ -329,5 +348,52 @@ export async function clearSecureAuthSession(preserveReturningFlag = true): Prom
     } catch {
       // ignore storage errors
     }
+  }
+}
+
+export interface NativeGeminiConfig {
+  hasKey: boolean;
+  apiKey: string;
+  model: string;
+  keystoreBacked: boolean;
+}
+
+export async function nativeGetGeminiConfig(): Promise<NativeGeminiConfig> {
+  if (!isNativeAndroid()) {
+    return { hasKey: false, apiKey: '', model: '', keystoreBacked: false };
+  }
+  try {
+    return await TaitonAuth.getGeminiConfig();
+  } catch {
+    return { hasKey: false, apiKey: '', model: '', keystoreBacked: false };
+  }
+}
+
+export async function nativeSaveGeminiConfig(options: {
+  apiKey?: string;
+  model?: string;
+}): Promise<{ saved: boolean; hasKey: boolean; keystoreBacked: boolean }> {
+  if (!isNativeAndroid()) {
+    return { saved: false, hasKey: false, keystoreBacked: false };
+  }
+  try {
+    const res = await TaitonAuth.saveGeminiConfig(options);
+    return {
+      saved: Boolean(res.saved),
+      hasKey: Boolean(res.hasKey),
+      keystoreBacked: Boolean(res.keystoreBacked),
+    };
+  } catch {
+    return { saved: false, hasKey: false, keystoreBacked: false };
+  }
+}
+
+export async function nativeClearGeminiConfig(): Promise<boolean> {
+  if (!isNativeAndroid()) return true;
+  try {
+    const res = await TaitonAuth.clearGeminiConfig();
+    return Boolean(res.cleared);
+  } catch {
+    return false;
   }
 }

@@ -1,3 +1,5 @@
+import type { TProWallInstallationConfig } from '../../tproTypes';
+
 export type TelescopicConfigId =
   | '1+0'
   | '1+1'
@@ -115,6 +117,7 @@ export interface TelescopicSystemState {
   glassTypeId: TelescopicGlassTypeId;
   includeLock: boolean;
   opening: TelescopicOpeningInput;
+  wallPlacement?: TProWallInstallationConfig;
 }
 
 export interface TelescopicDirectionRecommendation {
@@ -133,5 +136,8 @@ export interface TelescopicDimensionValidation {
   estimatedPanelWidthMm: number;
   panelHeightMm: number;
   isWithinCatalogPanelLimits: boolean;
+  blocksConfirmation: boolean;
+  blockingReason?: string;
+  perConfigLimitNote: string;
   warnings: readonly string[];
 }

@@ -19,6 +19,11 @@ import type {
 } from '../data/aluminiumDoorTypes';
 import type { StudioInteractionMode } from '../scene/DoorInteractionController';
 import type { TProDoorAlignment } from '../utils/doorPerspectiveAligner';
+import type { TProWallInstallationConfig, TProWallPlacementMode } from '../../tproTypes';
+import {
+  DEFAULT_WALL_INSTALLATION_CONFIG,
+  getWallPlacementModeLabel,
+} from '../../utils/wallPlacementMath';
 
 interface DoorConfigurationPanelProps {
   design: TrillionsDoorDesignRecord;
@@ -29,6 +34,8 @@ interface DoorConfigurationPanelProps {
   hingeSku: string;
   hingeFinishCode: string;
   dimensions: OpeningDimensionInput;
+  wallPlacement?: TProWallInstallationConfig;
+  onChangeWallPlacement?: (cfg: TProWallInstallationConfig) => void;
   interactionMode: StudioInteractionMode;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -66,6 +73,8 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
   hingeSku,
   hingeFinishCode,
   dimensions,
+  wallPlacement = DEFAULT_WALL_INSTALLATION_CONFIG,
+  onChangeWallPlacement,
   interactionMode,
   leftOpen,
   rightOpen,
@@ -744,6 +753,43 @@ export const DoorConfigurationPanel: React.FC<DoorConfigurationPanelProps> = ({
                 </p>
               )}
           </div>
+
+          {onChangeWallPlacement && (
+            <div className="space-y-1.5 pt-1 border-t border-[#F0F0F4]">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="font-semibold text-[#707070]">Wall Position</span>
+                <span className="font-semibold text-[#0071E3]">
+                  {getWallPlacementModeLabel(wallPlacement.mode)}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { id: 'inside-wall' as TProWallPlacementMode, label: 'Inside Wall' },
+                    { id: 'middle-wall' as TProWallPlacementMode, label: 'Middle' },
+                    { id: 'outside-wall' as TProWallPlacementMode, label: 'Outside Wall' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`tpro-door-wall-pos-${opt.id}`}
+                    data-selected={wallPlacement.mode === opt.id ? 'true' : 'false'}
+                    onClick={() =>
+                      onChangeWallPlacement({ ...wallPlacement, mode: opt.id })
+                    }
+                    className={`py-1 px-1 rounded-lg border text-[10px] font-semibold ${
+                      wallPlacement.mode === opt.id
+                        ? 'border-[#0071E3] bg-blue-50 text-[#0071E3]'
+                        : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {!design.isDoubleDoor && (
             <div className="space-y-1">

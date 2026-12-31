@@ -54,6 +54,18 @@ export interface TProNormalizedBox {
 
 export type TProPenMode = 'pen' | 'freehand' | 'polygon' | 'eraser';
 
+export type TProWallPlacementMode = 'inside-wall' | 'middle-wall' | 'outside-wall';
+
+export interface TProWallInstallationConfig {
+  mode: TProWallPlacementMode;
+  /** User-entered or site-measured structural wall thickness in mm; null when not measured on site */
+  wallThicknessMm: number | null;
+  /** Manual depth fine-tune offset in mm (-120..+120) */
+  manualDepthOffsetMm: number;
+  /** Explicit honesty flag so the app never claims an unmeasured wall thickness is exact */
+  wallThicknessIsAssumed: boolean;
+}
+
 export interface TProSelectionStroke {
   id: string;
   mode: TProPenMode;
@@ -66,6 +78,7 @@ export interface TProSelectionRegion {
   polygon: TProPoint[];
   bounds: TProNormalizedBox;
   manuallyAdjusted?: boolean;
+  wallPlacement?: TProWallInstallationConfig;
   confirmedAt: number;
 }
 
@@ -125,10 +138,13 @@ export interface TProDetectedOpeningGeometry {
 export interface TProDetailedRoomAnalysis {
   id: string;
   source: 'gemini-vision' | 'local-fallback';
+  analysisMethod?: 'gemini-vision' | 'local-cv-fallback';
   apiStatus: TProApiStatus;
   apiErrorMessage?: string;
   apiHttpStatus?: number;
   modelUsed?: string;
+  fallbackReason?: string;
+  lowConfidenceWarning?: string;
   roomSummary: string;
   wallBoundaries: string[];
   floorBoundary: string;

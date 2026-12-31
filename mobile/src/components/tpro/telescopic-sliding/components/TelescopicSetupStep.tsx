@@ -249,6 +249,39 @@ export const TelescopicSetupStep: React.FC<TelescopicSetupStepProps> = ({
           </div>
         </div>
 
+        {/* Inline 1+0 > 1000mm Immediate Alert visible right below Dimensions before scrolling */}
+        {validateTelescopicDimensions(configId, opening.widthMm, opening.heightMm)
+          .blocksConfirmation && (
+          <div
+            role="alert"
+            data-testid="tpro-tavic-inline-width-block"
+            className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-900 space-y-1.5"
+          >
+            <p className="font-bold leading-snug">
+              {
+                validateTelescopicDimensions(configId, opening.widthMm, opening.heightMm)
+                  .blockingReason
+              }
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => onChangeOpening({ ...opening, widthMm: 1000 })}
+                className="px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-semibold"
+              >
+                Set Width to 1000 mm
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeConfig('1+1')}
+                className="px-2 py-0.5 rounded-md border border-red-300 bg-white text-red-800 text-[10px] font-semibold"
+              >
+                Switch to 1+1
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Installation & Sliding Direction Recommendation / User Confirmation */}
         <div className="space-y-2 pt-1 border-t border-[#F0F0F4]">
           <div className="flex items-start gap-2 rounded-xl bg-[#F5F5F7] px-3 py-2 text-[11px] text-[#424245]">
@@ -309,6 +342,48 @@ export const TelescopicSetupStep: React.FC<TelescopicSetupStepProps> = ({
         </div>
       </section>
 
+        {validateTelescopicDimensions(configId, opening.widthMm, opening.heightMm)
+          .blocksConfirmation && (
+          <div
+            role="alert"
+            data-testid="tpro-tavic-setup-blocking-error"
+            className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-900 space-y-2"
+          >
+            <p className="font-bold">
+              {
+                validateTelescopicDimensions(configId, opening.widthMm, opening.heightMm)
+                  .blockingReason
+              }
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                data-testid="tpro-tavic-fix-1000mm-btn"
+                onClick={() => onChangeOpening({ ...opening, widthMm: 1000 })}
+                className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold"
+              >
+                Reduce Width to 1000 mm
+              </button>
+              <button
+                type="button"
+                data-testid="tpro-tavic-switch-1-1-btn"
+                onClick={() => onChangeConfig('1+1')}
+                className="px-2.5 py-1 rounded-lg border border-red-300 bg-white text-red-800 text-[11px] font-semibold"
+              >
+                Switch to 1+1
+              </button>
+              <button
+                type="button"
+                data-testid="tpro-tavic-switch-2-0-btn"
+                onClick={() => onChangeConfig('2+0')}
+                className="px-2.5 py-1 rounded-lg border border-red-300 bg-white text-red-800 text-[11px] font-semibold"
+              >
+                Switch to 2+0
+              </button>
+            </div>
+          </div>
+        )}
+
       <div
         className="flex items-center gap-2 pt-1"
         style={{ paddingBottom: 'max(0.75rem, var(--cap-safe-bottom, 0px))' }}
@@ -323,9 +398,13 @@ export const TelescopicSetupStep: React.FC<TelescopicSetupStepProps> = ({
         </button>
         <button
           type="button"
+          disabled={
+            validateTelescopicDimensions(configId, opening.widthMm, opening.heightMm)
+              .blocksConfirmation
+          }
           onClick={onContinueToMarkArea}
           data-testid="tpro-tavic-continue-pen-btn"
-          className="flex-1 py-2.5 px-4 rounded-xl bg-[#0071E3] hover:bg-[#0066CC] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+          className="flex-1 py-2.5 px-4 rounded-xl bg-[#0071E3] hover:bg-[#0066CC] disabled:bg-[#9CA3AF] disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
         >
           Mark Wall Opening
           <ArrowRight className="w-3.5 h-3.5" />

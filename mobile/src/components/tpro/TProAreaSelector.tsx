@@ -6,12 +6,17 @@ import type {
   TProRoomImageAsset,
   TProSelectionRegion,
   TProSelectionStroke,
+  TProWallInstallationConfig,
+  TProWallPlacementMode,
 } from './tproTypes';
+import { DEFAULT_WALL_INSTALLATION_CONFIG } from './utils/wallPlacementMath';
 
 interface TProAreaSelectorProps {
   imageAsset: TProRoomImageAsset;
   initialSelection: TProSelectionRegion | null;
   suggestedBox?: TProNormalizedBox | null;
+  initialWallPlacement?: TProWallInstallationConfig;
+  blockingValidationError?: string | null;
   onConfirmSelection: (region: TProSelectionRegion) => void;
   onBackStep: () => void;
 }
@@ -244,6 +249,8 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
   imageAsset,
   initialSelection,
   suggestedBox,
+  initialWallPlacement,
+  blockingValidationError = null,
   onConfirmSelection,
   onBackStep,
 }) => {
@@ -258,6 +265,13 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
   const [activeStroke, setActiveStroke] = useState<TProSelectionStroke | null>(null);
   const [eraserCursor, setEraserCursor] = useState<TProPoint | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [showPositionPicker, setShowPositionPicker] = useState(false);
+  const [wallPlacement, setWallPlacement] = useState<TProWallInstallationConfig>(
+    () =>
+      initialSelection?.wallPlacement ??
+      initialWallPlacement ??
+      DEFAULT_WALL_INSTALLATION_CONFIG
+  );
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
@@ -846,12 +860,29 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
   }, [activeStroke, snapshot.editPoints, snapshot.polygonPoints, snapshot.strokes]);
 
   const handleConfirm = useCallback(() => {
+    if (blockingValidationError) {
+      setValidationError(blockingValidationError);
+      return;
+    }
     if (!derivedSelection.bounds || derivedSelection.polygon.length < 3) {
       setValidationError(
         mode === 'polygon'
           ? 'Tap at least 3 corner points around the doorway opening before confirming.'
           : 'Draw around the wall opening and adjust its handles before confirming.'
       );
+      return;
+    }
+    setValidationError(null);
+    setShowPositionPicker(true);
+  }, [blockingValidationError, derivedSelection.bounds, derivedSelection.polygon.length, mode]);
+
+  const handleFinalizePlacementWithWallPosition = useCallback(() => {
+    if (blockingValidationError) {
+      setValidationError(blockingValidationError);
+      return;
+    }
+    if (!derivedSelection.bounds || derivedSelection.polygon.length < 3) {
+      setShowPositionPicker(false);
       return;
     }
 
@@ -861,9 +892,11 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
       polygon: derivedSelection.polygon,
       bounds: derivedSelection.bounds,
       manuallyAdjusted: snapshot.manuallyAdjusted,
+      wallPlacement,
       confirmedAt: Date.now(),
     });
   }, [
+    blockingValidationError,
     derivedSelection.bounds,
     derivedSelection.polygon,
     mode,
@@ -871,6 +904,7 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
     snapshot.manuallyAdjusted,
     snapshot.phase,
     snapshot.strokes,
+    wallPlacement,
   ]);
 
   const renderStrokePath = (pts: TProPoint[], closePath = false) => {
@@ -1244,92 +1278,221 @@ export const TProAreaSelector: React.FC<TProAreaSelectorProps> = ({
         </div>
       </div>
 
-      {/* Instructions & Undo/Redo/Clear/Confirm Actions */}
-      <div
-        className="px-3.5 pt-2.5 bg-white border-t border-[#E8E8ED] space-y-2.5"
-        style={{ paddingBottom: 'max(0.75rem, var(--cap-safe-bottom, 0px))' }}
-      >
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#707070]">
-          <span>
-            {isAdjustPhase
-              ? adjustTool === 'add-point'
-                ? 'Adjust Mode: Tap any boundary edge to add a control point.'
-                : adjustTool === 'remove-point'
-                ? 'Adjust Mode: Tap a red vertex point to remove it.'
-                : 'Adjust Mode: Drag corners for perspective, edges to resize, or inside to move before confirming.'
-              : mode === 'eraser'
-              ? 'Draw Mode: Drag or tap over strokes to erase.'
-              : mode === 'polygon'
-              ? 'Draw Mode: Tap corners around opening, then tap the green start point to adjust.'
-              : 'Draw Mode: Trace around wall opening; release to adjust corners & edges.'}
-          </span>
-          {suggestedBox && (
+      {/* Instructions & Undo/Redo/Clear/Confirm Actions — OR Installation Wall Position Sheet */}
+      {showPositionPicker ? (
+        <div
+          className="px-3.5 pt-3 bg-white border-t border-[#E8E8ED] space-y-2.5"
+          data-testid="tpro-wall-position-step"
+          style={{ paddingBottom: 'max(0.85rem, var(--cap-safe-bottom, 0px))' }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#1D1D1F]">
+              Installation Position on Wall Opening
+            </span>
+            <span className="text-[10px] font-semibold text-[#0071E3]">
+              Opening preserved
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            {(
+              [
+                {
+                  id: 'inside-wall' as TProWallPlacementMode,
+                  title: 'Inside Wall',
+                  desc: 'Flush on room wall face',
+                },
+                {
+                  id: 'middle-wall' as TProWallPlacementMode,
+                  title: 'Middle of the Wall',
+                  desc: 'Centered in wall reveal',
+                },
+                {
+                  id: 'outside-wall' as TProWallPlacementMode,
+                  title: 'Outside of the Wall',
+                  desc: 'Aligned to outer face',
+                },
+              ] as const
+            ).map((opt) => {
+              const selected = wallPlacement.mode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`tpro-wall-pos-${opt.id}`}
+                  data-selected={selected ? 'true' : 'false'}
+                  onClick={() =>
+                    setWallPlacement((prev) => ({
+                      ...prev,
+                      mode: opt.id,
+                    }))
+                  }
+                  className={`rounded-xl border p-2 text-left transition-all ${
+                    selected
+                      ? 'border-[#0071E3] bg-blue-50/70 ring-1 ring-[#0071E3]'
+                      : 'border-[#D6D6D6] bg-white'
+                  }`}
+                >
+                  <p className="text-[11px] font-bold text-[#1D1D1F] leading-tight">
+                    {opt.title}
+                  </p>
+                  <p className="text-[9.5px] text-[#707070] leading-tight mt-0.5">
+                    {opt.desc}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl border border-[#ECECEF] bg-[#F5F5F7] px-2.5 py-2 space-y-1.5 text-[10.5px]">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="tpro-wall-thickness-input"
+                className="font-semibold text-[#424245]"
+              >
+                Site Wall Thickness (mm, optional):
+              </label>
+              <input
+                id="tpro-wall-thickness-input"
+                data-testid="tpro-wall-thickness-input"
+                type="number"
+                min={60}
+                max={600}
+                placeholder="Est. (~150)"
+                value={wallPlacement.wallThicknessMm ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value.trim();
+                  const num = val ? Math.max(60, Math.min(600, Number(val) || 150)) : null;
+                  setWallPlacement((prev) => ({
+                    ...prev,
+                    wallThicknessMm: num,
+                    wallThicknessIsAssumed: num === null,
+                  }));
+                }}
+                className="w-24 px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-[11px] font-semibold text-right"
+              />
+            </div>
+            {wallPlacement.mode === 'middle-wall' && wallPlacement.wallThicknessIsAssumed && (
+              <p className="text-[10px] text-amber-800 leading-tight">
+                Wall thickness cannot be verified from a single photo alone — enter site mm above or adjust depth after placement.
+              </p>
+            )}
+          </div>
+
+          {(validationError || blockingValidationError) && (
+            <p role="alert" className="text-[11px] font-medium text-red-600">
+              {blockingValidationError || validationError}
+            </p>
+          )}
+
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleApplySuggestedArea}
-              data-testid="tpro-use-ai-area-btn"
-              className="shrink-0 text-[11px] font-semibold text-[#0071E3] hover:underline"
+              onClick={() => setShowPositionPicker(false)}
+              data-testid="tpro-wall-pos-back-edit-btn"
+              className="px-3 py-2 rounded-xl border border-[#D6D6D6] bg-white text-xs font-semibold text-[#1D1D1F]"
             >
-              Use AI Suggestion
+              Adjust Selection
             </button>
+            <button
+              type="button"
+              disabled={Boolean(blockingValidationError)}
+              onClick={handleFinalizePlacementWithWallPosition}
+              data-testid="tpro-wall-pos-confirm-btn"
+              className="flex-1 py-2 px-3 rounded-xl bg-[#0071E3] hover:bg-[#0066CC] disabled:bg-[#9CA3AF] text-white text-xs font-semibold transition-colors"
+            >
+              Place at Selected Position
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          className="px-3.5 pt-2.5 bg-white border-t border-[#E8E8ED] space-y-2.5"
+          style={{ paddingBottom: 'max(0.75rem, var(--cap-safe-bottom, 0px))' }}
+        >
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#707070]">
+            <span>
+              {isAdjustPhase
+                ? adjustTool === 'add-point'
+                  ? 'Adjust Mode: Tap any boundary edge to add a control point.'
+                  : adjustTool === 'remove-point'
+                  ? 'Adjust Mode: Tap a red vertex point to remove it.'
+                  : 'Adjust Mode: Drag corners for perspective, edges to resize, or inside to move before confirming.'
+                : mode === 'eraser'
+                ? 'Draw Mode: Drag or tap over strokes to erase.'
+                : mode === 'polygon'
+                ? 'Draw Mode: Tap corners around opening, then tap the green start point to adjust.'
+                : 'Draw Mode: Trace around wall opening; release to adjust corners & edges.'}
+            </span>
+            {suggestedBox && (
+              <button
+                type="button"
+                onClick={handleApplySuggestedArea}
+                data-testid="tpro-use-ai-area-btn"
+                className="shrink-0 text-[11px] font-semibold text-[#0071E3] hover:underline"
+              >
+                Use AI Suggestion
+              </button>
+            )}
+          </div>
+
+          {(validationError || blockingValidationError) && (
+            <p role="alert" className="text-[11px] font-medium text-red-600">
+              {blockingValidationError || validationError}
+            </p>
           )}
-        </div>
 
-        {validationError && (
-          <p role="alert" className="text-[11px] font-medium text-red-600">
-            {validationError}
-          </p>
-        )}
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={!canUndo}
-            onClick={handleUndo}
-            data-testid="tpro-undo-btn"
-            className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#1D1D1F] disabled:opacity-40"
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            disabled={!canRedo}
-            onClick={handleRedo}
-            data-testid="tpro-redo-btn"
-            className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#1D1D1F] disabled:opacity-40"
-          >
-            Redo
-          </button>
-          <button
-            type="button"
-            disabled={
-              snapshot.strokes.length === 0 &&
-              snapshot.polygonPoints.length === 0 &&
-              snapshot.editPoints.length === 0
-            }
-            onClick={handleClear}
-            data-testid="tpro-clear-selection-btn"
-            className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#1D1D1F] disabled:opacity-40"
-          >
-            Clear
-          </button>
-          <button
-            type="button"
-            onClick={onBackStep}
-            className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#707070]"
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            data-testid="tpro-confirm-selection-btn"
-            className="flex-1 py-2 px-3 rounded-xl bg-[#0071E3] hover:bg-[#0066CC] text-white text-xs font-semibold transition-colors disabled:opacity-50"
-          >
-            Confirm Selection
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!canUndo}
+              onClick={handleUndo}
+              data-testid="tpro-undo-btn"
+              className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#1D1D1F] disabled:opacity-40"
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              disabled={!canRedo}
+              onClick={handleRedo}
+              data-testid="tpro-redo-btn"
+              className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#1D1D1F] disabled:opacity-40"
+            >
+              Redo
+            </button>
+            <button
+              type="button"
+              disabled={
+                snapshot.strokes.length === 0 &&
+                snapshot.polygonPoints.length === 0 &&
+                snapshot.editPoints.length === 0
+              }
+              onClick={handleClear}
+              data-testid="tpro-clear-selection-btn"
+              className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#1D1D1F] disabled:opacity-40"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={onBackStep}
+              className="px-2.5 py-2 rounded-xl border border-[#D6D6D6] bg-white hover:bg-[#F5F5F7] text-xs font-medium text-[#707070]"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(blockingValidationError)}
+              onClick={handleConfirm}
+              data-testid="tpro-confirm-selection-btn"
+              className="flex-1 py-2 px-3 rounded-xl bg-[#0071E3] hover:bg-[#0066CC] disabled:bg-[#9CA3AF] text-white text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              Confirm Selection
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import {
-  getTelescopicConfigSpec,
   getTelescopicFinishSwatch,
   getTelescopicGlassSpec,
 } from '../data/tavicTelescopicCatalog';
@@ -208,7 +207,6 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
   showFloorContactShadow = false,
   onPanelPointerDown,
 }) => {
-  const cfg = getTelescopicConfigSpec(state.configId);
   const finishSwatch = getTelescopicFinishSwatch(state.finishCode);
   const glassSpec = getTelescopicGlassSpec(state.glassTypeId);
 
@@ -502,43 +500,6 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
         </mesh>
       </group>
 
-      {/* Strike / Closing Jamb Aluminium Receiver Channel (TAV-HDP-35) */}
-      {(() => {
-        const leadPanel = layout.panels.find((p) => p.isLeadHandlePanel);
-        if (!leadPanel) return null;
-        const sideSign = layout.handleSide === 'right' ? 1 : -1;
-        const openingOuterX = leadPanel.closedCenterX + sideSign * (leadPanel.panelWidth * 0.5);
-        return (
-          <>
-            <mesh
-              position={[
-                openingOuterX + sideSign * (stileW * 0.28),
-                layout.doorCenterY,
-                leadPanel.centerZ,
-              ]}
-              material={frameStileMaterial}
-              castShadow
-            >
-              <boxGeometry
-                args={[stileW * 0.52, layout.panelHeight, layout.profileDepthZ * 1.18]}
-              />
-            </mesh>
-            <mesh
-              position={[
-                openingOuterX + sideSign * (stileW * 0.04),
-                layout.doorCenterY,
-                leadPanel.centerZ,
-              ]}
-              material={gasketMaterial}
-            >
-              <boxGeometry
-                args={[stileW * 0.14, layout.panelHeight * 0.99, layout.profileDepthZ * 0.72]}
-              />
-            </mesh>
-          </>
-        );
-      })()}
-
       {/* PANELS: Parallel track Z-lanes + stepped TAV-VDP-35 + TAV-VDP-35-HK + Optical Glass */}
       {layout.panels.map((panel: TelescopicPanelComputedState) => {
         const glassW = Math.max(0.06, panel.panelWidth - stileW * 2);
@@ -728,21 +689,6 @@ export const TelescopicSlidingModel: React.FC<TelescopicSlidingModelProps> = ({
                 material={bevelAccentMaterial}
               >
                 <boxGeometry args={[layout.hookLipW * 1.15, panel.panelHeight * 0.96, panelDepth * 0.55]} />
-              </mesh>
-            )}
-
-            {/* Fixed-panel Wall Anchoring Jamb Fin & Head Anchor */}
-            {isFixed && cfg.fixedPanelCount === 1 && (
-              <mesh
-                position={[
-                  (layout.slidingDirection === 'left' ? -1 : 1) *
-                    (panel.panelWidth / 2 + stileW * 0.22),
-                  0,
-                  0,
-                ]}
-                material={bevelAccentMaterial}
-              >
-                <boxGeometry args={[stileW * 0.42, panel.panelHeight, panelDepth * 0.92]} />
               </mesh>
             )}
 

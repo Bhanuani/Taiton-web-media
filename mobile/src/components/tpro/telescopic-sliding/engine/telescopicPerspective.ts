@@ -2,12 +2,16 @@ import * as THREE from 'three';
 import type {
   TProRoomImageAsset,
   TProSelectionRegion,
+  TProWallInstallationConfig,
+  TProWallPlacementMode,
 } from '../../tproTypes';
 import type { TProDoorAlignment } from '../../aluminium-doors/utils/doorPerspectiveAligner';
+import { solveWallPlacementDepth } from '../../utils/wallPlacementMath';
 
 export interface TelescopicOpeningGeometry {
   widthMm: number;
   heightMm: number;
+  wallPlacement?: TProWallInstallationConfig;
 }
 
 export const TELESCOPIC_CAMERA_Z = 5.2;
@@ -47,6 +51,9 @@ export interface WallPlanePlacement {
   };
   /** Pixel height disparity left vs right jamb (> 0 means left jamb closer / taller) */
   foreshorteningRatio: number;
+  wallPlacementMode: TProWallPlacementMode;
+  wallRevealDepthWorld: number;
+  wallThicknessIsAssumed: boolean;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -338,7 +345,7 @@ export function solveWallPlanePlacement(
   const manualRoll = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
 
   let doorWidth = solved.W;
-  const doorHeight = solved.H;
+  let doorHeight = solved.H;
 
   if (openingGeometry && openingGeometry.widthMm > 0 && openingGeometry.heightMm > 0) {
     const metricAspect = openingGeometry.widthMm / openingGeometry.heightMm;
@@ -348,13 +355,29 @@ export function solveWallPlanePlacement(
     }
   }
 
+  const wallDepth = solveWallPlacementDepth({
+    wallPlacement: openingGeometry?.wallPlacement ?? selectionRegion?.wallPlacement,
+    openingHeightWorld: doorHeight,
+    openingHeightMm: openingGeometry?.heightMm ?? 2400,
+    productDepthWorld: 0.08,
+  });
+
+  // Preserve projected screen footprint while physically positioning the 3D unit at the chosen wall plane
+  const effZ = solved.cz + wallDepth.productCenterZOffset;
+  const pinholeScaleComp =
+    (TELESCOPIC_CAMERA_Z - effZ) / Math.max(0.8, TELESCOPIC_CAMERA_Z - solved.cz);
+  doorWidth *= pinholeScaleComp * wallDepth.openingFitScale;
+  doorHeight *= pinholeScaleComp * wallDepth.openingFitScale;
+  const compX = solved.cx * pinholeScaleComp;
+  const compY = solved.cy * pinholeScaleComp;
+
   return {
     drawnRect,
     roomWorldW,
     roomWorldH,
-    worldX: solved.cx,
-    worldY: solved.cy,
-    worldZ: solved.cz,
+    worldX: compX,
+    worldY: compY,
+    worldZ: effZ,
     doorWidth,
     doorHeight,
     yawRad: Math.abs(manualYaw) > 0.015 && Math.abs(solved.yaw) < 0.01 ? manualYaw : solved.yaw,
@@ -367,5 +390,8 @@ export function solveWallPlanePlacement(
       bl: blPx,
     },
     foreshorteningRatio,
+    wallPlacementMode: wallDepth.mode,
+    wallRevealDepthWorld: wallDepth.interiorRevealDepthWorld,
+    wallThicknessIsAssumed: wallDepth.wallThicknessIsAssumed,
   };
 }

@@ -15,12 +15,12 @@ import {
 import {
   analyzeRoomImageForDoor,
   askTProAssistant,
-  clearGeminiApiKey,
+  clearGeminiSettingsPersistent,
   generateDoorPlacementPlan,
   getSavedGeminiApiKey,
   getSavedGeminiModel,
-  saveGeminiApiKey,
-  saveGeminiModel,
+  hydrateGeminiSettings,
+  saveGeminiSettingsPersistent,
 } from './tproAnalyzer';
 import { TProAreaSelector } from './TProAreaSelector';
 import { TProRoomScene3D } from './TProRoomScene3D';
@@ -31,7 +31,12 @@ import { TelescopicSetupStep } from './telescopic-sliding/components/TelescopicS
 import {
   getTelescopicConfigSpec,
   getTelescopicSupportedFinishes,
+  validateTelescopicDimensions,
 } from './telescopic-sliding/data/tavicTelescopicCatalog';
+import {
+  DEFAULT_WALL_INSTALLATION_CONFIG,
+  getWallPlacementModeLabel,
+} from './utils/wallPlacementMath';
 import type {
   TelescopicFeatureId,
   TelescopicSystemState,
@@ -70,6 +75,7 @@ import type {
   TProProductCategoryId,
   TProRoomImageAsset,
   TProSelectionRegion,
+  TProWallInstallationConfig,
 } from './tproTypes';
 
 interface TProStudioModalProps {
@@ -238,6 +244,9 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   const [bottomTab, setBottomTab] = useState<StudioBottomTab>('customize');
 
   // Telescopic Sliding System Configuration State (separate from Aluminium Door)
+  const [wallPlacement, setWallPlacement] = useState<TProWallInstallationConfig>(
+    DEFAULT_WALL_INSTALLATION_CONFIG
+  );
   const [telescopicState, setTelescopicState] = useState<TelescopicSystemState>({
     configId: '2+1',
     duty: 'normal-60kg',
@@ -253,6 +262,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       handleSide: 'right',
       directionConfirmedByUser: false,
     },
+    wallPlacement: DEFAULT_WALL_INSTALLATION_CONFIG,
   });
   const [telescopicFeature, setTelescopicFeature] = useState<TelescopicFeatureId>('configuration');
   const [logoMenuOpen, setLogoMenuOpen] = useState(false);
@@ -295,6 +305,23 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
   const [chatLoading, setChatLoading] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Hydrate encrypted AndroidKeyStore / IndexedDB Gemini API key immediately on mount & studio open
+  useEffect(() => {
+    let active = true;
+    void hydrateGeminiSettings().then((hydrated) => {
+      if (!active) return;
+      if (hydrated.hasKey) {
+        setHasSavedKey(true);
+      } else {
+        setHasSavedKey(Boolean(getSavedGeminiApiKey()));
+      }
+      setSelectedModel(hydrated.model);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const cancelPendingRequest = useCallback(() => {
     abortControllerRef.current?.abort();
@@ -495,14 +522,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
         });
         if (ctrl.signal.aborted) return;
         setRoomAnalysis(result);
-
-        if (result.apiStatus === 'api-error') {
-          setAnalysisError(
-            result.apiErrorMessage ||
-              'Gemini API request failed while analyzing the uploaded room.'
-          );
-          return;
-        }
+        setAnalysisError(null);
 
         if (targetCategory === 'telescopic-sliding') {
           setTelescopicState((prev) => {
@@ -558,6 +578,19 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
       abortControllerRef.current = ctrl;
 
       setSelectionRegion(region);
+      if (region.wallPlacement) {
+        setWallPlacement(region.wallPlacement);
+        setTelescopicState((prev) => ({
+          ...prev,
+          wallPlacement: region.wallPlacement!,
+        }));
+        if (region.wallPlacement.wallThicknessMm !== null) {
+          setDimensions((prev) => ({
+            ...prev,
+            wallDepthMm: region.wallPlacement!.wallThicknessMm,
+          }));
+        }
+      }
       setPlacementError(null);
       setStep('placing');
 
@@ -662,19 +695,21 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
     [hingeFinishCode]
   );
 
-  const handleSaveApiSettings = useCallback(() => {
+  const handleSaveApiSettings = useCallback(async () => {
     const trimmed = keyInput.trim();
+    const res = await saveGeminiSettingsPersistent({
+      ...(trimmed ? { apiKey: trimmed } : {}),
+      model: selectedModel,
+    });
+    setHasSavedKey(res.hasKey || Boolean(getSavedGeminiApiKey()));
     if (trimmed) {
-      saveGeminiApiKey(trimmed);
-      setHasSavedKey(true);
       setKeyInput('');
     }
-    saveGeminiModel(selectedModel);
     setShowKeySettings(false);
   }, [keyInput, selectedModel]);
 
-  const handleClearApiKey = useCallback(() => {
-    clearGeminiApiKey();
+  const handleClearApiKey = useCallback(async () => {
+    await clearGeminiSettingsPersistent();
     setHasSavedKey(false);
     setKeyInput('');
   }, []);
@@ -1104,6 +1139,16 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
           imageAsset={imageAsset}
           initialSelection={selectionRegion}
           suggestedBox={roomAnalysis?.suggestedInstallBox ?? null}
+          initialWallPlacement={wallPlacement}
+          blockingValidationError={
+            selectedCategory === 'telescopic-sliding'
+              ? validateTelescopicDimensions(
+                  telescopicState.configId,
+                  telescopicState.opening.widthMm,
+                  telescopicState.opening.heightMm
+                ).blockingReason ?? null
+              : null
+          }
           onConfirmSelection={(region) => {
             void runDoorPlacement(region);
           }}
@@ -1219,6 +1264,7 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 onToggleRight={() => setRightOpen((prev) => !prev)}
                 lightingTone={deriveLightingTone(roomAnalysis)}
                 orbitResetSignal={orbitResetSignal}
+                wallPlacement={wallPlacement}
                 onOrbitStateChange={(next) =>
                   setOrbitState({
                     yawDeg: next.yawDeg,
@@ -1285,7 +1331,15 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 productZoom={telescopicTelemetry.productZoom}
                 alignment={doorAlignment}
                 isEditingCorners={isEditingCorners}
-                onChangeState={setTelescopicState}
+                onChangeState={(updater) =>
+                  setTelescopicState((prev) => {
+                    const next = typeof updater === 'function' ? updater(prev) : updater;
+                    if (next.wallPlacement && next.wallPlacement !== prev.wallPlacement) {
+                      setWallPlacement(next.wallPlacement);
+                    }
+                    return next;
+                  })
+                }
                 onChangeViewMode={(mode) => {
                   if (mode === '360') {
                     setIsEditingCorners(false);
@@ -1350,6 +1404,11 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
                 hingeSku={hingeSku}
                 hingeFinishCode={hingeFinishCode}
                 dimensions={dimensions}
+                wallPlacement={wallPlacement}
+                onChangeWallPlacement={(cfg) => {
+                  setWallPlacement(cfg);
+                  setTelescopicState((prev) => ({ ...prev, wallPlacement: cfg }));
+                }}
                 interactionMode={interactionMode}
                 leftOpen={leftOpen}
                 rightOpen={rightOpen}
@@ -1450,6 +1509,37 @@ export const TProStudioModal: React.FC<TProStudioModalProps> = ({ open, onClose 
 
                 {roomAnalysis && (
                   <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-[#F0F0F4]">
+                      <span className="font-bold text-[#1D1D1F]">
+                        Source:{' '}
+                        {roomAnalysis.source === 'gemini-vision'
+                          ? `Gemini (${roomAnalysis.modelUsed ?? 'gemini-helium'})`
+                          : 'Local CV Fallback'}
+                      </span>
+                      {typeof roomAnalysis.openingGeometry?.detectionConfidence === 'number' && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F5F5F7] text-[10.5px] font-semibold text-[#55555C]">
+                          Confidence {Math.round(roomAnalysis.openingGeometry.detectionConfidence * 100)}%
+                        </span>
+                      )}
+                    </div>
+                    {roomAnalysis.lowConfidenceWarning && (
+                      <p className="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
+                        {roomAnalysis.lowConfidenceWarning}
+                      </p>
+                    )}
+                    <div>
+                      <span className="font-semibold text-[#707070]">Installation Position: </span>
+                      <span className="text-[#1D1D1F]">
+                        {getWallPlacementModeLabel(
+                          (selectedCategory === 'telescopic-sliding'
+                            ? telescopicState.wallPlacement?.mode
+                            : wallPlacement.mode) ?? 'middle-wall'
+                        )}
+                        {wallPlacement.wallThicknessMm
+                          ? ` (${wallPlacement.wallThicknessMm} mm wall thickness)`
+                          : ' (Visual reveal depth — enter mm if measured on site)'}
+                      </span>
+                    </div>
                     <div>
                       <span className="font-semibold text-[#707070]">Confirmed Opening Size: </span>
                       <span className="text-[#1D1D1F]">

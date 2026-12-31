@@ -40,11 +40,16 @@ import type {
   TrillionsOpeningDirection,
   TrillionsProfileSpec,
 } from './aluminium-doors/data/aluminiumDoorTypes';
-import type { TProRoomImageAsset, TProSelectionRegion } from './tproTypes';
+import type {
+  TProRoomImageAsset,
+  TProSelectionRegion,
+  TProWallInstallationConfig,
+} from './tproTypes';
 import {
-  buildProceduralRoomSurround,
-  type RoomSurroundTextures,
-} from './utils/roomEnvironmentBuilder';
+  PhotographedRoomStage,
+  StudioEnvSynchronizer,
+} from './utils/PhotographedRoomStage';
+import { solveWallPlacementDepth } from './utils/wallPlacementMath';
 
 export interface TProRoomScene3DProps {
   imageAsset: TProRoomImageAsset;
@@ -70,6 +75,7 @@ export interface TProRoomScene3DProps {
   onToggleRight: () => void;
   lightingTone?: 'warm' | 'neutral' | 'cool';
   orbitResetSignal?: number;
+  wallPlacement?: TProWallInstallationConfig;
   onOrbitStateChange?: (state: {
     yawDeg: number;
     zoom: number;
@@ -151,35 +157,35 @@ function StudioAndRoomLights({
 
   return (
     <group name="studio-lighting-rig">
-      <ambientLight intensity={inspectionMode ? 0.94 : 0.9} color={keyColor} />
+      <ambientLight intensity={inspectionMode ? 0.68 : 0.62} color={keyColor} />
       <hemisphereLight
-        args={[keyColor, inspectionMode ? '#E5E9F0' : '#D5D8DE', inspectionMode ? 0.9 : 0.76]}
+        args={[keyColor, inspectionMode ? '#CBD5E1' : '#B8C0CC', inspectionMode ? 0.62 : 0.54]}
       />
       <directionalLight
         position={[2.6, 3.9, 5.5]}
-        intensity={inspectionMode ? 1.25 : 1.32}
+        intensity={inspectionMode ? 1.12 : 1.08}
         color={keyColor}
       />
       <directionalLight
         position={[-3.2, 1.8, 3.4]}
-        intensity={inspectionMode ? 0.88 : 0.7}
+        intensity={inspectionMode ? 0.65 : 0.52}
         color={fillColor}
       />
-      {/* Omnidirectional rear and lateral fill lights guarantee back face & edges never darken through 360° spin */}
+      {/* Balanced rear & lateral fill lights keep back face woodgrain legible without white blowout */}
       <directionalLight
         position={[0, 2.2, -5.2]}
-        intensity={inspectionMode ? 1.22 : 1.05}
-        color="#FFFFFF"
+        intensity={inspectionMode ? 0.86 : 0.74}
+        color="#F8FAFC"
       />
       <directionalLight
         position={[3.8, 0.8, -2.0]}
-        intensity={inspectionMode ? 0.78 : 0.65}
-        color="#F8FAFC"
+        intensity={inspectionMode ? 0.55 : 0.45}
+        color="#F1F5F9"
       />
       <directionalLight
         position={[-3.8, 0.8, -2.0]}
-        intensity={inspectionMode ? 0.78 : 0.65}
-        color="#F8FAFC"
+        intensity={inspectionMode ? 0.55 : 0.45}
+        color="#F1F5F9"
       />
 
       {!inspectionMode ? (
@@ -208,224 +214,6 @@ function StudioAndRoomLights({
           <meshBasicMaterial map={softShadowTex} transparent depthWrite={false} />
         </mesh>
       )}
-    </group>
-  );
-}
-
-/**
- * Full 360° Architectural Room Box:
- * - Front Wall (+Z inward FrontSide) keeps the user's original uploaded room photograph 100% unmodified.
- * - Left, Right, Rear, Floor, and Ceiling use FrontSide inward-facing normals built from edge-sampled
- *   room tones so orbiting 360° never stalls against a closed rear wall while enclosing the room seamlessly.
- */
-function RoomEnvironment360({
-  imageAsset,
-  projection,
-  alignment,
-  lightingTone,
-  needsOpeningCutout,
-  visible,
-}: {
-  imageAsset: TProRoomImageAsset;
-  projection: DoorRoomProjection;
-  alignment?: TProDoorAlignment | null;
-  lightingTone: 'warm' | 'neutral' | 'cool';
-  needsOpeningCutout: boolean;
-  visible: boolean;
-}) {
-  const [roomTexture, setRoomTexture] = useState<THREE.Texture | null>(null);
-  const [surround, setSurround] = useState<RoomSurroundTextures | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (!active) return;
-      const tex = new THREE.Texture(img);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false;
-      tex.needsUpdate = true;
-
-      const builtSurround = buildProceduralRoomSurround(img);
-
-      setRoomTexture((prev) => {
-        prev?.dispose();
-        return tex;
-      });
-      setSurround((prev) => {
-        prev?.dispose();
-        return builtSurround;
-      });
-    };
-    img.src = imageAsset.dataUrl;
-    return () => {
-      active = false;
-    };
-  }, [imageAsset.dataUrl]);
-
-  useEffect(() => {
-    return () => {
-      roomTexture?.dispose();
-    };
-  }, [roomTexture]);
-
-  useEffect(() => {
-    return () => {
-      surround?.dispose();
-    };
-  }, [surround]);
-
-  // Persistent tiny 256x256 alphaMask for open/glazed doorway reveal
-  const { alphaCanvas, alphaTexture } = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-    return { alphaCanvas: canvas, alphaTexture: tex };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      alphaTexture.dispose();
-    };
-  }, [alphaTexture]);
-
-  useEffect(() => {
-    const ctx = alphaCanvas.getContext('2d');
-    if (!ctx) return;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, 256, 256);
-
-    if (needsOpeningCutout) {
-      const b = projection.alignedBounds;
-      const padX = b.width * 0.065;
-      const padTop = b.height * 0.032;
-      const cx = (b.x + b.width / 2) * 256;
-      const cy = (b.y + b.height / 2) * 256;
-      const w = Math.max(4, (b.width - padX * 2) * 256);
-      const h = Math.max(6, (b.height - padTop) * 256);
-      const rollRad = ((alignment?.rotateDeg ?? 0) * Math.PI) / 180;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-rollRad);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(-w / 2, -h / 2 + (padTop * 256) / 2, w, h);
-      ctx.restore();
-    }
-    alphaTexture.needsUpdate = true;
-  }, [
-    alignment?.rotateDeg,
-    alphaCanvas,
-    alphaTexture,
-    needsOpeningCutout,
-    projection.alignedBounds,
-  ]);
-
-  const roomW = projection.roomWorldW;
-  const roomH = projection.roomWorldH;
-  const roomDepth = Math.max(roomW, roomH) * 1.25;
-
-  const passageColor =
-    lightingTone === 'warm'
-      ? '#DDD7CE'
-      : lightingTone === 'cool'
-      ? '#D7DFE9'
-      : '#D8DCE3';
-
-  if (!visible || !roomTexture || !surround) return null;
-
-  return (
-    <group name="room-360-enclosure-group">
-      {/* FRONT WALL: 100% unmodified original uploaded photograph (inward FrontSide normal +Z) */}
-      <mesh position={[0, 0, 0]} name="room-photo-front-wall">
-        <planeGeometry args={[roomW, roomH]} />
-        <meshBasicMaterial
-          map={roomTexture}
-          alphaMap={alphaTexture}
-          transparent
-          alphaTest={0.08}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      {/* Recessed architectural passage wall behind open/glazed doorway (FrontSide +Z culls at 180° rear orbit) */}
-      {needsOpeningCutout && (
-        <mesh
-          position={[projection.worldX, projection.worldY, -0.95]}
-          name="room-recessed-passage-backdrop"
-        >
-          <planeGeometry
-            args={[
-              Math.max(roomW, projection.doorWidth * 3),
-              Math.max(roomH, projection.doorHeight * 1.6),
-            ]}
-          />
-          <meshStandardMaterial
-            color={passageColor}
-            roughness={0.92}
-            metalness={0.02}
-            side={THREE.FrontSide}
-          />
-        </mesh>
-      )}
-
-      {/* LEFT WALL (inward +X FrontSide normal) */}
-      <mesh
-        position={[-roomW / 2, 0, roomDepth / 2]}
-        rotation={[0, Math.PI / 2, 0]}
-        name="room-360-left-wall"
-      >
-        <planeGeometry args={[roomDepth, roomH]} />
-        <meshBasicMaterial map={surround.leftWall} toneMapped={false} side={THREE.FrontSide} />
-      </mesh>
-
-      {/* RIGHT WALL (inward -X FrontSide normal) */}
-      <mesh
-        position={[roomW / 2, 0, roomDepth / 2]}
-        rotation={[0, -Math.PI / 2, 0]}
-        name="room-360-right-wall"
-      >
-        <planeGeometry args={[roomDepth, roomH]} />
-        <meshBasicMaterial map={surround.rightWall} toneMapped={false} side={THREE.FrontSide} />
-      </mesh>
-
-      {/* REAR WALL (inward -Z FrontSide normal — automatically culls at 0° front view, visible through 180°) */}
-      <mesh
-        position={[0, 0, roomDepth]}
-        rotation={[0, Math.PI, 0]}
-        name="room-360-rear-wall"
-      >
-        <planeGeometry args={[roomW, roomH]} />
-        <meshBasicMaterial map={surround.backWall} toneMapped={false} side={THREE.FrontSide} />
-      </mesh>
-
-      {/* FLOOR (inward +Y FrontSide normal) */}
-      <mesh
-        position={[0, -roomH / 2, roomDepth / 2]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        name="room-360-floor"
-      >
-        <planeGeometry args={[roomW, roomDepth]} />
-        <meshBasicMaterial map={surround.floor} toneMapped={false} side={THREE.FrontSide} />
-      </mesh>
-
-      {/* CEILING (inward -Y FrontSide normal) */}
-      <mesh
-        position={[0, roomH / 2, roomDepth / 2]}
-        rotation={[Math.PI / 2, 0, 0]}
-        name="room-360-ceiling"
-      >
-        <planeGeometry args={[roomW, roomDepth]} />
-        <meshBasicMaterial map={surround.ceiling} toneMapped={false} side={THREE.FrontSide} />
-      </mesh>
     </group>
   );
 }
@@ -677,6 +465,7 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
   onToggleRight,
   lightingTone = 'neutral',
   orbitResetSignal = 0,
+  wallPlacement,
   onOrbitStateChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1005,10 +794,6 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
     setDraggingCorner(null);
   };
 
-  const needsOpeningCutout =
-    interactionMode === 'room-placement' &&
-    (leftOpen || rightOpen || design.glassSpec.hasGlass);
-
   const fallbackView = (
     <div
       className="absolute flex items-center justify-center"
@@ -1042,6 +827,7 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
       }}
       data-testid="tpro-3d-viewport"
       data-interaction-mode={interactionMode}
+      data-wall-position={wallPlacement?.mode ?? selectionRegion.wallPlacement?.mode ?? 'middle-wall'}
       data-gesture-target={gestureTargetAttr}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -1053,7 +839,13 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
         <Canvas
           shadows
           dpr={[1, 1.5]}
-          gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+          gl={{
+            alpha: true,
+            antialias: true,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 0.98,
+          }}
           camera={{
             position: [0, 0, STUDIO_CAMERA_Z],
             fov: STUDIO_CAMERA_FOV,
@@ -1063,6 +855,7 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
           className="absolute inset-0 w-full h-full"
         >
           <Suspense fallback={null}>
+            <StudioEnvSynchronizer lightingTone={lightingTone} />
             <StudioAndRoomLights
               tone={lightingTone}
               shadowX={projection.worldX}
@@ -1072,27 +865,69 @@ export const TProRoomScene3D: React.FC<TProRoomScene3DProps> = ({
               inspectionScaleFactor={projection.inspectionScaleFactor}
               inspectionMode={interactionMode === 'inspection'}
             />
-            <RoomEnvironment360
+            <PhotographedRoomStage
               imageAsset={imageAsset}
-              projection={projection}
-              alignment={alignment}
-              lightingTone={lightingTone}
-              needsOpeningCutout={needsOpeningCutout}
+              roomW={projection.roomWorldW}
+              roomH={projection.roomWorldH}
               visible={interactionMode === 'room-placement'}
+              outsideSwingPassage={
+                interactionMode === 'room-placement' &&
+                openingDirection === 'outside' &&
+                (leftOpen || rightOpen)
+                  ? {
+                      bounds: projection.alignedBounds,
+                      depthBackZ: Math.max(0.45, projection.doorWidth + 0.14),
+                      cameraZ: STUDIO_CAMERA_Z,
+                    }
+                  : null
+              }
             />
-            <InteractiveProductRig
-              projection={projection}
-              alignment={alignment}
-              targetOrbitRef={targetOrbitRef}
-              activeDoorOrbitRef={activeDoorOrbitRef}
-              activeInspectMixRef={activeInspectMixRef}
-              orbitResetSignal={orbitResetSignal}
-              interactionMode={interactionMode}
-              doorConfig={doorConfig}
-              leftOpen={leftOpen}
-              rightOpen={rightOpen}
-              doorHitGroupRef={doorHitGroupRef}
-            />
+            {(() => {
+              const wallSolve = solveWallPlacementDepth({
+                wallPlacement: wallPlacement ?? selectionRegion.wallPlacement,
+                openingHeightWorld: projection.doorHeight,
+                openingHeightMm: openingHeightMm,
+                productDepthWorld: Math.max(0.035, (profile.frameSizeMm / 1000) * (projection.doorHeight / 2.13)),
+              });
+              const depthOffset =
+                interactionMode === 'room-placement'
+                  ? wallSolve.productCenterZOffset - ROOM_PRODUCT_BASE_Z
+                  : 0;
+              return (
+                <group position={[0, 0, depthOffset]} name="wall-position-anchor">
+                  {interactionMode === 'room-placement' &&
+                    wallSolve.interiorRevealDepthWorld > 0.008 && (
+                      <group position={[projection.worldX, projection.worldY, 0]} name="door-wall-reveal-jambs">
+                        <mesh position={[-(projection.doorWidth * 0.5 + 0.012), 0, wallSolve.interiorRevealDepthWorld * 0.5]}>
+                          <boxGeometry args={[0.024, projection.doorHeight + 0.02, wallSolve.interiorRevealDepthWorld]} />
+                          <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.04} side={THREE.DoubleSide} />
+                        </mesh>
+                        <mesh position={[projection.doorWidth * 0.5 + 0.012, 0, wallSolve.interiorRevealDepthWorld * 0.5]}>
+                          <boxGeometry args={[0.024, projection.doorHeight + 0.02, wallSolve.interiorRevealDepthWorld]} />
+                          <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.04} side={THREE.DoubleSide} />
+                        </mesh>
+                        <mesh position={[0, projection.doorHeight * 0.5 + 0.012, wallSolve.interiorRevealDepthWorld * 0.5]}>
+                          <boxGeometry args={[projection.doorWidth + 0.048, 0.024, wallSolve.interiorRevealDepthWorld]} />
+                          <meshStandardMaterial color="#E2DFD7" roughness={0.82} metalness={0.04} side={THREE.DoubleSide} />
+                        </mesh>
+                      </group>
+                    )}
+                  <InteractiveProductRig
+                    projection={projection}
+                    alignment={alignment}
+                    targetOrbitRef={targetOrbitRef}
+                    activeDoorOrbitRef={activeDoorOrbitRef}
+                    activeInspectMixRef={activeInspectMixRef}
+                    orbitResetSignal={orbitResetSignal}
+                    interactionMode={interactionMode}
+                    doorConfig={doorConfig}
+                    leftOpen={leftOpen}
+                    rightOpen={rightOpen}
+                    doorHitGroupRef={doorHitGroupRef}
+                  />
+                </group>
+              );
+            })()}
             <SceneCameraAndRaycastBridge
               projection={projection}
               interactionMode={interactionMode}

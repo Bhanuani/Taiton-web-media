@@ -11,6 +11,7 @@ import {
   updateAlignmentCorner,
 } from '../../aluminium-doors/utils/doorPerspectiveAligner';
 import type { TelescopicSystemState } from '../data/tavicTelescopicTypes';
+import { validateTelescopicDimensions } from '../data/tavicTelescopicCatalog';
 import { computeTelescopicAssemblyLayout } from '../engine/telescopicKinematics';
 import {
   solveWallPlanePlacement,
@@ -18,7 +19,10 @@ import {
   TELESCOPIC_CAMERA_Z,
 } from '../engine/telescopicPerspective';
 import { TelescopicSlidingModel } from './TelescopicSlidingModel';
-import { buildArchitecturalStudioEnvMap } from '../../utils/studioEnvironment';
+import {
+  PhotographedRoomStage,
+  StudioEnvSynchronizer,
+} from '../../utils/PhotographedRoomStage';
 
 export type TelescopicGestureTarget =
   | 'none'
@@ -73,13 +77,6 @@ interface OrbitState {
   panY: number;
 }
 
-interface EdgePalette {
-  leftHex: string;
-  rightHex: string;
-  floorHex: string;
-  ceilHex: string;
-}
-
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
@@ -103,211 +100,6 @@ function clampRoomViewOrbit(next: Partial<OrbitState>, cur: OrbitState): OrbitSt
     panY: clamp(next.panY ?? cur.panY, -1.1, 1.1),
   };
 }
-
-/**
- * Computes honest edge-averaged palette tones from the photo borders without smearing pixels
- * or generating fake tiles, so off-axis Room 3D orbiting feels spatially grounded.
- */
-function sampleRoomEdgePalette(img: HTMLImageElement): EdgePalette {
-  try {
-    const c = document.createElement('canvas');
-    c.width = 48;
-    c.height = 48;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    if (!ctx) {
-      return { leftHex: '#D8D4CC', rightHex: '#D8D4CC', floorHex: '#A6AAB0', ceilHex: '#ECEAE6' };
-    }
-    ctx.drawImage(img, 0, 0, 48, 48);
-    const avg = (x0: number, x1: number, y0: number, y1: number) => {
-      const data = ctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
-      let r = 0, g = 0, b = 0, n = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        r += data[i];
-        g += data[i + 1];
-        b += data[i + 2];
-        n += 1;
-      }
-      const toHex = (v: number) => Math.max(0, Math.min(255, Math.round(v / Math.max(1, n)))).toString(16).padStart(2, '0');
-      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-    };
-    return {
-      leftHex: avg(0, 4, 8, 40),
-      rightHex: avg(44, 48, 8, 40),
-      floorHex: avg(6, 42, 42, 48),
-      ceilHex: avg(6, 42, 0, 5),
-    };
-  } catch {
-    return { leftHex: '#D8D4CC', rightHex: '#D8D4CC', floorHex: '#A6AAB0', ceilHex: '#ECEAE6' };
-  }
-}
-
-/**
- * Loads the uploaded room photo unmodified at full texture fidelity for the Z=0 wall plane
- * and constructs subtle perspective-aware boundary datum wings outside the verified photo frame.
- */
-const PhotographedRoomStage: React.FC<{
-  imageAsset: TProRoomImageAsset;
-  roomW: number;
-  roomH: number;
-  visible: boolean;
-}> = ({ imageAsset, roomW, roomH, visible }) => {
-  const { gl } = useThree();
-  const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null);
-  const [palette, setPalette] = useState<EdgePalette>({
-    leftHex: '#DAD6CE',
-    rightHex: '#DAD6CE',
-    floorHex: '#A7ACB2',
-    ceilHex: '#ECEAE6',
-  });
-
-  useEffect(() => {
-    let active = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (!active) return;
-      const tex = new THREE.Texture(img);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false;
-      tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy?.() ?? 1);
-      tex.needsUpdate = true;
-      setPhotoTex((prev) => {
-        prev?.dispose();
-        return tex;
-      });
-      setPalette(sampleRoomEdgePalette(img));
-    };
-    img.src = imageAsset.dataUrl;
-    return () => {
-      active = false;
-    };
-  }, [gl, imageAsset.dataUrl]);
-
-  const borderGeo = useMemo(() => {
-    const plane = new THREE.PlaneGeometry(roomW, roomH);
-    const edges = new THREE.EdgesGeometry(plane);
-    plane.dispose();
-    return edges;
-  }, [roomH, roomW]);
-
-  useEffect(() => {
-    return () => {
-      photoTex?.dispose();
-    };
-  }, [photoTex]);
-
-  useEffect(() => {
-    return () => {
-      borderGeo.dispose();
-    };
-  }, [borderGeo]);
-
-  if (!visible || !photoTex) return null;
-
-  const wingDepth = Math.max(roomW, roomH) * 0.72;
-
-  return (
-    <group name="telescopic-room-stage">
-      {/* VERIFIED ORIGINAL PHOTOGRAPH PLANE (Z=0) — zero cutout hole, zero blur, zero distortion */}
-      <mesh position={[0, 0, 0]} name="room-photo-front-wall">
-        <planeGeometry args={[roomW, roomH]} />
-        <meshBasicMaterial map={photoTex} toneMapped={false} side={THREE.DoubleSide} />
-      </mesh>
-
-      {/* Subtle hairline reference border distinguishing the verified 2D photo plane when orbiting off-axis */}
-      <lineSegments position={[0, 0, 0.002]} geometry={borderGeo}>
-        <lineBasicMaterial color="#94A3B8" transparent opacity={0.45} />
-      </lineSegments>
-
-      {/* Honest Inferred Matte Depth Envelope (extends forward strictly from photo outer frame edges) */}
-      <mesh
-        position={[-roomW / 2, 0, wingDepth / 2]}
-        rotation={[0, Math.PI / 2, 0]}
-        name="inferred-left-wall-wing"
-      >
-        <planeGeometry args={[wingDepth, roomH]} />
-        <meshBasicMaterial
-          color={palette.leftHex}
-          transparent
-          opacity={0.78}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      <mesh
-        position={[roomW / 2, 0, wingDepth / 2]}
-        rotation={[0, -Math.PI / 2, 0]}
-        name="inferred-right-wall-wing"
-      >
-        <planeGeometry args={[wingDepth, roomH]} />
-        <meshBasicMaterial
-          color={palette.rightHex}
-          transparent
-          opacity={0.78}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      <mesh
-        position={[0, -roomH / 2, wingDepth / 2]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        name="inferred-floor-datum"
-      >
-        <planeGeometry args={[roomW, wingDepth]} />
-        <meshBasicMaterial
-          color={palette.floorHex}
-          transparent
-          opacity={0.82}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-
-      <mesh
-        position={[0, roomH / 2, wingDepth / 2]}
-        rotation={[Math.PI / 2, 0, 0]}
-        name="inferred-ceiling-datum"
-      >
-        <planeGeometry args={[roomW, wingDepth]} />
-        <meshBasicMaterial
-          color={palette.ceilHex}
-          transparent
-          opacity={0.75}
-          toneMapped={false}
-          side={THREE.FrontSide}
-        />
-      </mesh>
-    </group>
-  );
-};
-
-/**
- * Syncs procedural indoor PMREM studio lighting into Three.js for brushed metallic reflections & crisp glass.
- */
-const StudioEnvSynchronizer: React.FC<{
-  lightingTone: 'warm' | 'cool' | 'neutral';
-}> = ({ lightingTone }) => {
-  const { gl, scene } = useThree();
-
-  useEffect(() => {
-    gl.setClearColor(0x000000, 0);
-    scene.background = null;
-    const envTex = buildArchitecturalStudioEnvMap(gl, lightingTone);
-    if (envTex) {
-      scene.environment = envTex;
-    }
-    return () => {
-      scene.environment = null;
-      envTex?.dispose();
-    };
-  }, [gl, lightingTone, scene]);
-
-  return null;
-};
 
 /**
  * Dual-Mode Smooth Camera Controller:
@@ -391,6 +183,7 @@ const TelescopicSceneContent: React.FC<{
   imageAsset: TProRoomImageAsset;
   placement: ReturnType<typeof solveWallPlanePlacement>;
   telescopicState: TelescopicSystemState;
+  isRenderBlocked: boolean;
   lightingTone: 'warm' | 'cool' | 'neutral';
   slideProgress: number;
   targetRoomCamRef: React.MutableRefObject<OrbitState>;
@@ -404,6 +197,7 @@ const TelescopicSceneContent: React.FC<{
   imageAsset,
   placement,
   telescopicState,
+  isRenderBlocked,
   lightingTone,
   slideProgress,
   targetRoomCamRef,
@@ -503,14 +297,60 @@ const TelescopicSceneContent: React.FC<{
         rotation={groupRotation}
         name="tavic-world-anchor"
       >
-        <TelescopicSlidingModel
-          layout={layout}
-          state={telescopicState}
-          lightingTone={lightingTone}
-          showFloorContactShadow={viewMode === '360'}
-        />
+        {!isRenderBlocked && (
+          <TelescopicSlidingModel
+            layout={layout}
+            state={telescopicState}
+            lightingTone={lightingTone}
+            showFloorContactShadow={viewMode === '360'}
+          />
+        )}
 
-        {viewMode === '360' && (
+        {/* Architectural wall-thickness reveal frame when Middle or Outside of the Wall is selected */}
+        {!isRenderBlocked &&
+          viewMode === 'room' &&
+          placement.wallRevealDepthWorld > 0.008 && (
+            <group name="tavic-wall-reveal-jambs">
+              <mesh
+                position={[
+                  -(activeOpeningWidth * 0.5 + 0.012),
+                  0,
+                  placement.wallRevealDepthWorld * 0.5,
+                ]}
+              >
+                <boxGeometry
+                  args={[0.024, activeOpeningHeight + 0.02, placement.wallRevealDepthWorld]}
+                />
+                <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.05} side={THREE.DoubleSide} />
+              </mesh>
+              <mesh
+                position={[
+                  activeOpeningWidth * 0.5 + 0.012,
+                  0,
+                  placement.wallRevealDepthWorld * 0.5,
+                ]}
+              >
+                <boxGeometry
+                  args={[0.024, activeOpeningHeight + 0.02, placement.wallRevealDepthWorld]}
+                />
+                <meshStandardMaterial color="#D8D4CC" roughness={0.82} metalness={0.05} side={THREE.DoubleSide} />
+              </mesh>
+              <mesh
+                position={[
+                  0,
+                  activeOpeningHeight * 0.5 + 0.012,
+                  placement.wallRevealDepthWorld * 0.5,
+                ]}
+              >
+                <boxGeometry
+                  args={[activeOpeningWidth + 0.048, 0.024, placement.wallRevealDepthWorld]}
+                />
+                <meshStandardMaterial color="#E2DFD7" roughness={0.82} metalness={0.05} side={THREE.DoubleSide} />
+              </mesh>
+            </group>
+          )}
+
+        {viewMode === '360' && !isRenderBlocked && (
           <mesh
             position={[0, -activeOpeningHeight * 0.5 - 0.025, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
@@ -653,6 +493,21 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
     setSlideProgress((p) => clamp(p, 0, 1));
   }, [telescopicState.configId]);
 
+  const dimValidation = useMemo(
+    () =>
+      validateTelescopicDimensions(
+        telescopicState.configId,
+        telescopicState.opening.widthMm,
+        telescopicState.opening.heightMm
+      ),
+    [
+      telescopicState.configId,
+      telescopicState.opening.heightMm,
+      telescopicState.opening.widthMm,
+    ]
+  );
+  const isRenderBlocked = dimValidation.blocksConfirmation;
+
   const placement = useMemo(
     () =>
       solveWallPlanePlacement(
@@ -664,6 +519,7 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
         {
           widthMm: telescopicState.opening.widthMm,
           heightMm: telescopicState.opening.heightMm,
+          wallPlacement: telescopicState.wallPlacement,
         }
       ),
     [
@@ -672,6 +528,7 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
       selectionRegion,
       telescopicState.opening.heightMm,
       telescopicState.opening.widthMm,
+      telescopicState.wallPlacement,
       viewportSize.height,
       viewportSize.width,
     ]
@@ -957,6 +814,9 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
       data-testid="tpro-3d-viewport"
       data-system-type="telescopic-sliding"
       data-view-mode={viewMode}
+      data-tavic-blocked={isRenderBlocked ? 'true' : 'false'}
+      data-wall-position={placement.wallPlacementMode}
+      data-placed-z={placement.worldZ.toFixed(4)}
       data-reconstructed-preview={viewMode === 'room' && !showOriginalReference ? 'true' : 'false'}
       data-gesture-target={gestureTarget}
       onPointerDown={handleViewportPointerDown}
@@ -1001,6 +861,7 @@ export const TProTelescopicScene3D: React.FC<TProTelescopicScene3DProps> = ({
           imageAsset={imageAsset}
           placement={placement}
           telescopicState={telescopicState}
+          isRenderBlocked={isRenderBlocked}
           lightingTone={lightingTone}
           slideProgress={slideProgress}
           targetRoomCamRef={targetRoomCamRef}

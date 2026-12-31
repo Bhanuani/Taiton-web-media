@@ -32,9 +32,10 @@ export const AluminiumDoorModel: React.FC<AluminiumDoorModelProps> = ({
     () =>
       new THREE.MeshStandardMaterial({
         map: surfaceTexture,
-        color: '#FFFFFF',
-        roughness: config.finish.isSolidMatte ? 0.52 : 0.44,
-        metalness: 0.08,
+        color: '#F4F1EC',
+        roughness: config.finish.isSolidMatte ? 0.62 : 0.52,
+        metalness: 0.06,
+        envMapIntensity: 0.68,
         side: THREE.DoubleSide,
       }),
     [config.finish.isSolidMatte, surfaceTexture]
@@ -51,7 +52,8 @@ export const AluminiumDoorModel: React.FC<AluminiumDoorModelProps> = ({
       new THREE.MeshStandardMaterial({
         color: frameColorHex,
         metalness: frameColorHex === BLACK_FRAME_HEX ? 0.42 : 0.25,
-        roughness: frameColorHex === BLACK_FRAME_HEX ? 0.38 : 0.42,
+        roughness: frameColorHex === BLACK_FRAME_HEX ? 0.40 : 0.46,
+        envMapIntensity: 0.9,
         side: THREE.DoubleSide,
       }),
     [frameColorHex]
@@ -60,13 +62,14 @@ export const AluminiumDoorModel: React.FC<AluminiumDoorModelProps> = ({
   const clearGlassMat = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: '#DDEBF4',
+        color: '#D4E6F2',
         transparent: true,
-        opacity: 0.36,
-        roughness: 0.06,
-        metalness: 0.08,
-        clearcoat: 0.94,
-        reflectivity: 0.88,
+        opacity: 0.24,
+        roughness: 0.05,
+        metalness: 0.05,
+        clearcoat: 0.9,
+        reflectivity: 0.85,
+        envMapIntensity: 1.05,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),

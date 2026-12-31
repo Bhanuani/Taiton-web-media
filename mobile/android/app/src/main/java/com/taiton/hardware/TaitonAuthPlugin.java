@@ -33,6 +33,8 @@ public class TaitonAuthPlugin extends Plugin {
     private static final String KEY_HAS_AUTHENTICATED_BEFORE = "has_authenticated_before";
     private static final String KEY_REMEMBER_ME = "remember_me";
     private static final String KEY_REMEMBERED_IDENTIFIER = "remembered_identifier";
+    private static final String KEY_ENCRYPTED_GEMINI_KEY = "enc_gemini_key_v1";
+    private static final String KEY_GEMINI_MODEL = "gemini_model_pref_v1";
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final int GCM_TAG_LENGTH_BITS = 128;
 
@@ -173,6 +175,71 @@ public class TaitonAuthPlugin extends Plugin {
             JSObject out = new JSObject();
             out.put("cleared", true);
             out.put("hasAuthenticatedBefore", prefs().getBoolean(KEY_HAS_AUTHENTICATED_BEFORE, false));
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
+    public void getGeminiConfig(PluginCall call) {
+        authExecutor.execute(() -> {
+            SharedPreferences p = prefs();
+            String encKey = p.getString(KEY_ENCRYPTED_GEMINI_KEY, null);
+            String apiKey = null;
+            if (encKey != null && !encKey.isEmpty()) {
+                try {
+                    apiKey = decryptString(encKey);
+                } catch (Exception e) {
+                    p.edit().remove(KEY_ENCRYPTED_GEMINI_KEY).commit();
+                    apiKey = null;
+                }
+            }
+
+            String model = p.getString(KEY_GEMINI_MODEL, "");
+            JSObject out = new JSObject();
+            out.put("hasKey", apiKey != null && !apiKey.trim().isEmpty());
+            out.put("apiKey", apiKey != null ? apiKey : "");
+            out.put("model", model != null ? model : "");
+            out.put("keystoreBacked", true);
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
+    public void saveGeminiConfig(PluginCall call) {
+        String rawKey = call.getString("apiKey", null);
+        String model = call.getString("model", null);
+        authExecutor.execute(() -> {
+            try {
+                SharedPreferences.Editor editor = prefs().edit();
+                if (rawKey != null && !rawKey.trim().isEmpty()) {
+                    String encrypted = encryptString(rawKey.trim());
+                    editor.putString(KEY_ENCRYPTED_GEMINI_KEY, encrypted);
+                }
+                if (model != null && !model.trim().isEmpty()) {
+                    editor.putString(KEY_GEMINI_MODEL, model.trim());
+                }
+                editor.commit();
+
+                String storedEnc = prefs().getString(KEY_ENCRYPTED_GEMINI_KEY, null);
+                JSObject out = new JSObject();
+                out.put("saved", true);
+                out.put("hasKey", storedEnc != null && !storedEnc.isEmpty());
+                out.put("model", prefs().getString(KEY_GEMINI_MODEL, ""));
+                out.put("keystoreBacked", true);
+                call.resolve(out);
+            } catch (Exception e) {
+                call.reject("Unable to save Gemini configuration in AndroidKeyStore");
+            }
+        });
+    }
+
+    @PluginMethod
+    public void clearGeminiConfig(PluginCall call) {
+        authExecutor.execute(() -> {
+            prefs().edit().remove(KEY_ENCRYPTED_GEMINI_KEY).commit();
+            JSObject out = new JSObject();
+            out.put("cleared", true);
+            out.put("hasKey", false);
             call.resolve(out);
         });
     }

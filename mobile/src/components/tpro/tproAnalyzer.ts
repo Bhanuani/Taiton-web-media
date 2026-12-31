@@ -1,4 +1,15 @@
 import {
+  clearGeminiApiKeySync,
+  clearGeminiSettingsPersistent,
+  getSavedGeminiApiKeySync,
+  getSavedGeminiModelSync,
+  hydrateGeminiSettings,
+  saveGeminiApiKeySync,
+  saveGeminiModelSync,
+  saveGeminiSettingsPersistent,
+} from './utils/geminiKeyStore';
+import { detectOpeningWithLocalCv } from './utils/localCvAnalyzer';
+import {
   TPRO_GEMINI_MODEL_ID,
   type TProAluminiumDoorProductSpec,
   type TProChatMessage,
@@ -15,59 +26,36 @@ import {
   type TProSelectionRegion,
 } from './tproTypes';
 
-const GEMINI_KEY_STORAGE = 'taiton_tpro_gemini_api_key';
-const GEMINI_MODEL_STORAGE = 'taiton_tpro_gemini_model';
-const GEMINI_TIMEOUT_MS = 25000;
+const GEMINI_TIMEOUT_MS = 10000;
 const ROOM_ANALYSIS_SESSION_CACHE = new Map<string, TProDetailedRoomAnalysis>();
 
+export {
+  clearGeminiSettingsPersistent,
+  hydrateGeminiSettings,
+  saveGeminiSettingsPersistent,
+};
+
 export function getSavedGeminiApiKey(): string {
-  try {
-    const stored = window.localStorage.getItem(GEMINI_KEY_STORAGE)?.trim();
-    if (stored) return stored;
-  } catch {
-    // ignore storage access errors
-  }
+  const stored = getSavedGeminiApiKeySync();
+  if (stored) return stored;
   const envKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
   return envKey || '';
 }
 
 export function saveGeminiApiKey(key: string): void {
-  try {
-    const trimmed = key.trim();
-    if (trimmed) {
-      window.localStorage.setItem(GEMINI_KEY_STORAGE, trimmed);
-    } else {
-      window.localStorage.removeItem(GEMINI_KEY_STORAGE);
-    }
-  } catch {
-    // ignore storage access errors
-  }
+  saveGeminiApiKeySync(key);
 }
 
 export function clearGeminiApiKey(): void {
-  try {
-    window.localStorage.removeItem(GEMINI_KEY_STORAGE);
-  } catch {
-    // ignore
-  }
+  clearGeminiApiKeySync();
 }
 
 export function getSavedGeminiModel(): TProGeminiModel {
-  try {
-    const val = window.localStorage.getItem(GEMINI_MODEL_STORAGE);
-    if (val === TPRO_GEMINI_MODEL_ID) return val;
-  } catch {
-    // ignore
-  }
-  return TPRO_GEMINI_MODEL_ID;
+  return getSavedGeminiModelSync();
 }
 
 export function saveGeminiModel(model: TProGeminiModel): void {
-  try {
-    window.localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-  } catch {
-    // ignore
-  }
+  saveGeminiModelSync(model);
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -280,14 +268,16 @@ async function callGeminiGenerateContent(params: {
   const { apiKey, model, body, signal } = params;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const maxAttempts = 2;
+  const callStartedAt = Date.now();
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (signal?.aborted) {
       return { ok: false, message: 'Request cancelled.' };
     }
 
+    const remainingMs = Math.max(2500, GEMINI_TIMEOUT_MS - (Date.now() - callStartedAt));
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    const timer = window.setTimeout(() => controller.abort(), remainingMs);
     const onExternalAbort = () => controller.abort();
     signal?.addEventListener('abort', onExternalAbort, { once: true });
 
@@ -307,9 +297,10 @@ async function callGeminiGenerateContent(params: {
         } catch {
           errDetail = '';
         }
-        const retryable = res.status === 429 || res.status === 503;
+        const elapsedMs = Date.now() - callStartedAt;
+        const retryable = (res.status === 429 || res.status === 503) && elapsedMs < 4500;
         if (retryable && attempt < maxAttempts) {
-          await new Promise((r) => window.setTimeout(r, 950));
+          await new Promise((r) => window.setTimeout(r, 600));
           continue;
         }
         return {
@@ -335,14 +326,15 @@ async function callGeminiGenerateContent(params: {
         return { ok: false, message: 'Request cancelled.' };
       }
       const isTimeout = err instanceof DOMException && err.name === 'AbortError';
-      if (!isTimeout && attempt < maxAttempts) {
-        await new Promise((r) => window.setTimeout(r, 800));
+      const elapsedMs = Date.now() - callStartedAt;
+      if (!isTimeout && elapsedMs < 4000 && attempt < maxAttempts) {
+        await new Promise((r) => window.setTimeout(r, 500));
         continue;
       }
       return {
         ok: false,
         message: isTimeout
-          ? 'Gemini request timed out after 25s. Please retry.'
+          ? 'Gemini request timed out after 10s; continuing with local CV fallback.'
           : 'Network error while contacting Gemini API. Check internet access and retry.',
       };
     } finally {
@@ -390,13 +382,16 @@ function toStringArray(val: unknown, fallback: string[]): string[] {
 const DEFAULT_MEASUREMENT_DISCLAIMER =
   'Dimensions estimated from a single 2D photograph cannot replace site measurement. Measure exact structural opening width, height, and floor level before fabrication.';
 
-function buildFallbackRoomAnalysis(params: {
+async function buildFallbackRoomAnalysis(params: {
+  imageAsset?: TProRoomImageAsset;
   metrics: TProRoomMetrics;
   apiStatus: 'fallback-no-key' | 'api-error';
   apiErrorMessage?: string;
   apiHttpStatus?: number;
-}): TProDetailedRoomAnalysis {
-  const { metrics, apiStatus, apiErrorMessage, apiHttpStatus } = params;
+}): Promise<TProDetailedRoomAnalysis> {
+  const { imageAsset, metrics, apiStatus, apiErrorMessage, apiHttpStatus } = params;
+  const cv = imageAsset ? await detectOpeningWithLocalCv(imageAsset) : null;
+
   const lighting: TProLightingAnalysis = {
     summary: `Image luminance ~${Math.round(metrics.brightness * 100)}% with neutral front ambient light.`,
     ambientBrightness: metrics.brightness,
@@ -405,40 +400,55 @@ function buildFallbackRoomAnalysis(params: {
     colorTemperatureHex: metrics.warmth > 0.08 ? '#FFF3DC' : '#F4F8FC',
   };
 
+  const baseWarnings = [
+    'Do not rely on visual estimates for cutting glass or extrusions; verify clear opening width/height on site.',
+  ];
+  if (cv?.lowConfidenceWarning) {
+    baseWarnings.unshift(cv.lowConfidenceWarning);
+  }
+
   return {
     id: `room-fallback-${Date.now()}`,
     source: 'local-fallback',
+    analysisMethod: 'local-cv-fallback',
     apiStatus,
     apiErrorMessage,
     apiHttpStatus,
-    roomSummary:
-      'Local visual metrics extracted from the uploaded room image. Draw around the exact target doorway using the Pen tool to place the Aluminium Door.',
-    wallBoundaries: [
+    fallbackReason:
+      apiErrorMessage ||
+      'No custom Gemini API key configured; local Computer Vision opening analysis active.',
+    lowConfidenceWarning: cv?.lowConfidenceWarning,
+    roomSummary: cv
+      ? `Local CV fallback detected a doorway opening zone (${Math.round(cv.confidence * 100)}% edge confidence) while keeping surrounding room walls and floor untouched.`
+      : 'Local visual metrics extracted from the uploaded room image. Draw around the exact target doorway using the Pen tool to place the product.',
+    wallBoundaries: cv?.wallBoundaries ?? [
       'Vertical wall boundaries preserved directly from your uploaded image.',
     ],
-    floorBoundary: 'Lower horizontal floor plane kept untouched outside the selected doorway.',
-    ceilingBoundary: 'Upper ceiling plane kept untouched.',
+    floorBoundary:
+      cv?.floorBoundary ?? 'Lower horizontal floor plane kept untouched outside the selected doorway.',
+    ceilingBoundary: cv?.ceilingBoundary ?? 'Upper ceiling plane kept untouched.',
     existingDoorsAndWindows: [
-      'Not automatically classified offline — existing openings outside your marked area will remain unchanged.',
+      'Detected locally via CV edge projection — existing features outside your marked area will remain unchanged.',
     ],
     availableInstallArea:
+      cv?.availableInstallArea ??
       'Please mark the exact door opening area using the Pen, Freehand, or Polygon selector on the next step.',
+    suggestedInstallBox: cv?.suggestedInstallBox,
+    openingGeometry: cv?.openingGeometry,
     perspectiveAndAngle: {
-      summary: 'Eye-level neutral alignment estimated for manual area marking.',
-      cameraElevation: 'Eye level',
-      horizontalTiltDeg: 0,
-      verticalTiltDeg: 0,
+      summary: cv?.perspectiveSummary ?? 'Eye-level neutral alignment estimated for manual area marking.',
+      cameraElevation: cv?.cameraElevation ?? 'Eye level',
+      horizontalTiltDeg: cv?.horizontalTiltDeg ?? 0,
+      verticalTiltDeg: cv?.verticalTiltDeg ?? 0,
     },
     lightingAndShadows: lighting,
     existingObjects: ['Furniture and surrounding room objects preserved unchanged.'],
     architecturalElements: ['Architectural structure preserved strictly outside the selection mask.'],
     estimatedDimensions: 'Approximate only — physical site measurement required.',
     measurementDisclaimer: DEFAULT_MEASUREMENT_DISCLAIMER,
-    warnings: [
-      'Do not rely on visual estimates for cutting glass or extrusions; verify clear opening width/height on site.',
-    ],
+    warnings: baseWarnings,
     recommendations: [
-      'Mark the inner perimeter from floor threshold up to lintel/transom height before confirming.',
+      'Review the auto-detected boundary in Pen / Adjust Mode and adjust corners before confirming.',
     ],
     metrics,
     analyzedAt: Date.now(),
@@ -543,6 +553,9 @@ export async function analyzeRoomImageForDoor(params: {
   signal?: AbortSignal;
 }): Promise<TProDetailedRoomAnalysis> {
   const { imageAsset, signal } = params;
+  if (!getSavedGeminiApiKey()) {
+    await hydrateGeminiSettings();
+  }
   const apiKey = getSavedGeminiApiKey();
   const model = getSavedGeminiModel();
   const b64 = imageAsset.dataUrl || '';
@@ -560,10 +573,11 @@ export async function analyzeRoomImageForDoor(params: {
 
   if (!apiKey) {
     return buildFallbackRoomAnalysis({
+      imageAsset,
       metrics,
       apiStatus: 'fallback-no-key',
       apiErrorMessage:
-        'No Gemini API key configured. Offline preservation mode active — add a Google AI Studio key in Settings to run Gemini Helium room intelligence.',
+        'No Gemini API key configured. Local Computer Vision fallback active — add a Google AI Studio key in Settings for Gemini Helium room intelligence.',
     });
   }
 
@@ -575,9 +589,10 @@ export async function analyzeRoomImageForDoor(params: {
     mimeType = compressed.mimeType;
   } catch {
     return buildFallbackRoomAnalysis({
+      imageAsset,
       metrics,
       apiStatus: 'api-error',
-      apiErrorMessage: 'Failed to decode uploaded image for Gemini vision analysis.',
+      apiErrorMessage: 'Failed to decode uploaded image for Gemini vision analysis; using local CV fallback.',
     });
   }
 
@@ -656,6 +671,7 @@ Return STRICT valid JSON matching this schema:
 
   if (!response.ok) {
     return buildFallbackRoomAnalysis({
+      imageAsset,
       metrics,
       apiStatus: 'api-error',
       apiErrorMessage: response.message,
@@ -666,9 +682,10 @@ Return STRICT valid JSON matching this schema:
   const parsed = safeJsonParse(response.text);
   if (!parsed || typeof parsed.roomSummary !== 'string') {
     return buildFallbackRoomAnalysis({
+      imageAsset,
       metrics,
       apiStatus: 'api-error',
-      apiErrorMessage: 'Gemini returned malformed analysis JSON. You can retry or proceed with manual marking.',
+      apiErrorMessage: 'Gemini returned malformed analysis JSON; using local CV fallback instead.',
     });
   }
 
@@ -698,6 +715,7 @@ Return STRICT valid JSON matching this schema:
   const analysisResult: TProDetailedRoomAnalysis = {
     id: `room-gemini-${Date.now()}`,
     source: 'gemini-vision',
+    analysisMethod: 'gemini-vision',
     apiStatus: 'success',
     modelUsed: model,
     roomSummary: parsed.roomSummary.trim(),
@@ -765,6 +783,9 @@ export async function generateDoorPlacementPlan(params: {
 }): Promise<TProDoorPlacementResult> {
   const { imageAsset, roomAnalysis, selectionRegion, doorProduct, selectedOptions, signal } = params;
   const alignedBounds: TProNormalizedBox = { ...selectionRegion.bounds };
+  if (!getSavedGeminiApiKey()) {
+    await hydrateGeminiSettings();
+  }
   const apiKey = getSavedGeminiApiKey();
   const model = getSavedGeminiModel();
 
@@ -776,6 +797,25 @@ export async function generateDoorPlacementPlan(params: {
         'Door positioned strictly inside your selected installation area while preserving the original room walls, floor, ceiling, and lighting.',
       fitWarnings: roomAnalysis.warnings,
       apiStatus: 'fallback-no-key',
+      placedAt: Date.now(),
+    };
+  }
+
+  if (
+    roomAnalysis.apiStatus === 'api-error' &&
+    (roomAnalysis.apiHttpStatus === 404 ||
+      roomAnalysis.apiHttpStatus === 401 ||
+      roomAnalysis.apiHttpStatus === 403)
+  ) {
+    return {
+      selectionRegion,
+      alignedBounds,
+      placementGuidance:
+        'Product placed using local Computer Vision opening alignment while preserving the original room photograph.',
+      fitWarnings: roomAnalysis.warnings,
+      apiStatus: 'api-error',
+      apiErrorMessage: roomAnalysis.apiErrorMessage,
+      apiHttpStatus: roomAnalysis.apiHttpStatus,
       placedAt: Date.now(),
     };
   }
@@ -873,6 +913,9 @@ export async function askTProAssistant(params: {
   signal?: AbortSignal;
 }): Promise<{ text: string; source: 'gemini' | 'local'; apiError?: string }> {
   const { question, roomAnalysis, placementResult, doorProduct, selectedOptions, history, signal } = params;
+  if (!getSavedGeminiApiKey()) {
+    await hydrateGeminiSettings();
+  }
   const apiKey = getSavedGeminiApiKey();
   const model = getSavedGeminiModel();
 

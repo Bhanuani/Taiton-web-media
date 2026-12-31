@@ -347,6 +347,24 @@ export function buildExtrudedLeafGeometry(
 
   // Center depth cleanly around Z = 0
   geom.translate(0, 0, -(leafThickness - bevelSize * 2) / 2);
+
+  // Normalize front/back woodgrain & matte UVs strictly into [0..1] across door face dimensions
+  // so front and back leaf faces match cleanly without edge tiling seams
+  const posAttr = geom.getAttribute('position');
+  const uvAttr = geom.getAttribute('uv');
+  if (posAttr && uvAttr) {
+    const invW = 1 / Math.max(0.05, leafWidth);
+    const invH = 1 / Math.max(0.05, leafHeight);
+    for (let i = 0; i < posAttr.count; i += 1) {
+      const px = posAttr.getX(i);
+      const py = posAttr.getY(i);
+      const u = Math.max(0.002, Math.min(0.998, (px + hw) * invW));
+      const v = Math.max(0.002, Math.min(0.998, (py + hh) * invH));
+      uvAttr.setXY(i, u, v);
+    }
+    uvAttr.needsUpdate = true;
+  }
+
   geom.computeVertexNormals();
   return geom;
 }

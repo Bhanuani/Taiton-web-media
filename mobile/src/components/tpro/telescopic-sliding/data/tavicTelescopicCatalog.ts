@@ -30,12 +30,16 @@ import type {
 export const TAVIC_TELESCOPIC_LIMITS = {
   minPanelWidthMm: 600,
   maxPanelWidthMm: 950,
+  /** Explicit mandatory 1+0 single sliding door engineering ceiling */
+  maxSinglePanel1Plus0WidthMm: 1000,
   maxPanelHeightMm: 3000,
   minGlassThicknessMm: 5,
   maxGlassThicknessMm: 10,
   normalMaxWeightKg: 60,
   hdMaxWeightKg: 80,
   catalogueSource: 'TAVIC CATALOGUE #EDITION-06 OCT-26 (PDF p.5 / Cat p.2)',
+  perConfigLimitNote:
+    'PDF pp.5–15 specifies 600–950 mm per panel across 1+0..4+1; no separate per-configuration single-panel width exception is published in PDF. TAVIC 1+0 strictly enforces max 1000 mm single-panel cap.',
 } as const;
 
 export const TAVIC_EXTRUSIONS: readonly TelescopicProfileExtrusionSpec[] = [
@@ -355,15 +359,26 @@ export function validateTelescopicDimensions(
   const panelCount = cfg.slidingPanelCount + cfg.fixedPanelCount;
   const estPanelW = Math.round(totalWidthMm / Math.max(1, panelCount));
   const warnings: string[] = [];
+  let blocksConfirmation = false;
+  let blockingReason: string | undefined;
+
+  if (configId === '1+0' && estPanelW > TAVIC_TELESCOPIC_LIMITS.maxSinglePanel1Plus0WidthMm) {
+    blocksConfirmation = true;
+    blockingReason = `TAVIC 1+0 maximum individual panel width is ${TAVIC_TELESCOPIC_LIMITS.maxSinglePanel1Plus0WidthMm} mm (current opening width ${Math.round(totalWidthMm)} mm produces a ${estPanelW} mm panel). Reduce opening width to ≤ 1000 mm or switch to 1+1 / 2+0 / 2+1.`;
+    warnings.push(blockingReason);
+  } else if (configId === '1+0' && estPanelW > TAVIC_TELESCOPIC_LIMITS.maxPanelWidthMm) {
+    warnings.push(
+      `TAVIC 1+0 single panel width ${estPanelW} mm is within the ${TAVIC_TELESCOPIC_LIMITS.maxSinglePanel1Plus0WidthMm} mm max limit (PDF p.5 standard table lists 600–950 mm per panel).`
+    );
+  } else if (estPanelW > TAVIC_TELESCOPIC_LIMITS.maxPanelWidthMm) {
+    warnings.push(
+      `Estimated panel width ${estPanelW}mm exceeds TAVIC maximum ${TAVIC_TELESCOPIC_LIMITS.maxPanelWidthMm}mm per panel (PDF p.5).`
+    );
+  }
 
   if (estPanelW < TAVIC_TELESCOPIC_LIMITS.minPanelWidthMm) {
     warnings.push(
       `Estimated panel width ${estPanelW}mm is below TAVIC minimum ${TAVIC_TELESCOPIC_LIMITS.minPanelWidthMm}mm per panel (PDF p.5).`
-    );
-  }
-  if (estPanelW > TAVIC_TELESCOPIC_LIMITS.maxPanelWidthMm) {
-    warnings.push(
-      `Estimated panel width ${estPanelW}mm exceeds TAVIC maximum ${TAVIC_TELESCOPIC_LIMITS.maxPanelWidthMm}mm per panel (PDF p.5).`
     );
   }
   if (heightMm > TAVIC_TELESCOPIC_LIMITS.maxPanelHeightMm) {
@@ -378,7 +393,10 @@ export function validateTelescopicDimensions(
     fixedPanelCount: cfg.fixedPanelCount,
     estimatedPanelWidthMm: estPanelW,
     panelHeightMm: heightMm,
-    isWithinCatalogPanelLimits: warnings.length === 0,
+    isWithinCatalogPanelLimits: warnings.length === 0 && !blocksConfirmation,
+    blocksConfirmation,
+    blockingReason,
+    perConfigLimitNote: TAVIC_TELESCOPIC_LIMITS.perConfigLimitNote,
     warnings,
   };
 }

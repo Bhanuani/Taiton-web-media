@@ -18,6 +18,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { TProDoorAlignment } from '../../aluminium-doors/utils/doorPerspectiveAligner';
+import type { TProWallPlacementMode } from '../../tproTypes';
+import {
+  DEFAULT_WALL_INSTALLATION_CONFIG,
+  getWallPlacementModeLabel,
+} from '../../utils/wallPlacementMath';
 import {
   getTelescopicConfigSpec,
   getTelescopicFinishSwatch,
@@ -180,20 +185,83 @@ export const TelescopicConfigurationPanel: React.FC<TelescopicConfigurationPanel
   const activeTrackCode =
     state.duty === 'hd-80kg' ? 'TAV-HD-TT (38×46mm)' : `${cfg.trackProfileCode} (35×35mm)`;
   const slideDirText = state.opening.handleSide === 'right' ? '← Slides Left' : 'Slides Right →';
+  const activeWallCfg = state.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG;
+
+  const updateWallPlacementMode = (nextMode: TProWallPlacementMode) => {
+    onChangeState((prev) => ({
+      ...prev,
+      wallPlacement: {
+        ...(prev.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG),
+        mode: nextMode,
+      },
+    }));
+  };
 
   return (
     <div
       className="space-y-3"
       data-testid="tpro-telescopic-panel-customize"
       data-active-feature={activeFeature}
+      data-wall-position={activeWallCfg.mode}
     >
-      {/* COMPACT ACTIVE FEATURE STATUS STRIP (Shows only active feature + live slide readout) */}
+      {/* MANDATORY HARD BLOCKING VALIDATION ALERT (e.g. TAVIC 1+0 > 1000mm panel width) */}
+      {dimValidation.blocksConfirmation && (
+        <div
+          role="alert"
+          data-testid="tpro-tavic-panel-blocking-error"
+          className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-900 space-y-2"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <p className="font-bold leading-snug">{dimValidation.blockingReason}</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              data-testid="tpro-tavic-panel-fix-1000mm-btn"
+              onClick={() =>
+                onChangeState((prev) => ({
+                  ...prev,
+                  opening: { ...prev.opening, widthMm: 1000 },
+                }))
+              }
+              className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold"
+            >
+              Set Width to 1000 mm
+            </button>
+            <button
+              type="button"
+              data-testid="tpro-tavic-panel-fix-1-1-btn"
+              onClick={() => updateConfig('1+1')}
+              className="px-2.5 py-1 rounded-lg border border-red-300 bg-white text-red-800 text-[11px] font-semibold"
+            >
+              Switch to 1+1
+            </button>
+            <button
+              type="button"
+              data-testid="tpro-tavic-panel-fix-2-0-btn"
+              onClick={() => updateConfig('2+0')}
+              className="px-2.5 py-1 rounded-lg border border-red-300 bg-white text-red-800 text-[11px] font-semibold"
+            >
+              Switch to 2+0
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* COMPACT ACTIVE FEATURE STATUS STRIP (Shows only active feature + wall position + live slide readout) */}
       <div className="flex items-center justify-between gap-2 px-1">
         <span
           className="text-xs font-bold text-[#1D1D1F] truncate"
           data-testid="tpro-active-feature-title"
         >
           {FEATURE_DISPLAY_TITLES[activeFeature]}
+        </span>
+        <span
+          data-testid="tpro-active-wall-position-badge"
+          className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[10px] font-semibold text-[#0071E3] truncate"
+        >
+          {getWallPlacementModeLabel(activeWallCfg.mode)}
         </span>
         <span
           className="px-2.5 py-0.5 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] text-[10.5px] font-bold text-[#1D1D1F] shrink-0"
@@ -228,10 +296,11 @@ export const TelescopicConfigurationPanel: React.FC<TelescopicConfigurationPanel
                 </button>
                 <button
                   type="button"
+                  disabled={dimValidation.blocksConfirmation}
                   onClick={() => onChangeViewMode?.('360')}
                   data-testid="tpro-tavic-360-btn"
                   data-active={viewMode === '360' ? 'true' : 'false'}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                     viewMode === '360'
                       ? 'bg-[#1D1D1F] text-white shadow-xs'
                       : 'text-[#1D1D1F] hover:bg-white/70'
@@ -518,6 +587,90 @@ export const TelescopicConfigurationPanel: React.FC<TelescopicConfigurationPanel
               </div>
             )}
           </div>
+
+          {/* Wall Installation Position Switcher (Preserves Opening Drawing & Config) */}
+          <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
+                Installation Wall Position
+              </span>
+              <span className="text-[10px] font-semibold text-[#0071E3]">
+                {getWallPlacementModeLabel(activeWallCfg.mode)}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'inside-wall' as TProWallPlacementMode, label: 'Inside Wall' },
+                  { id: 'middle-wall' as TProWallPlacementMode, label: 'Middle of the Wall' },
+                  { id: 'outside-wall' as TProWallPlacementMode, label: 'Outside of the Wall' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`tpro-studio-wall-pos-${opt.id}`}
+                  data-selected={activeWallCfg.mode === opt.id ? 'true' : 'false'}
+                  onClick={() => updateWallPlacementMode(opt.id)}
+                  className={`py-1.5 px-1.5 rounded-xl border text-[10.5px] font-semibold transition-all ${
+                    activeWallCfg.mode === opt.id
+                      ? 'border-[#0071E3] bg-blue-50 text-[#0071E3] ring-1 ring-[#0071E3]'
+                      : 'border-[#D6D6D6] bg-white text-[#1D1D1F]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1 text-[10.5px]">
+              <label className="flex items-center justify-between gap-1.5 bg-[#F5F5F7] rounded-xl px-2.5 py-1.5">
+                <span className="text-[#55555C] font-medium">Wall (mm)</span>
+                <input
+                  type="number"
+                  min={60}
+                  max={600}
+                  placeholder="Est."
+                  data-testid="tpro-studio-wall-thickness-input"
+                  value={activeWallCfg.wallThicknessMm ?? ''}
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    const num = v ? Math.max(60, Math.min(600, Number(v) || 150)) : null;
+                    onChangeState((prev) => ({
+                      ...prev,
+                      wallPlacement: {
+                        ...(prev.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG),
+                        wallThicknessMm: num,
+                        wallThicknessIsAssumed: num === null,
+                      },
+                    }));
+                  }}
+                  className="w-14 px-1.5 py-0.5 rounded-md border border-[#D6D6D6] bg-white text-right font-semibold"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-1.5 bg-[#F5F5F7] rounded-xl px-2.5 py-1.5">
+                <span className="text-[#55555C] font-medium">Depth (mm)</span>
+                <input
+                  type="number"
+                  min={-100}
+                  max={100}
+                  step={5}
+                  data-testid="tpro-studio-wall-depth-offset-input"
+                  value={activeWallCfg.manualDepthOffsetMm}
+                  onChange={(e) => {
+                    const num = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
+                    onChangeState((prev) => ({
+                      ...prev,
+                      wallPlacement: {
+                        ...(prev.wallPlacement ?? DEFAULT_WALL_INSTALLATION_CONFIG),
+                        manualDepthOffsetMm: num,
+                      },
+                    }));
+                  }}
+                  className="w-14 px-1.5 py-0.5 rounded-md border border-[#D6D6D6] bg-white text-right font-semibold"
+                />
+              </label>
+            </div>
+          </div>
         </div>
       )}
 
@@ -666,14 +819,69 @@ export const TelescopicConfigurationPanel: React.FC<TelescopicConfigurationPanel
                 Kit: {activeKitCode} · {cfg.trackCount} {cfg.trackCount === 1 ? 'Track' : 'Tracks'} · {activeTrackCode}
               </p>
               <p className="text-[10px] text-[#55555C]">
-                Finish: {activeSwatch.name} ({activeSwatch.code}) · Handle: {activeHandle.sku} ({state.handleFinishCode}) · Opening: {state.opening.widthMm}×{state.opening.heightMm}mm
+                Finish: {activeSwatch.name} ({activeSwatch.code}) · Handle: {activeHandle.sku} ({state.handleFinishCode}) · Opening: {state.opening.widthMm}×{state.opening.heightMm}mm ({dimValidation.estimatedPanelWidthMm}mm/panel) · {getWallPlacementModeLabel(activeWallCfg.mode)}
               </p>
-              {dimValidation.warnings.length > 0 && (
+              <p className="text-[9.5px] text-[#707070] leading-tight">
+                {dimValidation.perConfigLimitNote}
+              </p>
+              {dimValidation.warnings.length > 0 && !dimValidation.blocksConfirmation && (
                 <p className="text-[10px] font-medium text-amber-800 bg-amber-50 rounded-md px-2 py-0.5 flex items-center gap-1">
                   <AlertTriangle className="w-3 h-3 shrink-0" />
                   <span>{dimValidation.warnings[0]}</span>
                 </p>
               )}
+            </div>
+          </div>
+
+          {/* Opening Width/Height Quick Calibration (Enforces 1+0 <= 1000mm without silent shrinkage) */}
+          <div className="rounded-2xl border border-[#E2E2E7] bg-white p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#707070]">
+                Opening Dimensions (mm)
+              </span>
+              <span className="text-[10px] font-semibold text-[#55555C]">
+                Panel ~{dimValidation.estimatedPanelWidthMm} mm wide
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <label className="flex items-center justify-between gap-2 bg-[#F5F5F7] rounded-xl px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold text-[#55555C]">Width</span>
+                <input
+                  type="number"
+                  min={500}
+                  max={4800}
+                  step={50}
+                  data-testid="tpro-tavic-studio-width-input"
+                  value={state.opening.widthMm}
+                  onChange={(e) => {
+                    const nextW = Math.max(400, Math.min(4800, Number(e.target.value) || 1000));
+                    onChangeState((prev) => ({
+                      ...prev,
+                      opening: { ...prev.opening, widthMm: nextW },
+                    }));
+                  }}
+                  className="w-20 px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-right font-bold text-xs"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-2 bg-[#F5F5F7] rounded-xl px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold text-[#55555C]">Height</span>
+                <input
+                  type="number"
+                  min={1800}
+                  max={3200}
+                  step={50}
+                  data-testid="tpro-tavic-studio-height-input"
+                  value={state.opening.heightMm}
+                  onChange={(e) => {
+                    const nextH = Math.max(1500, Math.min(3500, Number(e.target.value) || 2400));
+                    onChangeState((prev) => ({
+                      ...prev,
+                      opening: { ...prev.opening, heightMm: nextH },
+                    }));
+                  }}
+                  className="w-20 px-2 py-1 rounded-lg border border-[#D6D6D6] bg-white text-right font-bold text-xs"
+                />
+              </label>
             </div>
           </div>
 
